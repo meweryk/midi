@@ -6,440 +6,83 @@
     <title>SPECTRO-BIN PWA — Анализ бинауральных ритмов</title>
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: #0a0a0a;
-            font-family: system-ui, -apple-system, 'Segoe UI', monospace;
-            padding: 12px;
-        }
-        .app {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: #1a1a1a;
-            border-radius: 24px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-            overflow: hidden;
-        }
-        .toolbar {
-            padding: 12px 16px;
-            background: #2d2d2d;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-            border-bottom: 1px solid #3a3a3a;
-            position: relative;
-        }
-        .file-label {
-            background: #3a6ea5;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 40px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            transition: 0.2s;
-            max-width: 340px;
-            white-space: nowrap;
-            overflow: hidden;
-            display: inline-flex;
-            align-items: center;
-        }
+        body { margin: 0; min-height: 100vh; background: #0a0a0a; font-family: system-ui, -apple-system, 'Segoe UI', monospace; padding: 12px; }
+        .app { max-width: 1400px; margin: 0 auto; background: #1a1a1a; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); overflow: hidden; }
+        .toolbar { padding: 12px 16px; background: #2d2d2d; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid #3a3a3a; position: relative; }
+        .file-label { background: #3a6ea5; color: white; padding: 8px 16px; border-radius: 40px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; max-width: 340px; white-space: nowrap; overflow: hidden; display: inline-flex; align-items: center; }
         .file-label:hover { background: #2c5a8c; }
         #fileLabelText { display: inline-block; overflow: hidden; text-overflow: ellipsis; }
-        .status {
-            flex: 1;
-            color: #ccc;
-            font-size: 12px;
-            font-family: monospace;
-            background: #1a1a1a;
-            padding: 6px 12px;
-            border-radius: 20px;
-            word-break: break-word;
-        }
-        .controls {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .brightness {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #1a1a1a;
-            padding: 4px 12px;
-            border-radius: 32px;
-        }
+        .status { flex: 1; color: #ccc; font-size: 12px; font-family: monospace; background: #1a1a1a; padding: 6px 12px; border-radius: 20px; word-break: break-word; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .status-text { flex: 1; }
+        .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .brightness { display: flex; align-items: center; gap: 8px; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
         .brightness span { color: #ddd; font-size: 12px; }
         input[type="range"] { width: 100px; cursor: pointer; }
-
-        .summary-btn {
-            background: #1f9ea1;
-            border: none;
-            color: white;
-            padding: 6px 14px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: bold;
-            transition: background 0.2s;
-        }
+        .summary-btn { background: #1f9ea1; border: none; color: white; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold; transition: background 0.2s; }
         .summary-btn:disabled { background: #444; color: #888; cursor: default; }
         .summary-btn:not(:disabled):hover { background: #178284; }
-
-        .analysis-settings {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #1a1a1a;
-            padding: 4px 12px;
-            border-radius: 32px;
-            font-size: 12px;
-            color: #ddd;
-        }
-        .analysis-settings input[type="number"] {
-            width: 52px;
-            background: #2a2a2a;
-            color: white;
-            border: 1px solid #444;
-            border-radius: 4px;
-            padding: 2px 4px;
-            font-size: 12px;
-            font-family: monospace;
-            text-align: center;
-            user-select: text;
-        }
-        .analysis-settings button {
-            background: #3a6ea5;
-            border: none;
-            color: white;
-            padding: 3px 10px;
-            border-radius: 16px;
-            cursor: pointer;
-            font-size: 12px;
-            transition: background 0.2s;
-        }
-        .analysis-settings button:disabled {
-            background: #444;
-            color: #888;
-            cursor: default;
-        }
-
-        .audio-controls {
-            display: flex;
-            gap: 6px;
-            align-items: center;
-            background: #1a1a1a;
-            padding: 4px 12px;
-            border-radius: 32px;
-        }
-        .audio-controls button {
-            background: #3a6ea5;
-            border: none;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 14px;
-            min-width: 40px;
-        }
-
-        .mode-buttons {
-            display: flex;
-            gap: 4px;
-            background: #1a1a1a;
-            padding: 4px 8px;
-            border-radius: 32px;
-        }
-        .mode-btn {
-            background: #333;
-            border: none;
-            color: #aaa;
-            padding: 4px 10px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: bold;
-        }
+        .analysis-settings { display: flex; align-items: center; gap: 6px; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; font-size: 12px; color: #ddd; }
+        .analysis-settings input[type="number"] { width: 52px; background: #2a2a2a; color: white; border: 1px solid #444; border-radius: 4px; padding: 2px 4px; font-size: 12px; font-family: monospace; text-align: center; user-select: text; }
+        .analysis-settings button { background: #3a6ea5; border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+        .analysis-settings button:disabled { background: #444; color: #888; cursor: default; }
+        .audio-controls { display: flex; gap: 6px; align-items: center; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
+        .audio-controls button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; min-width: 40px; }
+        .mode-buttons { display: flex; gap: 4px; background: #1a1a1a; padding: 4px 8px; border-radius: 32px; }
+        .mode-btn { background: #333; border: none; color: #aaa; padding: 4px 10px; border-radius: 20px; cursor: pointer; font-size: 11px; font-weight: bold; }
         .mode-btn.active { background: #3a6ea5; color: white; }
-        .time-control {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            background: #1a1a1a;
-            padding: 4px 12px;
-            border-radius: 32px;
-        }
-        .time-control button {
-            background: #3a6ea5;
-            border: none;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 14px;
-        }
+        .time-control { display: flex; gap: 8px; align-items: center; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
+        .time-control button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; }
         .time-control span { color: #ffaa44; font-family: monospace; font-size: 13px; }
-        .canvas-container {
-            position: relative;
-            background: #000;
-            touch-action: none;
-            display: flex;
-            justify-content: center;
-        }
-        canvas {
-            display: block;
-            background: #000;
-            cursor: crosshair;
-        }
-        .resonances {
-            padding: 12px 16px;
-            background: #0a0a0a;
-            border-top: 1px solid #3a3a3a;
-            font-family: monospace;
-            font-size: 11px;
-        }
-        .resonances-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .resonances-header h4 {
-            margin: 0;
-            color: #ffaa44;
-            font-size: 12px;
-        }
-        .resonances-controls {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            font-size: 11px;
-            color: #aaa;
-            flex-wrap: wrap;
-        }
-        .resonances-controls select {
-            background: #2a2a2a;
-            color: white;
-            border: 1px solid #3a6ea5;
-            border-radius: 20px;
-            padding: 3px 8px;
-            font-size: 11px;
-            cursor: pointer;
-        }
-        .csv-btn {
-            background: #1f9ea1;
-            border: none;
-            color: white;
-            padding: 3px 10px;
-            border-radius: 16px;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: bold;
-            transition: background 0.2s;
-            margin-left: auto;
-        }
+        .canvas-container { position: relative; background: #000; touch-action: none; display: flex; justify-content: center; }
+        canvas { display: block; background: #000; cursor: crosshair; }
+        .resonances { padding: 12px 16px; background: #0a0a0a; border-top: 1px solid #3a3a3a; font-family: monospace; font-size: 11px; }
+        .resonances-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+        .resonances-header h4 { margin: 0; color: #ffaa44; font-size: 12px; }
+        .resonances-controls { display: flex; gap: 8px; align-items: center; font-size: 11px; color: #aaa; flex-wrap: wrap; }
+        .resonances-controls select { background: #2a2a2a; color: white; border: 1px solid #3a6ea5; border-radius: 20px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+        .csv-btn { background: #1f9ea1; border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 11px; font-weight: bold; transition: background 0.2s; margin-left: auto; }
         .csv-btn:hover:not(:disabled) { background: #178284; }
         .csv-btn:disabled { background: #444; color: #888; cursor: default; }
         #peaksCountLabel { color: #ffaa44; font-family: monospace; }
-        .resonances-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .resonance-item {
-            background: #1a1a1a;
-            padding: 4px 10px;
-            border-radius: 16px;
-            color: #0f0;
-        }
-        .peaks-pagination {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .peaks-pagination button {
-            background: #3a6ea5;
-            border: none;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 16px;
-            cursor: pointer;
-            font-size: 11px;
-        }
+        .resonances-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .resonance-item { background: #1a1a1a; padding: 4px 10px; border-radius: 16px; color: #0f0; }
+        .peaks-pagination { display: flex; gap: 8px; margin-top: 8px; }
+        .peaks-pagination button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 16px; cursor: pointer; font-size: 11px; }
         .peaks-pagination button:disabled { background: #444; color: #888; cursor: default; }
-
-        .legend {
-            padding: 8px 16px;
-            background: #2d2d2d;
-            color: #aaa;
-            font-size: 10px;
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-top: 1px solid #3a3a3a;
-        }
-        .legend kbd {
-            background: #1e1e1e;
-            padding: 2px 6px;
-            border-radius: 6px;
-            font-family: monospace;
-            color: #ffaa66;
-        }
-        .zoom-reset {
-            background: #2a2a2a;
-            padding: 4px 8px;
-            border-radius: 32px;
-            display: flex;
-            gap: 6px;
-        }
-        .zoom-reset button {
-            background: #3a6ea5;
-            border: none;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        .info-btn {
-            background: #2a2a2a;
-            border: none;
-            color: #6a9eff;
-            font-size: 20px;
-            cursor: pointer;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: 0.2s;
-        }
+        .legend { padding: 8px 16px; background: #2d2d2d; color: #aaa; font-size: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid #3a3a3a; }
+        .legend kbd { background: #1e1e1e; padding: 2px 6px; border-radius: 6px; font-family: monospace; color: #ffaa66; }
+        .zoom-reset { background: #2a2a2a; padding: 4px 8px; border-radius: 32px; display: flex; gap: 6px; }
+        .zoom-reset button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; }
+        .info-btn { background: #2a2a2a; border: none; color: #6a9eff; font-size: 20px; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
         .info-btn:hover { background: #3a6ea5; color: white; }
-        progress {
-            width: 100%;
-            height: 3px;
-            border: none;
-            background: #2a2a2a;
-        }
+        progress { width: 100%; height: 3px; border: none; background: #2a2a2a; }
         progress::-webkit-progress-bar { background: #2a2a2a; }
         progress::-webkit-progress-value { background: #3a6ea5; }
-
-        .scroll-top-btn {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: #3a6ea5;
-            color: white;
-            border: none;
-            font-size: 20px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
-            display: none;
-            z-index: 500;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.2s, transform 0.15s;
-        }
+        .scroll-top-btn { position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border-radius: 50%; background: #3a6ea5; color: white; border: none; font-size: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.6); display: none; z-index: 500; align-items: center; justify-content: center; transition: background 0.2s, transform 0.15s; }
         .scroll-top-btn.visible { display: flex; }
         .scroll-top-btn:hover { background: #2c5a8c; transform: scale(1.05); }
-
-        /* === TOAST-УВЕДОМЛЕНИЯ === */
-        .toast-container {
-            position: fixed;
-            right: 20px;
-            bottom: 80px;
-            z-index: 4000;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            pointer-events: none;
-            max-width: min(420px, calc(100vw - 40px));
-        }
-        .toast {
-            background: #1f9ea1;
-            color: #fff;
-            padding: 12px 16px;
-            border-radius: 14px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.65);
-            font-family: monospace;
-            font-size: 12px;
-            border: 1px solid rgba(255,255,255,0.15);
-            pointer-events: auto;
-            cursor: pointer;
-            animation: toastIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1);
-            line-height: 1.45;
-            overflow-wrap: anywhere;
-            word-break: break-word;
-        }
+        .toast-container { position: fixed; right: 20px; bottom: 80px; z-index: 4000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; max-width: min(420px, calc(100vw - 40px)); }
+        .toast { background: #1f9ea1; color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.65); font-family: monospace; font-size: 12px; border: 1px solid rgba(255,255,255,0.15); pointer-events: auto; cursor: pointer; animation: toastIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1); line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
         .toast.toast-success { background: linear-gradient(135deg, #1f9ea1, #178284); }
         .toast.toast-info    { background: linear-gradient(135deg, #3a6ea5, #2c5a8c); }
         .toast.toast-error   { background: linear-gradient(135deg, #dc3545, #b02a37); }
-        .toast .toast-title {
-            font-weight: bold;
-            font-size: 13px;
-            margin-bottom: 4px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .toast .toast-sub {
-            opacity: 0.92;
-            font-size: 11px;
-            line-height: 1.4;
-        }
+        .toast.toast-warning { background: linear-gradient(135deg, #fa8231, #e06c1a); }
+        .toast .toast-title { font-weight: bold; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .toast .toast-sub { opacity: 0.92; font-size: 11px; line-height: 1.4; }
         .toast .toast-sub b { color: #ffe9b0; }
         .toast.toast-fade-out { animation: toastOut 0.3s ease-in forwards; }
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateX(110%); }
-            to   { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes toastOut {
-            from { opacity: 1; transform: translateX(0); }
-            to   { opacity: 0; transform: translateX(110%); }
-        }
-
-        /* Модальное окно Резюме */
-        #summaryModal {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85); z-index: 3000; justify-content: center; align-items: center; padding: 20px;
-        }
-        #summaryContent {
-            background: #1a1a2a; border-radius: 24px; max-width: 600px; width: 100%;
-            max-height: 90vh; display: flex; flex-direction: column; padding: 20px; border: 1px solid #1f9ea1;
-            font-family: monospace;
-        }
-        #summaryBody {
-            flex: 1; overflow-y: auto; padding-right: 5px;
-        }
-        .summary-band-header {
-            font-size: 14px; font-weight: bold; margin-top: 15px; margin-bottom: 8px;
-            border-bottom: 2px solid; padding-bottom: 3px;
-        }
-        .summary-list {
-            list-style: none; padding: 0; margin: 0 0 10px 0; font-size: 12px; line-height: 1.5;
-        }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(110%); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(110%); } }
+        #summaryModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 3000; justify-content: center; align-items: center; padding: 20px; }
+        #summaryContent { background: #1a1a2a; border-radius: 24px; max-width: 600px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding: 20px; border: 1px solid #1f9ea1; font-family: monospace; }
+        #summaryBody { flex: 1; overflow-y: auto; padding-right: 5px; }
+        .summary-band-header { font-size: 14px; font-weight: bold; margin-top: 15px; margin-bottom: 8px; border-bottom: 2px solid; padding-bottom: 3px; }
+        .summary-list { list-style: none; padding: 0; margin: 0 0 10px 0; font-size: 12px; line-height: 1.5; }
         .summary-list li { margin-bottom: 6px; padding-left: 10px; border-left: 2px solid #444; }
         .summary-empty { color: #ffaa44; font-style: italic; }
         .summary-note { color: #aaa; font-size: 11px; margin-top: 20px; font-style: italic; border-top: 1px solid #333; padding-top: 10px; }
-        .summary-pagination {
-            display: none; margin-top: 15px; text-align: center; border-top: 1px solid #333; padding-top: 15px;
-        }
-        .summary-pagination button {
-            background: #1f9ea1; color: white; border: none; padding: 8px 16px; border-radius: 20px;
-            cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px;
-        }
-
+        .summary-pagination { display: none; margin-top: 15px; text-align: center; border-top: 1px solid #333; padding-top: 15px; }
+        .summary-pagination button { background: #1f9ea1; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px; }
         @media (max-width: 700px) {
             .toolbar { flex-direction: column; align-items: stretch; }
             .controls { justify-content: space-between; }
@@ -452,17 +95,15 @@
 <body>
 <div class="app">
     <div class="toolbar">
-        <button id="closeAnalyzerBtn"
-                style="position: absolute; top: 12px; right: 16px; background: #dc3545; color: white;
-                       border: 1px solid #dc3545; border-radius: 6px; cursor: pointer; font-size: 14px;
-                       font-weight: bold; width: 34px; height: 34px; padding: 0; display: flex;
-                       align-items: center; justify-content: center; z-index: 10;"
-                title="Закрыть анализатор">✕</button>
+        <button id="closeAnalyzerBtn" style="position: absolute; top: 12px; right: 16px; background: #dc3545; color: white; border: 1px solid #dc3545; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; z-index: 10;" title="Закрыть анализатор">✕</button>
         <label class="file-label" id="fileLabel" title="">
             <span id="fileLabelText">📁 AUDIO</span>
             <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.ogg,.m4a" style="display:none">
         </label>
-        <div class="status" id="statusMsg">⚡ SPECTRO-BIN PWA</div>
+        <div class="status" id="statusMsg">
+            <span id="statusText">⚡ SPECTRO-BIN PWA</span>
+            <button id="stopAnalysisBtn" style="display: none; background: #dc3545; color: white; border: none; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; font-weight: bold;">⏹ СТОП</button>
+        </div>
         <div class="controls">
             <div class="brightness">
                 <span>🔆</span>
@@ -547,27 +188,21 @@
 </div>
 
 <button id="scrollTopBtn" class="scroll-top-btn" title="Наверх">↑</button>
-
-<!-- Контейнер для toast-уведомлений -->
 <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-<!-- Модальное окно Резюме -->
 <div id="summaryModal">
     <div id="summaryContent">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-shrink: 0;">
             <h3 style="color:#1f9ea1; margin:0;">📊 Резюме анализа</h3>
             <button id="closeSummaryModal" style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
         </div>
-        <div id="summaryBody" style="color:#ccc; font-size:13px; line-height:1.5;">
-            <!-- Содержимое генерируется JS -->
-        </div>
+        <div id="summaryBody" style="color:#ccc; font-size:13px; line-height:1.5;"></div>
         <div id="summaryPagination" class="summary-pagination">
             <button id="showAllSummaryBtn">Показать все</button>
         </div>
     </div>
 </div>
 
-<!-- Модальное окно Инфо -->
 <div id="infoModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:3000; justify-content:center; align-items:center; padding:20px;">
     <div style="background:#1a1a2a; border-radius:24px; max-width:500px; width:100%; max-height:90vh; overflow:auto; padding:20px; border:1px solid #6a9eff;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -575,26 +210,43 @@
             <button id="closeInfoModal" style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
         </div>
         <div style="color:#ccc; font-size:13px; line-height:1.5;">
-        	<p><strong>Оси:</strong> Несущая частота (Гц) — горизонталь, частота биений (Гц) — вертикаль.</p>
-        	<p><strong>Цветовая шкала и длина:</strong></p>
-        	<ul style="margin-left:20px;">
-        	<li><span style="color:#0000ff;">🔵 0-8%</span> – синий (3% длины луча)</li>
-        	<li><span style="color:#ff00ff;">🟣 8-20%</span> – пурпурный (4% длины луча)</li>
-        	<li><span style="color:#ff0000;">🔴 20-26%</span> – красный (2% длины луча)</li>
-        	<li><span style="color:#ffa500;">🟠 26-45%</span> – оранжевый (8% длины луча)</li>
-        	<li><span style="color:#00ff00;">🟢 45-59%</span> – зелёный (6% длины луча)</li>
-        	<li><span style="color:#00ffff;">🔵 59-80%</span> – голубой (9% длины луча)</li>
-        	<li><span style="color:#ffffff;">⚪ 80-100%</span> – белый (68% длины луча)</li>
-        	</ul>
-        	<p><strong>Спектрограмма</strong> показывает реальные пики. Длина луча нелинейно сжимается в зависимости от амплитуды, но цвета остаются привязанными к абсолютной шкале.</p>
-        	<p><strong>Сброс</strong> масштаба и значений порога по нажатию кнопки ⟳ "сброс"</p>
-        	<p><strong>Наклон (G,H,J,K,L):</strong> помогает визуально выделить пики. J – вид сверху (точные измерения).</p>
-        	<p><strong>Яркость:</strong> регулирует общую интенсивность.</p>
-        	<p><strong>Окно / Шаг:</strong> размер анализируемого окна влияет на частотное разрешение (1/окно Гц). Маленькое окно = грубое разрешение, но быстрый анализ. Шаг задаёт, сколько секунд между окнами. <br><i>Для синхронного отображения с плеером ставьте окно 1-2с, а шаг 0.5-1с.</i></p>
-            <p><strong>Плеер:</strong> ▶ запускает воспроизведение, снимки синхронизируются с позицией аудио. ◀ ▶ перематывают на предыдущий/следующий снимок.</p>
-            <p><strong>Список резонансов:</strong> можно менять сортировку и лимит вывода. Кнопки «Показать ещё / все» дополняют список.</p>
-            <p><strong>Экспорт CSV:</strong> кнопка «↑csv» справа от сортировки выгружает <b>все</b> найденные резонансы (в текущем порядке сортировки) в файл CSV с разделителем «;» (UTF‑8 с BOM — корректно открывается в Excel/Google Sheets). Имя файла: <code>имя_аудио_stepX.Xs.csv</code>, где <code>X.X</code> — использованный шаг между кадрами (в секундах). Колонки: <code>index; beat_hz; carrier_hz; amplitude_pct</code>. После экспорта всплывает уведомление с именем файла и указанием, что он сохранён в папке «Загрузки» (браузер по умолчанию).</p>
-            <p><strong>Порог:</strong> минимальная амплитуда пика для попадания в список (MIN_PEAK_AMP).</p>
+        <p><strong>Оси:</strong> Несущая частота (Гц) — горизонталь, частота биений (Гц) — вертикаль.</p>
+        
+        <p><strong>Цветовая шкала и длина:</strong></p>
+        <ul style="margin-left:20px;">
+        <li><span style="color:#0000ff;">🔵 0-8%</span> – синий (3% длины луча)</li>
+        <li><span style="color:#ff00ff;">🟣 8-20%</span> – пурпурный (4% длины луча)</li>
+        <li><span style="color:#ff0000;">🔴 20-26%</span> – красный (2% длины луча)</li>
+        <li><span style="color:#ffa500;">🟠 26-45%</span> – оранжевый (8% длины луча)</li>
+        <li><span style="color:#00ff00;">🟢 45-59%</span> – зелёный (6% длины луча)</li>
+        <li><span style="color:#00ffff;">🔵 59-80%</span> – голубой (9% длины луча)</li>
+        <li><span style="color:#ffffff;">⚪ 80-100%</span> – белый (68% длины луча)</li>
+        </ul>
+        <p><strong>Спектрограмма</strong> показывает реальные пики. Длина луча нелинейно сжимается в зависимости от амплитуды, но цвета остаются привязанными к абсолютной шкале.</p>
+        <p><strong>Сброс</strong> масштаба и значений порога по нажатию кнопки ⟳ "сброс"</p>
+        <p><strong>Наклон (G,H,J,K,L):</strong> помогает визуально выделить пики. J – вид сверху (точные измерения).</p>
+        <p><strong>Яркость:</strong> регулирует общую интенсивность.</p>
+        
+        <p style="color:#ffaa44; margin-top:15px;"><strong>⏱️ Окно и Шаг:</strong></p>
+        <p><strong>Окно</strong> — сколько секунд аудио анализируется за один раз. Влияет на частотное разрешение (≈ 1/окно Гц).</p>
+        <p><strong>Шаг</strong> — через сколько секунд аудио берётся следующий снимок. Определяет частоту обновления экрана при воспроизведении.</p>
+        <ul style="margin-left:20px;">
+        <li><b>Шаг &gt; Окно</b> — между окнами есть «слепая зона» (секунды, которые вообще не анализируются).</li>
+        <li><b>Шаг = Окно</b> — окна идут встык без перекрытия. Оптимально по памяти и скорости.</li>
+        <li><b>Шаг &lt; Окно</b> — скользящее окно с перекрытием. Плавная картинка, но память и время анализа растут пропорционально: чем меньше шаг, тем больше снимков.</li>
+        </ul>
+        
+        <p style="color:#ffaa44; margin-top:15px;"><strong>⏳ Время анализа, память и прогноз:</strong></p>
+        <p>Кол-во снимков = (Длительность − Окно) / Шаг + 1. Уменьшение шага в 2 раза удваивает и время анализа, и потребление памяти. Все спектры хранятся в памяти воркера, чтобы можно было мгновенно переключаться между кадрами.</p>
+        <p><b>Калибровка и прогноз времени:</b> прямо во время старта анализа движок замеряет скорость обработки первых 5 кадров. На основе этой скорости и поправочного коэффициента (для мобильных устройств учитывается нагрев процессора) показывается всплывающее окно с примерным временем ожидания. В процессе обработки статусная строка показывает точный обратный отсчет.</p>
+        <p><b>Мягкое предупреждение (> 3000 снимков):</b> появляется жёлтый Toast при загрузке файла. Анализ продолжается, но на слабых устройствах возможны подвисания.</p>
+        <p><b>Жёсткий лимит (50 000 снимков):</b> при превышении анализ останавливается с сообщением в статусной строке. Это защита от падения браузера. Программа не «падает» — она корректно прерывается.</p>
+        <p><b>Правило:</b> <code>Длительность / Шаг &lt; 3000</code> для комфортной работы. Окно 1–2с + шаг 0.5–1с — оптимум для синхронизации с плеером.</p>
+        
+        <p><strong>Плеер:</strong> ▶ запускает воспроизведение. Снимки синхронизируются с позицией аудио: при нажатии Play на 0-й секунде показывается окно, <i>начало</i> которого совпадает с текущим временем (а не центр). Это убирает визуальное запаздывание картинки относительно звука.</p>
+        <p><strong>Список резонансов:</strong> можно менять сортировку и лимит вывода.</p>
+        <p><strong>Экспорт CSV:</strong> кнопка «↑csv» выгружает все найденные резонансы в CSV с разделителем «;» (UTF‑8 с BOM). Имя файла: <code>имя_аудио_stepX.Xs.csv</code>. Колонки: <code>index; beat_hz; carrier_hz; amplitude_pct</code>.</p>
+        <p><strong>Порог:</strong> минимальная амплитуда пика для попадания в список (MIN_PEAK_AMP).</p>
         </div>
     </div>
 </div>
@@ -607,80 +259,88 @@
         inputEl.addEventListener('mousedown', stopSignals);
         inputEl.addEventListener('touchstart', stopSignals);
         inputEl.addEventListener('touchmove', stopSignals);
-        inputEl.addEventListener('keydown', (e) => {
-            e.stopImmediatePropagation();
-        });
+        inputEl.addEventListener('keydown', (e) => { e.stopImmediatePropagation(); });
     }
 
     (function() {
         const ampInput = document.getElementById('minPeakAmpInput');
         if (!ampInput) return;
         isolateInput(ampInput);
-
         ampInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                applyNewPeakAmp();
-                ampInput.blur();
-            }
+            if (e.key === 'Enter') { e.preventDefault(); applyNewPeakAmp(); ampInput.blur(); }
         });
-
         function applyNewPeakAmp() {
             let val = parseFloat(ampInput.value);
-            if (isNaN(val) || val < 0.1) {
-                val = 0.1;
-                ampInput.value = "0.1";
-            }
+            if (isNaN(val) || val < 0.1) { val = 0.1; ampInput.value = "0.1"; }
             MIN_PEAK_AMP = val / 100;
             MIN_DISPLAY_AMP = MIN_PEAK_AMP;
-            if (typeof renderSpectrogram === 'function') renderSpectrogram();
+            refreshPeaksForCurrentSnapshot();
+            scheduleRender();
         }
-
         ampInput.addEventListener('change', applyNewPeakAmp);
     })();
 
-    // === TOAST-УВЕДОМЛЕНИЯ ===
     function showToast(title, subLines, type, durationMs) {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-        type = type || 'success';
-        durationMs = (typeof durationMs === 'number') ? durationMs : 5000;
-
-        const toast = document.createElement('div');
-        toast.className = 'toast toast-' + type;
-
-        const titleEl = document.createElement('div');
-        titleEl.className = 'toast-title';
-        titleEl.textContent = title;
-        toast.appendChild(titleEl);
-
-        if (subLines) {
-            const subs = Array.isArray(subLines) ? subLines : [subLines];
-            subs.forEach(line => {
-                if (!line) return;
-                const subEl = document.createElement('div');
-                subEl.className = 'toast-sub';
-                if (line && typeof line === 'object' && line.html) subEl.innerHTML = line.html;
-                else subEl.textContent = String(line);
-                toast.appendChild(subEl);
-            });
-        }
-
-        // Клик — закрыть сразу
-        toast.addEventListener('click', () => dismissToast(toast));
-
-        container.appendChild(toast);
-
-        setTimeout(() => dismissToast(toast), durationMs);
-        return toast;
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    type = type || 'success';
+    
+    // Если durationMs не задан, ставим бесконечность для ошибок/предупреждений
+    let finalDuration = durationMs;
+    if (typeof durationMs !== 'number') {
+    if (type === 'warning' || type === 'error') finalDuration = 0; // 0 = не закрывать автоматически
+    else finalDuration = 5000; // 5 сек для обычных уведомлений
     }
-
+    
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    
+    const titleEl = document.createElement('div');
+    titleEl.className = 'toast-title';
+    titleEl.style.display = 'flex';
+    titleEl.style.justifyContent = 'space-between';
+    titleEl.style.alignItems = 'flex-start';
+    
+    const titleText = document.createElement('span');
+    titleText.textContent = title;
+    titleEl.appendChild(titleText);
+    
+    // Кнопка закрытия (крестик)
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '✕';
+    closeBtn.style.cssText = 'background:none; border:none; color:white; font-size:16px; cursor:pointer; padding:0; margin-left:12px; line-height:1; opacity:0.7;';
+    closeBtn.onclick = (e) => { e.stopPropagation(); dismissToast(toast); };
+    titleEl.appendChild(closeBtn);
+    
+    toast.appendChild(titleEl);
+    
+    if (subLines) {
+    const subs = Array.isArray(subLines) ? subLines : [subLines];
+    subs.forEach(line => {
+    if (!line) return;
+    const subEl = document.createElement('div');
+    subEl.className = 'toast-sub';
+    if (line && typeof line === 'object' && line.html) subEl.innerHTML = line.html;
+    else subEl.textContent = String(line);
+    toast.appendChild(subEl);
+    });
+    }
+    
+    // Клик по самому тосту тоже закрывает (если случайно нажали)
+    toast.addEventListener('click', () => dismissToast(toast));
+    
+    container.appendChild(toast);
+    
+    // Автозакрытие, если finalDuration > 0
+    if (finalDuration > 0) {
+    setTimeout(() => dismissToast(toast), finalDuration);
+    }
+    return toast;
+    }
     function dismissToast(toast) {
         if (!toast || !toast.parentNode) return;
         toast.classList.add('toast-fade-out');
-        setTimeout(() => {
-            if (toast.parentNode) toast.parentNode.removeChild(toast);
-        }, 320);
+        setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 320);
     }
 </script>
 
@@ -689,8 +349,12 @@
     const MAX_CARRIER = 2500;
     const MIN_BEAT = 0;
     const MAX_BEAT = 55;
+    const CARRIER_STEP = 0.5;
+    const BEAT_STEP = 0.1;
+    const CARRIER_BINS = Math.floor((MAX_CARRIER - MIN_CARRIER) / CARRIER_STEP) + 1;
+    const BEAT_BINS = Math.floor((MAX_BEAT - MIN_BEAT) / BEAT_STEP) + 1;
+    const MAP_CACHE_SIZE = 24;
 
-    // ФУНКЦИЯ РУЧНОГО ПАРСИНГА WAV (БЕЗ РЕСЕМПЛИНГА)
     function parseWavFile(arrayBuffer) {
         const view = new DataView(arrayBuffer);
         const readString = (view, offset, length) => {
@@ -765,6 +429,10 @@ const MIN_CARRIER = ${MIN_CARRIER};
 const MAX_CARRIER = ${MAX_CARRIER};
 const MIN_BEAT = ${MIN_BEAT};
 const MAX_BEAT = ${MAX_BEAT};
+const CARRIER_STEP = ${CARRIER_STEP};
+const BEAT_STEP = ${BEAT_STEP};
+const CARRIER_BINS = ${CARRIER_BINS};
+const BEAT_BINS = ${BEAT_BINS};
 
 class FFT {
   constructor(size) {
@@ -786,11 +454,12 @@ class FFT {
       this.sinCos[i * 2 + 1] = Math.sin(angle);
     }
   }
-  forward(samples) {
+  forward(samples, real, imag) {
     const n = this.size;
-    const real = new Float64Array(n);
-    const imag = new Float64Array(n);
-    for (let i = 0; i < n; i++) real[this.bitReversal[i]] = samples[i] || 0;
+    for (let i = 0; i < n; i++) {
+      real[i] = samples[this.bitReversal[i]] || 0;
+      imag[i] = 0;
+    }
     for (let len = 2; len <= n; len *= 2) {
       const half = len / 2;
       const step = n / len;
@@ -812,7 +481,6 @@ class FFT {
         }
       }
     }
-    return { real, imag };
   }
 }
 
@@ -834,24 +502,33 @@ function pickFftSize(winSamples) {
   return size;
 }
 
-// Извлечение пиков для сводки (только те, что > 50% от локального максимума окна)
-function extractPeaksForSummary(map, carrierStep, beatStep, carrierBins, beatBins) {
-  const allPeaks = [];
-  let maxVal = 0;
-  for (let ci = 1; ci < carrierBins - 1; ci++) {
-    const row = map[ci];
-    for (let bi = 1; bi < beatBins - 1; bi++) {
-      if (row[bi] > maxVal) maxVal = row[bi];
-    }
-  }
-  if (maxVal < 1e-6) return [];
-  const threshold = maxVal * 0.5;
-  
-  for (let ci = 1; ci < carrierBins - 1; ci++) {
-    const row = map[ci];
-    for (let bi = 1; bi < beatBins - 1; bi++) {
-      const val = row[bi];
-      if (val < threshold) continue;
+function wrapPi(x) {
+  x = (x + Math.PI) % (2 * Math.PI);
+  if (x < 0) x += 2 * Math.PI;
+  return x - Math.PI;
+}
+
+function refineFreqByPhase(fTarget, phaseCur, phasePrev, freqStartHz, stepHz, freqCount, dt) {
+  if (!phasePrev) return null;
+  const binF = (fTarget - freqStartHz) / stepHz;
+  const binIdx = Math.round(binF);
+  if (binIdx < 0 || binIdx >= freqCount) return null;
+  const fBin = freqStartHz + binIdx * stepHz;
+  const dphi = wrapPi(phaseCur[binIdx] - phasePrev[binIdx]);
+  const expected = wrapPi(2 * Math.PI * fBin * dt);
+  const residual = wrapPi(dphi - expected);
+  const refined = fBin + residual / (2 * Math.PI * dt);
+  if (Math.abs(refined - fTarget) > 5 * stepHz) return null;
+  return refined;
+}
+
+// Возвращает плоский Float32Array: [carrier1, beat1, amp1, carrier2, beat2, amp2, ...]
+function extractPeaksForFrame(map, phaseL, phaseR, phasePrevL, phasePrevR, freqStartHz, stepHz, freqCount, dt) {
+  const peaks = []; // обычный массив для накопления
+  for (let ci = 1; ci < CARRIER_BINS - 1; ci++) {
+    for (let bi = 1; bi < BEAT_BINS - 1; bi++) {
+      const val = map[ci][bi];
+      if (val < 0.01) continue; // ОТСЕКАЕМ СЛАБЫЙ ШУМ (1%), чтобы не плодить мусор
       let isMax = true;
       for (let di = -1; di <= 1 && isMax; di++) {
         for (let dj = -1; dj <= 1; dj++) {
@@ -859,33 +536,123 @@ function extractPeaksForSummary(map, carrierStep, beatStep, carrierBins, beatBin
           if (map[ci + di][bi + dj] > val) { isMax = false; break; }
         }
       }
-      if (isMax) {
-        const carrier = MIN_CARRIER + ci * carrierStep;
-        const beat = MIN_BEAT + bi * beatStep;
-        // НОРМАЛИЗУЕМ АМПЛИТУДУ (от 0 до 1)
-        allPeaks.push({ carrier, beat, amp: val / maxVal });
+      if (!isMax) continue;
+
+      let sumAmpC = 0, sumCf = 0;
+      for (let dc = -2; dc <= 2; dc++) {
+        const ic = ci + dc;
+        if (ic >= 0 && ic < CARRIER_BINS) { const a = map[ic][bi]; sumAmpC += a; sumCf += a * dc; }
       }
+      let xOffset = sumAmpC > 1e-9 ? sumCf / sumAmpC : 0;
+      xOffset = Math.max(-0.8, Math.min(0.8, xOffset));
+
+      let sumAmpB = 0, sumBf = 0;
+      for (let db = -2; db <= 2; db++) {
+        const ib = bi + db;
+        if (ib >= 0 && ib < BEAT_BINS) { const a = map[ci][ib]; sumAmpB += a; sumBf += a * db; }
+      }
+      let yOffset = sumAmpB > 1e-9 ? sumBf / sumAmpB : 0;
+      yOffset = Math.max(-0.8, Math.min(0.8, yOffset));
+
+      let exactCarrier = MIN_CARRIER + (ci + xOffset) * CARRIER_STEP;
+      let exactBeat = MIN_BEAT + (bi + yOffset) * BEAT_STEP;
+
+      if (phasePrevL && phasePrevR) {
+        const fL = exactCarrier - exactBeat / 2;
+        const fR = exactCarrier + exactBeat / 2;
+        const refL = refineFreqByPhase(fL, phaseL, phasePrevL, freqStartHz, stepHz, freqCount, dt);
+        const refR = refineFreqByPhase(fR, phaseR, phasePrevR, freqStartHz, stepHz, freqCount, dt);
+        if (refL !== null && refR !== null && refR > refL) {
+          const newBeat = refR - refL;
+          const newCarrier = (refL + refR) / 2;
+          if (Math.abs(newBeat - exactBeat) < 2.0 && Math.abs(newCarrier - exactCarrier) < 10.0) {
+            exactBeat = newBeat;
+            exactCarrier = newCarrier;
+          }
+        }
+      }
+
+      let amp = val;
+      for (let dc = -2; dc <= 2; dc++) {
+        for (let db = -2; db <= 2; db++) {
+          const ic = ci + dc, ib = bi + db;
+          if (ic >= 0 && ic < CARRIER_BINS && ib >= 0 && ib < BEAT_BINS) {
+            if (map[ic][ib] > amp) amp = map[ic][ib];
+          }
+        }
+      }
+
+      peaks.push(exactCarrier, exactBeat, Math.min(1, Math.max(0, amp)));
     }
   }
-  return allPeaks;
+  return new Float32Array(peaks);
 }
 
-async function analyzeAudio(left, right, sampleRate, winSec, stepSec, onProgress) {
+let WS = {
+  leftSpectrums: null,
+  rightSpectrums: null,
+  maxAmps: null,
+  stepHz: 0, freqStart: 0, freqCount: 0, sampleRate: 0,
+  carrierBins: 0, beatBins: 0,
+  analysisLen: 0
+};
+
+function computeMapForFrame(frame) {
+  const { leftSpectrums, rightSpectrums, maxAmps, stepHz, freqStart, freqCount } = WS;
+  const L = leftSpectrums[frame];
+  const R = rightSpectrums[frame];
+  const maxAmp = maxAmps[frame];
+  const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
+
+  const carrierBins = CARRIER_BINS;
+  const beatBins = BEAT_BINS;
+  const flat = new Uint16Array(carrierBins * beatBins);
+  const freqEnd = freqStart + (freqCount - 1) * stepHz;
+
+  const getAmp = (spec, freq) => {
+    if (freq < freqStart || freq > freqEnd) return 0;
+    const bin = (freq - freqStart) / stepHz;
+    const idx0 = Math.floor(bin);
+    const idx1 = Math.min(idx0 + 1, freqCount - 1);
+    const frac = bin - idx0;
+    return (spec[idx0] * (1 - frac) + spec[idx1] * frac) * inv;
+  };
+
+  const sqrt = Math.sqrt;
+  for (let ci = 0; ci < carrierBins; ci++) {
+    const carrier = MIN_CARRIER + ci * CARRIER_STEP;
+    const rowBase = ci * beatBins;
+    for (let bi = 1; bi < beatBins; bi++) {
+      const beat = MIN_BEAT + bi * BEAT_STEP;
+      const fL = carrier - beat / 2;
+      const fR = carrier + beat / 2;
+      if (fL < 0 || fR > MAX_CARRIER) continue;
+      const aL = getAmp(L, fL);
+      if (aL === 0) continue;
+      const aR = getAmp(R, fR);
+      if (aR === 0) continue;
+      const v = sqrt(aL * aR);
+      flat[rowBase + bi] = v * 65535 | 0;
+    }
+  }
+  return flat;
+}
+
+async function analyzeAudio(left, right, sampleRate, winSec, stepSec, isMobile, onProgress) {
   const winSamples = Math.floor(winSec * sampleRate);
   const stepSamples = Math.max(1, Math.floor(stepSec * sampleRate));
   const totalSamples = left.length;
 
   if (winSamples < 16) throw new Error('Окно слишком короткое (< 16 сэмплов)');
-
   const fftSize = pickFftSize(winSamples);
   const analysisLen = Math.min(winSamples, fftSize);
   if (totalSamples < analysisLen) {
     throw new Error('Файл слишком короткий: нужно >= ' + (analysisLen / sampleRate).toFixed(2) + ' с, у вас ' + (totalSamples / sampleRate).toFixed(2) + ' с');
   }
-
   const numWindows = Math.max(1, Math.floor((totalSamples - analysisLen) / stepSamples) + 1);
-  if (numWindows > 10000) {
-    const minStep = (totalSamples - analysisLen) / 9999 / sampleRate;
+  
+  if (numWindows > 50000) {
+    const minStep = (totalSamples - analysisLen) / 49999 / sampleRate;
     throw new Error('Слишком много окон (' + numWindows + '). Увеличьте шаг до >= ' + minStep.toFixed(2) + ' с');
   }
 
@@ -897,103 +664,185 @@ async function analyzeAudio(left, right, sampleRate, winSec, stepSec, onProgress
 
   const windowFunc = blackmanWindow(analysisLen);
   const fft = new FFT(fftSize);
+  const leftReal = new Float64Array(fftSize);
+  const leftImag = new Float64Array(fftSize);
+  const rightReal = new Float64Array(fftSize);
+  const rightImag = new Float64Array(fftSize);
+
   const timeStamps = [];
   const leftSpectrums = [];
   const rightSpectrums = [];
-  const summaryPeaks = [];
+  const maxAmps = [];
+  const peaksPerFrame = []; // Теперь это массив Float32Array
+
+  let prevPhaseL = null, prevPhaseR = null;
+  const dt = stepSec;
+  
+  let calibStart = 0;
+  const CALIB_FRAMES = 5;
+  let smoothedMsPerFrame = 0;
+  let lastTick = 0;
 
   for (let i = 0; i < numWindows; i++) {
+    if (i === 0) calibStart = performance.now();
+    lastTick = performance.now();
+
     const start = i * stepSamples;
     timeStamps.push(start / sampleRate + analysisLen / sampleRate / 2);
 
     const leftChunk = new Float64Array(fftSize);
     for (let j = 0; j < analysisLen; j++) leftChunk[j] = left[start + j] * windowFunc[j];
-    const leftSpec = fft.forward(leftChunk);
+    fft.forward(leftChunk, leftReal, leftImag);
     const leftMag = new Float32Array(freqCount);
-    for (let b = 0; b < freqCount; b++) leftMag[b] = Math.hypot(leftSpec.real[minBin + b], leftSpec.imag[minBin + b]);
+    const phaseL = new Float32Array(freqCount);
+    for (let b = 0; b < freqCount; b++) {
+      const re = leftReal[minBin + b], im = leftImag[minBin + b];
+      leftMag[b] = Math.hypot(re, im);
+      phaseL[b] = Math.atan2(im, re);
+    }
 
     const rightChunk = new Float64Array(fftSize);
     for (let j = 0; j < analysisLen; j++) rightChunk[j] = right[start + j] * windowFunc[j];
-    const rightSpec = fft.forward(rightChunk);
+    fft.forward(rightChunk, rightReal, rightImag);
     const rightMag = new Float32Array(freqCount);
-    for (let b = 0; b < freqCount; b++) rightMag[b] = Math.hypot(rightSpec.real[minBin + b], rightSpec.imag[minBin + b]);
-
-    // Собираем карту биений для текущего кадра
-    const carrierStep = 0.5;
-    const beatStep = 0.1;
-    const carrierBins = Math.floor((MAX_CARRIER - MIN_CARRIER) / carrierStep) + 1;
-    const beatBins = Math.floor((MAX_BEAT - MIN_BEAT) / beatStep) + 1;
-    const map = new Array(carrierBins);
-    for (let k = 0; k < carrierBins; k++) map[k] = new Float32Array(beatBins);
-
-    const freqEnd = freqStartHz + (freqCount - 1) * actualStepHz;
-    const getAmp = (spec, freq) => {
-        if (freq < freqStartHz || freq > freqEnd) return 0;
-        const bin = (freq - freqStartHz) / actualStepHz;
-        const idx0 = Math.floor(bin);
-        const idx1 = Math.min(idx0 + 1, freqCount - 1);
-        const frac = bin - idx0;
-        return spec[idx0] * (1 - frac) + spec[idx1] * frac;
-    };
-
-    for (let ci = 0; ci < carrierBins; ci++) {
-        const carrier = MIN_CARRIER + ci * carrierStep;
-        const row = map[ci];
-        for (let bi = 1; bi < beatBins; bi++) {
-            const beat = MIN_BEAT + bi * beatStep;
-            const fL = carrier - beat / 2;
-            const fR = carrier + beat / 2;
-            if (fL < 0 || fR > MAX_CARRIER) continue;
-            const aL = getAmp(leftMag, fL);
-            if (aL === 0) continue;
-            const aR = getAmp(rightMag, fR);
-            if (aR === 0) continue;
-            row[bi] = Math.sqrt(aL * aR);
-        }
+    const phaseR = new Float32Array(freqCount);
+    for (let b = 0; b < freqCount; b++) {
+      const re = rightReal[minBin + b], im = rightImag[minBin + b];
+      rightMag[b] = Math.hypot(re, im);
+      phaseR[b] = Math.atan2(im, re);
     }
 
-    const framePeaks = extractPeaksForSummary(map, carrierStep, beatStep, carrierBins, beatBins);
-    summaryPeaks.push({ timeStamp: timeStamps[i], peaks: framePeaks });
+    let maxAmp = 0;
+    for (let b = 0; b < freqCount; b++) {
+      if (leftMag[b] > maxAmp) maxAmp = leftMag[b];
+      if (rightMag[b] > maxAmp) maxAmp = rightMag[b];
+    }
+    maxAmps.push(maxAmp);
+
+    const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
+    const map = new Array(CARRIER_BINS);
+    for (let k = 0; k < CARRIER_BINS; k++) map[k] = new Float32Array(BEAT_BINS);
+    const freqEnd = freqStartHz + (freqCount - 1) * actualStepHz;
+    const getAmpN = (spec, freq) => {
+      if (freq < freqStartHz || freq > freqEnd) return 0;
+      const bin = (freq - freqStartHz) / actualStepHz;
+      const idx0 = Math.floor(bin);
+      const idx1 = Math.min(idx0 + 1, freqCount - 1);
+      const frac = bin - idx0;
+      return (spec[idx0] * (1 - frac) + spec[idx1] * frac) * inv;
+    };
+    for (let ci = 0; ci < CARRIER_BINS; ci++) {
+      const carrier = MIN_CARRIER + ci * CARRIER_STEP;
+      const row = map[ci];
+      for (let bi = 1; bi < BEAT_BINS; bi++) {
+        const beat = MIN_BEAT + bi * BEAT_STEP;
+        const fL = carrier - beat / 2;
+        const fR = carrier + beat / 2;
+        if (fL < 0 || fR > MAX_CARRIER) continue;
+        const aL = getAmpN(leftMag, fL);
+        if (aL === 0) continue;
+        const aR = getAmpN(rightMag, fR);
+        if (aR === 0) continue;
+        row[bi] = Math.sqrt(aL * aR);
+      }
+    }
+
+    const peaks = extractPeaksForFrame(map, phaseL, phaseR, prevPhaseL, prevPhaseR, freqStartHz, actualStepHz, freqCount, dt);
+    peaksPerFrame.push(peaks); // Теперь это Float32Array
 
     leftSpectrums.push(leftMag);
     rightSpectrums.push(rightMag);
-    if (onProgress) onProgress((i + 1) / numWindows);
+
+    prevPhaseL = phaseL;
+    prevPhaseR = phaseR;
+
+    // Умный расчет ETA
+    const now = performance.now();
+    const elapsedThisFrame = now - lastTick;
+    // Если кадр занял меньше 5 секунд (вкладка не спала), обновляем прогноз
+    if (elapsedThisFrame < 5000) {
+        if (smoothedMsPerFrame === 0) smoothedMsPerFrame = elapsedThisFrame;
+        else smoothedMsPerFrame = 0.85 * smoothedMsPerFrame + 0.15 * elapsedThisFrame;
+    }
+
+    if (i === CALIB_FRAMES - 1) {
+        let estSec = (smoothedMsPerFrame * numWindows) / 1000;
+        if (isMobile) estSec *= 1.4; // запас на нагрев
+        self.postMessage({ type: 'calibrated', estSec });
+    }
+
+    if (onProgress) {
+        let remSec = 0;
+        if (i >= CALIB_FRAMES - 1) {
+            remSec = (numWindows - i - 1) * (smoothedMsPerFrame / 1000);
+            if (isMobile) remSec *= 1.2; // запас на замедление
+        }
+        onProgress((i + 1) / numWindows, remSec);
+    }
+    
     if ((i & 7) === 7) await new Promise(r => setTimeout(r, 0));
   }
 
-  for (let i = 0; i < leftSpectrums.length; i++) {
-    let maxAmp = 0;
-    for (let j = 0; j < freqCount; j++) maxAmp = Math.max(maxAmp, leftSpectrums[i][j], rightSpectrums[i][j]);
-    if (maxAmp > 0) {
-      for (let j = 0; j < freqCount; j++) {
-        leftSpectrums[i][j] /= maxAmp;
-        rightSpectrums[i][j] /= maxAmp;
-      }
-    }
-  }
+  WS = {
+    leftSpectrums, rightSpectrums, maxAmps,
+    stepHz: actualStepHz, freqStart: freqStartHz, freqCount, sampleRate,
+    carrierBins: CARRIER_BINS, beatBins: BEAT_BINS,
+    analysisLen
+  };
 
   return {
-    timeStamps, left: leftSpectrums, right: rightSpectrums,
-    stepHz: actualStepHz, freqStart: freqStartHz, freqCount, sampleRate,
-    analysisLen, fftSize, winSec, stepSec,
-    summaryPeaks
+    timeStamps,
+    peaksPerFrame,
+    stepHz: actualStepHz,
+    freqStart: freqStartHz,
+    freqCount,
+    sampleRate,
+    analysisLen,
+    fftSize,
+    winSec,
+    stepSec,
+    carrierStep: CARRIER_STEP,
+    beatStep: BEAT_STEP,
+    carrierBins: CARRIER_BINS,
+    beatBins: BEAT_BINS
   };
 }
 
 self.onmessage = async (e) => {
-  const { action, left, right, sampleRate, winSec, stepSec } = e.data;
-  if (action !== 'analyze') return;
-  try {
-    self.postMessage({ type: 'parsed', sampleRate: sampleRate });
-    const result = await analyzeAudio(left, right, sampleRate, winSec, stepSec, (p) => {
-      self.postMessage({ type: 'progress', progress: p });
-    });
-    const transfer = [];
-    for (const a of result.left) transfer.push(a.buffer);
-    for (const a of result.right) transfer.push(a.buffer);
-    self.postMessage({ type: 'done', result }, transfer);
-  } catch (err) {
-    self.postMessage({ type: 'error', message: err.message });
+  const msg = e.data;
+  if (msg.action === 'analyze') {
+    const { left, right, sampleRate, winSec, stepSec, isMobile } = msg;
+    try {
+      self.postMessage({ type: 'parsed', sampleRate });
+      const result = await analyzeAudio(left, right, sampleRate, winSec, stepSec, isMobile, (p, rem) => {
+        self.postMessage({ type: 'progress', progress: p, remainingSec: rem });
+      });
+      
+      // Передаем peaksPerFrame через transferable
+      const transferables = result.peaksPerFrame.map(p => p.buffer);
+      self.postMessage({ type: 'done', result }, transferables);
+    } catch (err) {
+      self.postMessage({ type: 'error', message: err.message });
+    }
+  } else if (msg.action === 'getMap') {
+    const { frame, requestId } = msg;
+    try {
+      if (!WS.leftSpectrums || frame < 0 || frame >= WS.leftSpectrums.length) {
+        self.postMessage({ type: 'map-error', requestId, message: 'invalid frame' });
+        return;
+      }
+      const flat = computeMapForFrame(frame);
+      self.postMessage({
+        type: 'map',
+        requestId,
+        frame,
+        data: flat,
+        carrierBins: WS.carrierBins,
+        beatBins: WS.beatBins
+      }, [flat.buffer]);
+    } catch (err) {
+      self.postMessage({ type: 'map-error', requestId, message: err.message });
+    }
   }
 };
 `;
@@ -1007,22 +856,40 @@ self.onmessage = async (e) => {
 
     let _activeWorker = null;
     let _activeJobId = 0;
+    let _mapRequestId = 0;
+    const _pendingMapRequests = new Map();
 
-    function analyzeInWorker(left, right, sampleRate, winSec, stepSec, callbacks) {
-        const { onParsed, onProgress, onDone, onError } = callbacks || {};
+    function analyzeInWorker(left, right, sampleRate, winSec, stepSec, isMobile, callbacks) {
+        const { onParsed, onCalibrated, onProgress, onDone, onError } = callbacks || {};
         if (_activeWorker) { _activeWorker.terminate(); _activeWorker = null; }
+        _pendingMapRequests.clear();
         const jobId = ++_activeJobId;
         const worker = new Worker(getWorkerBlobUrl());
         _activeWorker = worker;
 
         worker.onmessage = (e) => {
-            if (jobId !== _activeJobId) return;
             const msg = e.data;
+            if (msg.type === 'map') {
+                const req = _pendingMapRequests.get(msg.requestId);
+                if (req) {
+                    _pendingMapRequests.delete(msg.requestId);
+                    req.resolve(msg);
+                }
+                return;
+            }
+            if (msg.type === 'map-error') {
+                const req = _pendingMapRequests.get(msg.requestId);
+                if (req) {
+                    _pendingMapRequests.delete(msg.requestId);
+                    req.reject(new Error(msg.message));
+                }
+                return;
+            }
+            if (jobId !== _activeJobId) return;
             if (msg.type === 'parsed') { if (onParsed) onParsed({ sampleRate: msg.sampleRate }); }
-            else if (msg.type === 'progress') { if (onProgress) onProgress(msg.progress); }
+            else if (msg.type === 'calibrated') { if (onCalibrated) onCalibrated(msg.estSec); }
+            else if (msg.type === 'progress') { if (onProgress) onProgress(msg.progress, msg.remainingSec); }
             else if (msg.type === 'done') {
-                worker.terminate();
-                if (_activeWorker === worker) _activeWorker = null;
                 if (onDone) onDone(msg.result);
             } else if (msg.type === 'error') {
                 worker.terminate();
@@ -1040,14 +907,19 @@ self.onmessage = async (e) => {
 
         const leftCopy = left.slice(0);
         const rightCopy = right.slice(0);
-        worker.postMessage({ 
-            action: 'analyze', 
-            left: leftCopy, 
-            right: rightCopy, 
-            sampleRate: sampleRate, 
-            winSec: winSec, 
-            stepSec: stepSec 
+        worker.postMessage({
+            action: 'analyze', left: leftCopy, right: rightCopy,
+            sampleRate, winSec, stepSec, isMobile
         }, [leftCopy.buffer, rightCopy.buffer]);
+    }
+
+    function requestMapFromWorker(frame) {
+        if (!_activeWorker) return Promise.reject(new Error('Worker not alive'));
+        return new Promise((resolve, reject) => {
+            const requestId = ++_mapRequestId;
+            _pendingMapRequests.set(requestId, { resolve, reject });
+            _activeWorker.postMessage({ action: 'getMap', frame, requestId });
+        });
     }
 
     let currentData = null;
@@ -1063,17 +935,13 @@ self.onmessage = async (e) => {
     let displayLimit = DISPLAY_INCREMENT;
 
     let viewState = {
-        cx: 750,
-        cy: 25,
-        scale: 1.0,
-        brightness: 2.1,
-        mode: 1,
-        contrastPower: 0.9,
-        lineMargin: 0
+        cx: 750, cy: 25, scale: 1.0,
+        brightness: 2.1, mode: 1,
+        contrastPower: 0.9, lineMargin: 0
     };
 
     let canvas = document.getElementById('spectroCanvas');
-    let ctx = canvas.getContext('2d', { alpha: false }); 
+    let ctx = canvas.getContext('2d', { alpha: false });
     let width = 500, height = 500;
     let isDragging = false;
     let lastX = 0, lastY = 0;
@@ -1082,26 +950,50 @@ self.onmessage = async (e) => {
     let MIN_PEAK_AMP = 0.26;
     let MIN_DISPLAY_AMP = MIN_PEAK_AMP;
 
-    let cachedMapData = null;
-    let cachedMapSnapshot = -1;
     let cachedPeaksKey = '';
     let cachedPeaks = null;
     let cachedImgData = null;
 
-    // Переменные для пагинации резюме
+    const mapLRU = new Map();
+    let currentMapData = null;
+
+    let rendering = false;
+    let pendingRender = false;
+    let renderScheduled = false;
+
     let allSummaryResults = [];
     let summaryLimit = 20;
 
+    const COLOR_LUT_256 = new Array(256);
+    for (let i = 0; i < 256; i++) COLOR_LUT_256[i] = colorForAmp(i / 255);
+    const POW_LUT_SIZE = 4096;
+    const POW_LUT = new Float32Array(POW_LUT_SIZE);
+    for (let i = 0; i < POW_LUT_SIZE; i++) POW_LUT[i] = Math.pow(i / (POW_LUT_SIZE - 1), 0.9);
+
+    let raySprites = null;
+    let raySpritesMeta = { slantDx: 0, slantDy: 0 };
+    let axesCache = { canvas: null, key: '' };
+
     let lenRatioLUT = new Float32Array(101);
-    for (let i = 0; i <= 100; i++) {
-        lenRatioLUT[i] = getRayLengthRatio(i / 100);
+    for (let i = 0; i <= 100; i++) lenRatioLUT[i] = getRayLengthRatio(i / 100);
+
+    function colorForAmp(amp) {
+        if (amp < 0.08) return null;
+        if (amp < 0.20) return [0, 0, 192];
+        if (amp < 0.26) return [192, 0, 192];
+        if (amp < 0.45) return [224, 0, 0];
+        if (amp < 0.59) return [255, 165, 0];
+        if (amp < 0.80) return [0, 255, 0];
+        if (amp < 1.00) return [0, 255, 255];
+        return [255, 255, 255];
     }
 
     function invalidateCaches() {
-        cachedMapData = null;
-        cachedMapSnapshot = -1;
         cachedPeaksKey = '';
         cachedPeaks = null;
+        currentMapData = null;
+        mapLRU.clear();
+        axesCache = { canvas: null, key: '' };
     }
 
     function getRayLengthRatio(amp) {
@@ -1126,12 +1018,12 @@ self.onmessage = async (e) => {
 
     function getColorForP(p) {
         let r = 0, g = 0, b = 0;
-        if (p <= 8) { const f = p / 8; r = Math.round(255 * f); g = 0; b = 255; }
-        else if (p <= 20) { const f = (p - 8) / 12; r = 255; g = 0; b = Math.round(255 * (1 - f)); }
-        else if (p <= 26) { const f = (p - 20) / 6; r = 255; g = Math.round(165 * f); b = 0; }
-        else if (p <= 45) { const f = (p - 26) / 19; r = Math.round(255 * (1 - f)); g = Math.round(165 + 90 * f); b = 0; }
-        else if (p <= 59) { const f = (p - 45) / 14; r = 0; g = 255; b = Math.round(255 * f); }
-        else if (p <= 80) { r = 0; g = 255; b = 255; }
+        if (p <= 8) { const f = p / 8; r = Math.round(255 * f); b = 255; }
+        else if (p <= 20) { const f = (p - 8) / 12; r = 255; b = Math.round(255 * (1 - f)); }
+        else if (p <= 26) { const f = (p - 20) / 6; r = 255; g = Math.round(165 * f); }
+        else if (p <= 45) { const f = (p - 26) / 19; r = Math.round(255 * (1 - f)); g = Math.round(165 + 90 * f); }
+        else if (p <= 59) { const f = (p - 45) / 14; g = 255; b = Math.round(255 * f); }
+        else if (p <= 80) { g = 255; b = 255; }
         else { r = 255; g = 255; b = 255; }
         return `rgb(${r},${g},${b})`;
     }
@@ -1143,67 +1035,134 @@ self.onmessage = async (e) => {
         return cachedImgData;
     }
 
-    function computeBinauralMap(snapshotL, snapshotR, stepHz, freqStart, freqCount) {
-        const carrierStep = 0.5;
-        const beatStep = 0.1;
-        const carrierBins = Math.floor((MAX_CARRIER - MIN_CARRIER) / carrierStep) + 1;
-        const beatBins = Math.floor((MAX_BEAT - MIN_BEAT) / beatStep) + 1;
-        const map = new Array(carrierBins);
-        for (let i = 0; i < carrierBins; i++) map[i] = new Float32Array(beatBins);
-        const freqEnd = freqStart + (freqCount - 1) * stepHz;
-        const getAmp = (spec, freq) => {
-            if (freq < freqStart || freq > freqEnd) return 0;
-            const bin = (freq - freqStart) / stepHz;
-            const idx0 = Math.floor(bin);
-            const idx1 = Math.min(idx0 + 1, freqCount - 1);
-            const frac = bin - idx0;
-            return spec[idx0] * (1 - frac) + spec[idx1] * frac;
-        };
-        for (let ci = 0; ci < carrierBins; ci++) {
-            const carrier = MIN_CARRIER + ci * carrierStep;
-            const row = map[ci];
-            for (let bi = 1; bi < beatBins; bi++) {
-                const beat = MIN_BEAT + bi * beatStep;
-                const fL = carrier - beat / 2;
-                const fR = carrier + beat / 2;
-                if (fL < 0 || fR > MAX_CARRIER) continue;
-                const aL = getAmp(snapshotL, fL);
-                if (aL === 0) continue;
-                const aR = getAmp(snapshotR, fR);
-                if (aR === 0) continue;
-                row[bi] = Math.sqrt(aL * aR);
+    function buildRaySprites(slantDx, slantDy) {
+        if (raySprites && raySpritesMeta.slantDx === slantDx && raySpritesMeta.slantDy === slantDy) return;
+        const size = Math.ceil(Math.sqrt(slantDx * slantDx + slantDy * slantDy)) + 6;
+        const cx = size / 2, cy = size / 2;
+        raySprites = [[], [], [], []];
+
+        for (let mode = 1; mode <= 4; mode++) {
+            for (let lenIdx = 0; lenIdx <= 100; lenIdx++) {
+                const lenRatio = lenRatioLUT[lenIdx];
+                const lenX = slantDx * lenRatio;
+                const lenY = slantDy * lenRatio;
+                let dx = 0, dy = 0;
+                if (mode === 1)      { dx = lenX;  dy = -lenY; }
+                else if (mode === 2) { dx = -lenX; dy = -lenY; }
+                else if (mode === 3) { dx = lenX;  dy = lenY; }
+                else                 { dx = -lenX; dy = lenY; }
+
+                const spr = document.createElement('canvas');
+                spr.width = size; spr.height = size;
+                const sctx = spr.getContext('2d');
+                const grad = sctx.createLinearGradient(cx, cy, cx + dx, cy + dy);
+                const numStops = 20;
+                for (let i = 0; i <= numStops; i++) {
+                    const t = i / numStops;
+                    const L = t * lenRatio;
+                    const A = getAmplitudeForLength(L);
+                    grad.addColorStop(t, getColorForP(A * 100));
+                }
+                sctx.strokeStyle = grad;
+                sctx.lineWidth = 1.5;
+                sctx.lineCap = 'round';
+                sctx.beginPath();
+                sctx.moveTo(cx, cy);
+                sctx.lineTo(cx + dx, cy + dy);
+                sctx.stroke();
+                raySprites[mode - 1].push({ canvas: spr, cx, cy });
             }
         }
-        return { map, carrierStep, beatStep, carrierBins, beatBins };
+        raySpritesMeta = { slantDx, slantDy };
     }
 
-    function getCachedBinauralMap() {
-        if (!currentData) return null;
-        if (cachedMapSnapshot === currentSnapshot && cachedMapData) return cachedMapData;
-        const { left, right, stepHz, freqStart, freqCount } = currentData;
-        cachedMapData = computeBinauralMap(left[currentSnapshot], right[currentSnapshot], stepHz, freqStart, freqCount);
-        cachedMapSnapshot = currentSnapshot;
-        return cachedMapData;
+    async function getMapForSnapshot(idx) {
+        if (currentMapData && currentMapData.frame === idx) return currentMapData;
+        const cached = mapLRU.get(idx);
+        if (cached) {
+            mapLRU.delete(idx); mapLRU.set(idx, cached);
+            currentMapData = cached;
+            return cached;
+        }
+        try {
+            const msg = await requestMapFromWorker(idx);
+            const obj = {
+                data: msg.data,
+                carrierBins: msg.carrierBins,
+                beatBins: msg.beatBins,
+                frame: idx
+            };
+            mapLRU.set(idx, obj);
+            if (mapLRU.size > MAP_CACHE_SIZE) {
+                const firstKey = mapLRU.keys().next().value;
+                if (firstKey !== undefined) mapLRU.delete(firstKey);
+            }
+            currentMapData = obj;
+            return obj;
+        } catch (err) {
+            return null;
+        }
     }
 
-    function renderSpectrogram() {
-        if (!currentData || width === 0 || height === 0) return;
-        const { left } = currentData;
-        if (left.length === 0 || currentSnapshot >= left.length) return;
+    function prefetchMaps(idx) {
+        if (!currentData) return;
+        for (let k = 1; k <= 3; k++) {
+            const f = idx + k;
+            if (f >= currentData.timeStamps.length) break;
+            if (mapLRU.has(f)) continue;
+            requestMapFromWorker(f).then(msg => {
+                if (!mapLRU.has(f)) {
+                    mapLRU.set(f, { data: msg.data, carrierBins: msg.carrierBins, beatBins: msg.beatBins, frame: f });
+                    if (mapLRU.size > MAP_CACHE_SIZE) {
+                        const firstKey = mapLRU.keys().next().value;
+                        if (firstKey !== undefined) mapLRU.delete(firstKey);
+                    }
+                }
+            }).catch(() => {});
+        }
+    }
 
-        const paddingLeft = 40;
-        const paddingTop = 20;
+    function scheduleRender() {
+        if (renderScheduled) return;
+        renderScheduled = true;
+        requestAnimationFrame(() => {
+            renderScheduled = false;
+            performRender();
+        });
+    }
+
+    async function performRender() {
+        if (rendering) { pendingRender = true; return; }
+        rendering = true;
+        try {
+            const snap = currentSnapshot;
+            const mapData = await getMapForSnapshot(snap);
+            if (!mapData) return;
+            if (snap !== currentSnapshot) {
+                pendingRender = true;
+                return;
+            }
+            drawMap(mapData);
+            updatePeaksForSnapshot(snap);
+        } finally {
+            rendering = false;
+            if (pendingRender) {
+                pendingRender = false;
+                performRender();
+            }
+        }
+    }
+
+    function drawMap(mapData) {
+        if (!currentData) return;
+        const { data, carrierBins, beatBins } = mapData;
+        const bright = viewState.brightness;
+        const mode = viewState.mode;
+        const margin = viewState.lineMargin;
+
+        const paddingLeft = 40, paddingTop = 20;
         const plotWidth = width - paddingLeft - 10;
         const plotHeight = height - paddingTop - 30;
-
-        const bm = getCachedBinauralMap();
-        if (!bm) return;
-        const { map, carrierStep, beatStep, carrierBins, beatBins } = bm;
-
-        const bright = viewState.brightness;
-        const contrastPower = viewState.contrastPower;
-        const margin = viewState.lineMargin;
-        const mode = viewState.mode;
 
         const hzPerPixelX = (MAX_CARRIER - MIN_CARRIER) / plotWidth / viewState.scale;
         const hzPerPixelY = (MAX_BEAT - MIN_BEAT) / plotHeight / viewState.scale;
@@ -1220,18 +1179,18 @@ self.onmessage = async (e) => {
 
         if (mode === 0) {
             const imgData = getImgData();
-            const data = imgData.data;
-            for (let i = 0; i < data.length; i += 4) {
-                data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 255;
-            }
+            const u32 = new Uint32Array(imgData.data.buffer);
+            u32.fill(0xFF000000);
+            const stride = width;
+
             for (let py = 0; py < plotHeight; py++) {
                 const beatCenter = MIN_BEAT + (py - offsetYPx) * hzPerPixelY;
                 if (beatCenter < MIN_BEAT || beatCenter > MAX_BEAT) continue;
                 const beatLow = beatCenter - hzPerPixelY / 2;
                 const beatHigh = beatCenter + hzPerPixelY / 2;
-                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / beatStep));
-                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / beatStep));
-                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / beatStep); bi1 = bi0; }
+                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / BEAT_STEP));
+                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / BEAT_STEP));
+                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / BEAT_STEP); bi1 = bi0; }
                 bi0 = Math.max(0, bi0 - margin);
                 bi1 = Math.min(beatBins - 1, bi1 + margin);
 
@@ -1240,53 +1199,54 @@ self.onmessage = async (e) => {
                     if (carrierCenter < MIN_CARRIER || carrierCenter > MAX_CARRIER) continue;
                     const carrierLow = carrierCenter - hzPerPixelX / 2;
                     const carrierHigh = carrierCenter + hzPerPixelX / 2;
-                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / carrierStep));
-                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / carrierStep));
-                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / carrierStep); ci1 = ci0; }
+                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / CARRIER_STEP));
+                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / CARRIER_STEP));
+                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / CARRIER_STEP); ci1 = ci0; }
                     ci0 = Math.max(0, ci0 - margin);
                     ci1 = Math.min(carrierBins - 1, ci1 + margin);
 
                     let maxAmp = 0;
                     for (let ci = ci0; ci <= ci1; ci++) {
-                        const row = map[ci];
+                        const rowOff = ci * beatBins;
                         for (let bi = bi0; bi <= bi1; bi++) {
-                            const v = row[bi];
+                            const v = data[rowOff + bi];
                             if (v > maxAmp) maxAmp = v;
                         }
                     }
-                    let amp = Math.pow(maxAmp, contrastPower) * bright;
-                    if (amp > 1) amp = 1;
-                    if (amp < MIN_DISPLAY_AMP) continue;
+                    if (maxAmp === 0) continue;
+                    const ampNorm = maxAmp / 65535;
+                    const powIdx = (ampNorm * (POW_LUT_SIZE - 1)) | 0;
+                    const ampWithBright = POW_LUT[powIdx] * bright;
+                    const clamped = ampWithBright > 1 ? 1 : ampWithBright;
+                    if (clamped < MIN_DISPLAY_AMP) continue;
 
-                    let r = 0, g = 0, b = 0;
-                    if (amp < 0.08) {}
-                    else if (amp < 0.20) { r = 0; g = 0; b = 192; }
-                    else if (amp < 0.26) { r = 192; g = 0; b = 192; }
-                    else if (amp < 0.45) { r = 224; g = 0; b = 0; }
-                    else if (amp < 0.59) { r = 255; g = 165; b = 0; }
-                    else if (amp < 0.80) { r = 0; g = 255; b = 0; }
-                    else if (amp < 1.00) { r = 0; g = 255; b = 255; }
-                    else { r = 255; g = 255; b = 255; }
-
-                    const idx = ((py + paddingTop) * width + (px + paddingLeft)) << 2;
-                    data[idx] = r; data[idx + 1] = g; data[idx + 2] = b;
+                    const colorIdx = (clamped * 255) | 0;
+                    const c = COLOR_LUT_256[colorIdx];
+                    if (!c) continue;
+                    const r = c[0], g = c[1], b = c[2];
+                    u32[(py + paddingTop) * stride + (px + paddingLeft)] = (0xFF << 24) | (b << 16) | (g << 8) | r;
                 }
             }
             ctx.putImageData(imgData, 0, 0);
         } else {
+            buildRaySprites(slantDx, slantDy);
             ctx.save();
             ctx.translate(paddingLeft, paddingTop);
-            ctx.lineWidth = 1.5; 
+            ctx.lineWidth = 1.5;
             ctx.lineCap = 'round';
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, plotWidth, plotHeight);
+
+            const modeSprites = raySprites[mode - 1];
 
             for (let py = 0; py < plotHeight; py++) {
                 const beatCenter = MIN_BEAT + (py - offsetYPx) * hzPerPixelY;
                 if (beatCenter < MIN_BEAT || beatCenter > MAX_BEAT) continue;
                 const beatLow = beatCenter - hzPerPixelY / 2;
                 const beatHigh = beatCenter + hzPerPixelY / 2;
-                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / beatStep));
-                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / beatStep));
-                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / beatStep); bi1 = bi0; }
+                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / BEAT_STEP));
+                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / BEAT_STEP));
+                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / BEAT_STEP); bi1 = bi0; }
                 bi0 = Math.max(0, bi0 - margin);
                 bi1 = Math.min(beatBins - 1, bi1 + margin);
 
@@ -1295,172 +1255,126 @@ self.onmessage = async (e) => {
                     if (carrierCenter < MIN_CARRIER || carrierCenter > MAX_CARRIER) continue;
                     const carrierLow = carrierCenter - hzPerPixelX / 2;
                     const carrierHigh = carrierCenter + hzPerPixelX / 2;
-                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / carrierStep));
-                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / carrierStep));
-                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / carrierStep); ci1 = ci0; }
+                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / CARRIER_STEP));
+                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / CARRIER_STEP));
+                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / CARRIER_STEP); ci1 = ci0; }
                     ci0 = Math.max(0, ci0 - margin);
                     ci1 = Math.min(carrierBins - 1, ci1 + margin);
 
                     let maxAmp = 0;
                     for (let ci = ci0; ci <= ci1; ci++) {
-                        const row = map[ci];
+                        const rowOff = ci * beatBins;
                         for (let bi = bi0; bi <= bi1; bi++) {
-                            const v = row[bi];
+                            const v = data[rowOff + bi];
                             if (v > maxAmp) maxAmp = v;
                         }
                     }
-                    
-                    let rawAmp = maxAmp;
+                    if (maxAmp === 0) continue;
+                    const rawAmp = maxAmp / 65535;
                     if (rawAmp < MIN_DISPLAY_AMP) continue;
 
-                    const lenRatio = lenRatioLUT[Math.round(rawAmp * 100)];
-                    const rayLenX = Math.floor(slantDx * lenRatio);
-                    const rayLenY = Math.floor(slantDy * lenRatio);
-
-                    let drawX = px, drawY = py;
-                    if (mode === 1)      { drawX = px + rayLenX; drawY = py - rayLenY; }
-                    else if (mode === 2) { drawX = px - rayLenX; drawY = py - rayLenY; }
-                    else if (mode === 3) { drawX = px + rayLenX; drawY = py + rayLenY; }
-                    else if (mode === 4) { drawX = px - rayLenX; drawY = py + rayLenY; }
-
-                    const grad = ctx.createLinearGradient(px, py, drawX, drawY);
-                    const numStops = 20;
-                    for (let i = 0; i <= numStops; i++) {
-                        const t = i / numStops;
-                        const L = t * lenRatio;
-                        const A = getAmplitudeForLength(L);
-                        grad.addColorStop(t, getColorForP(A * 100));
-                    }
-
-                    ctx.strokeStyle = grad;
-                    ctx.beginPath();
-                    ctx.moveTo(px, py);
-                    ctx.lineTo(drawX, drawY);
-                    ctx.stroke();
+                    const lenIdx = Math.round(rawAmp * 100);
+                    const sprite = modeSprites[lenIdx];
+                    if (!sprite) continue;
+                    ctx.drawImage(sprite.canvas, px - sprite.cx, py - sprite.cy);
                 }
             }
             ctx.restore();
         }
 
         drawAxes();
-        findAndDisplayPeaks(map, carrierStep, beatStep, carrierBins, beatBins);
     }
 
     function drawAxes() {
         if (!currentData) return;
-        ctx.save();
         const paddingLeft = 40, paddingTop = 20;
         const plotWidth = width - paddingLeft - 10;
         const plotHeight = height - paddingTop - 30;
-        ctx.translate(paddingLeft, paddingTop);
-        ctx.font = 'bold 11px monospace';
 
-        const hzPerPixelX = (MAX_CARRIER - MIN_CARRIER) / plotWidth / viewState.scale;
-        const hzPerPixelY = (MAX_BEAT - MIN_BEAT) / plotHeight / viewState.scale;
-        const offsetXPx = plotWidth / 2 - (viewState.cx - MIN_CARRIER) / hzPerPixelX;
-        const offsetYPx = plotHeight / 2 - (viewState.cy - MIN_BEAT) / hzPerPixelY;
+        const key = width + '|' + height + '|' + viewState.scale + '|' + viewState.cx + '|' + viewState.cy;
+        if (axesCache.key !== key || !axesCache.canvas) {
+            const oc = document.createElement('canvas');
+            oc.width = width; oc.height = height;
+            const octx = oc.getContext('2d');
+            octx.save();
+            octx.translate(paddingLeft, paddingTop);
+            octx.font = 'bold 11px monospace';
 
-        const startCarrier = MIN_CARRIER - offsetXPx * hzPerPixelX;
-        const endCarrier = startCarrier + plotWidth * hzPerPixelX;
-        for (let f = Math.ceil(startCarrier / 100) * 100; f <= endCarrier; f += 100) {
-            if (f < MIN_CARRIER || f > MAX_CARRIER) continue;
-            const x = (f - MIN_CARRIER) / hzPerPixelX + offsetXPx;
-            if (x >= 0 && x < plotWidth) {
-                ctx.strokeStyle = (f % 500 === 0) ? '#3c3c3c' : '#262626';
-                ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotHeight); ctx.stroke();
-                if (f % 500 === 0) {
-                    ctx.fillStyle = '#ffaa66';
-                    ctx.fillText(f + 'Hz', x - 15, -6);
+            const hzPerPixelX = (MAX_CARRIER - MIN_CARRIER) / plotWidth / viewState.scale;
+            const hzPerPixelY = (MAX_BEAT - MIN_BEAT) / plotHeight / viewState.scale;
+            const offsetXPx = plotWidth / 2 - (viewState.cx - MIN_CARRIER) / hzPerPixelX;
+            const offsetYPx = plotHeight / 2 - (viewState.cy - MIN_BEAT) / hzPerPixelY;
+
+            const startCarrier = MIN_CARRIER - offsetXPx * hzPerPixelX;
+            const endCarrier = startCarrier + plotWidth * hzPerPixelX;
+            for (let f = Math.ceil(startCarrier / 100) * 100; f <= endCarrier; f += 100) {
+                if (f < MIN_CARRIER || f > MAX_CARRIER) continue;
+                const x = (f - MIN_CARRIER) / hzPerPixelX + offsetXPx;
+                if (x >= 0 && x < plotWidth) {
+                    octx.strokeStyle = (f % 500 === 0) ? '#3c3c3c' : '#262626';
+                    octx.lineWidth = 1;
+                    octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, plotHeight); octx.stroke();
+                    if (f % 500 === 0) {
+                        octx.fillStyle = '#ffaa66';
+                        octx.fillText(f + 'Hz', x - 15, -6);
+                    }
                 }
             }
-        }
 
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = '#262626';
-        const startBeat = MIN_BEAT - offsetYPx * hzPerPixelY;
-        const endBeat = startBeat + plotHeight * hzPerPixelY;
-        for (let b = 0; b <= 50; b += 5) {
-            if (b < MIN_BEAT || b > MAX_BEAT) continue;
-            const y = (b - MIN_BEAT) / hzPerPixelY + offsetYPx;
-            if (y >= 0 && y < plotHeight) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotWidth, y); ctx.stroke();
-                ctx.fillStyle = '#ffaa66';
-                ctx.fillText(b + 'Hz', -32, y + 4);
+            octx.lineWidth = 1;
+            octx.strokeStyle = '#262626';
+            for (let b = 0; b <= 50; b += 5) {
+                if (b < MIN_BEAT || b > MAX_BEAT) continue;
+                const y = (b - MIN_BEAT) / hzPerPixelY + offsetYPx;
+                if (y >= 0 && y < plotHeight) {
+                    octx.beginPath(); octx.moveTo(0, y); octx.lineTo(plotWidth, y); octx.stroke();
+                    octx.fillStyle = '#ffaa66';
+                    octx.fillText(b + 'Hz', -32, y + 4);
+                }
             }
-        }
 
-        ctx.fillStyle = '#88ff88';
-        ctx.font = 'bold 12px monospace';
-        ctx.fillText('CARRIER FREQUENCY (Hz) →', plotWidth / 2 - 80, plotHeight + 22);
-        ctx.save();
-        ctx.translate(-35, plotHeight / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillText('BEAT FREQUENCY (Hz) ↓', -60, 5);
-        ctx.restore();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = '#666';
-        ctx.strokeRect(0, 0, plotWidth, plotHeight);
-        ctx.restore();
+            octx.fillStyle = '#88ff88';
+            octx.font = 'bold 12px monospace';
+            octx.fillText('CARRIER FREQUENCY (Hz) →', plotWidth / 2 - 80, plotHeight + 22);
+            octx.save();
+            octx.translate(-35, plotHeight / 2);
+            octx.rotate(-Math.PI / 2);
+            octx.fillText('BEAT FREQUENCY (Hz) ↓', -60, 5);
+            octx.restore();
+            octx.lineWidth = 1;
+            octx.strokeStyle = '#666';
+            octx.strokeRect(0, 0, plotWidth, plotHeight);
+            octx.restore();
+
+            axesCache = { canvas: oc, key };
+        }
+        ctx.drawImage(axesCache.canvas, 0, 0);
     }
 
-    function findAndDisplayPeaks(map, carrierStep, beatStep, carrierBins, beatBins) {
-        const panel = document.getElementById('resonancesPanel');
-        if (!panel) return;
-
-        const key = currentSnapshot + '|' + MIN_PEAK_AMP;
+    function updatePeaksForSnapshot(snap) {
+        if (!currentData) return;
+        const key = snap + '|' + MIN_PEAK_AMP;
         if (key === cachedPeaksKey && cachedPeaks !== null) return;
         cachedPeaksKey = key;
 
-        const peaks = [];
-        for (let ci = 1; ci < carrierBins - 1; ci++) {
-            for (let bi = 1; bi < beatBins - 1; bi++) {
-                const val = map[ci][bi];
-                if (val < MIN_PEAK_AMP) continue;
-                let isMax = true;
-                for (let di = -1; di <= 1 && isMax; di++) {
-                    for (let dj = -1; dj <= 1; dj++) {
-                        if (di === 0 && dj === 0) continue;
-                        if (map[ci + di][bi + dj] > val) { isMax = false; break; }
-                    }
+        const framePeaks = currentData.peaksPerFrame[snap]; // Float32Array
+        const filtered = [];
+        if (framePeaks) {
+            for (let i = 0; i < framePeaks.length; i += 3) {
+                const carrier = framePeaks[i];
+                const beat = framePeaks[i + 1];
+                const amp = framePeaks[i + 2];
+                if (amp >= MIN_PEAK_AMP) {
+                    filtered.push({ carrier, beat, amp });
                 }
-                if (!isMax) continue;
-
-                let sumAmpC = 0, sumCf = 0;
-                for (let dc = -2; dc <= 2; dc++) {
-                    const ic = ci + dc;
-                    if (ic >= 0 && ic < carrierBins) { const a = map[ic][bi]; sumAmpC += a; sumCf += a * dc; }
-                }
-                let xOffset = sumAmpC > 1e-6 ? sumCf / sumAmpC : 0;
-                xOffset = Math.max(-0.8, Math.min(0.8, xOffset));
-
-                let sumAmpB = 0, sumBf = 0;
-                for (let db = -2; db <= 2; db++) {
-                    const ib = bi + db;
-                    if (ib >= 0 && ib < beatBins) { const a = map[ci][ib]; sumAmpB += a; sumBf += a * db; }
-                }
-                let yOffset = sumAmpB > 1e-6 ? sumBf / sumAmpB : 0;
-                yOffset = Math.max(-0.8, Math.min(0.8, yOffset));
-
-                const exactCarrier = MIN_CARRIER + (ci + xOffset) * carrierStep;
-                const exactBeat = MIN_BEAT + (bi + yOffset) * beatStep;
-
-                let amp = val;
-                for (let dc = -2; dc <= 2; dc++) {
-                    for (let db = -2; db <= 2; db++) {
-                        const ic = ci + dc, ib = bi + db;
-                        if (ic >= 0 && ic < carrierBins && ib >= 0 && ib < beatBins) {
-                            if (map[ic][ib] > amp) amp = map[ic][ib];
-                        }
-                    }
-                }
-                const finalAmp = Math.min(1, Math.max(0, amp));
-                peaks.push({ carrier: exactCarrier, beat: exactBeat, amp: finalAmp });
             }
         }
-
-        cachedPeaks = peaks;
+        cachedPeaks = filtered;
         renderPeaksList();
+    }
+
+    function refreshPeaksForCurrentSnapshot() {
+        updatePeaksForSnapshot(currentSnapshot);
     }
 
     function renderPeaksList() {
@@ -1515,7 +1429,7 @@ self.onmessage = async (e) => {
         viewState.cx = (MIN_CARRIER + MAX_CARRIER) / 2;
         viewState.cy = (MIN_BEAT + MAX_BEAT) / 2;
         clampView();
-        renderSpectrogram();
+        scheduleRender();
     }
 
     function zoom(factor, centerXCanvas, centerYCanvas) {
@@ -1539,7 +1453,7 @@ self.onmessage = async (e) => {
         viewState.cx = MIN_CARRIER + (width / 2 - newOffsetXPx) * hzPerPixelX_new;
         viewState.cy = MIN_BEAT + (height / 2 - newOffsetYPx) * hzPerPixelY_new;
         clampView();
-        renderSpectrogram();
+        scheduleRender();
     }
 
     function pan(dxCanvas, dyCanvas) {
@@ -1548,7 +1462,7 @@ self.onmessage = async (e) => {
         viewState.cx -= dxCanvas * hzPerPixelX;
         viewState.cy -= dyCanvas * hzPerPixelY;
         clampView();
-        renderSpectrogram();
+        scheduleRender();
     }
 
     let resizeTimer = null;
@@ -1561,11 +1475,14 @@ self.onmessage = async (e) => {
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
         cachedImgData = null;
-        if (currentData) renderSpectrogram();
+        axesCache = { canvas: null, key: '' };
+        if (currentData) scheduleRender();
     }
 
     const fileInput = document.getElementById('fileInput');
     const statusMsg = document.getElementById('statusMsg');
+    const statusText = document.getElementById('statusText');
+    const stopAnalysisBtn = document.getElementById('stopAnalysisBtn');
     const brightnessSlider = document.getElementById('brightnessSlider');
     const progressBar = document.getElementById('progressBar');
     const winSecInput = document.getElementById('winSecInput');
@@ -1575,10 +1492,29 @@ self.onmessage = async (e) => {
     const audioPlayer = document.getElementById('audioPlayer');
     const summaryBtn = document.getElementById('summaryBtn');
 
-    // === МЕТКА AUDIO С ИМЕНЕМ ФАЙЛА (без счётчика символов) ===
     const fileLabelEl = document.getElementById('fileLabel');
     const fileLabelTextEl = document.getElementById('fileLabelText');
     const FILE_LABEL_PREFIX = '📁 AUDIO / ';
+
+    let isAnalysisRunning = false;
+
+    function abortAnalysis() {
+        if (_activeWorker) {
+            _activeWorker.terminate();
+            _activeWorker = null;
+        }
+        isAnalysisRunning = false;
+        stopAnalysisBtn.style.display = 'none';
+        progressBar.style.display = 'none';
+        playPauseBtn.disabled = false;
+        reanalyzeBtn.disabled = false;
+        statusText.innerText = '⏹ Анализ прерван пользователем';
+        showToast('Анализ прерван', ['Вы остановили обработку файла.'], 'info', 3000);
+        currentData = null;
+        invalidateCaches();
+    }
+
+    stopAnalysisBtn.addEventListener('click', abortAnalysis);
 
     function updateFileLabel(filename) {
         if (!fileLabelTextEl || !fileLabelEl) return;
@@ -1588,22 +1524,13 @@ self.onmessage = async (e) => {
             return;
         }
         const total = filename.length;
-
-        // Сначала пробуем полный текст "📁 AUDIO / filename"
         fileLabelTextEl.textContent = FILE_LABEL_PREFIX + filename;
-        if (fileLabelEl.scrollWidth <= fileLabelEl.clientWidth + 1) {
-            fileLabelEl.title = filename;
-            return;
-        }
-
-        // Измеряем ширину через скрытый span
+        if (fileLabelEl.scrollWidth <= fileLabelEl.clientWidth + 1) { fileLabelEl.title = filename; return; }
         const measurer = document.createElement('span');
         const cs = window.getComputedStyle(fileLabelTextEl);
-        measurer.style.cssText =
-            'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;' +
+        measurer.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;' +
             'font-family:' + cs.fontFamily + ';font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';';
         document.body.appendChild(measurer);
-
         const maxW = fileLabelEl.clientWidth - 2;
         let lo = 0, hi = total;
         while (lo < hi) {
@@ -1613,12 +1540,8 @@ self.onmessage = async (e) => {
             else hi = mid - 1;
         }
         document.body.removeChild(measurer);
-
-        if (lo <= 0) {
-            fileLabelTextEl.textContent = '📁 AUDIO / …';
-        } else {
-            fileLabelTextEl.textContent = FILE_LABEL_PREFIX + filename.slice(0, lo) + '…';
-        }
+        if (lo <= 0) fileLabelTextEl.textContent = '📁 AUDIO / …';
+        else fileLabelTextEl.textContent = FILE_LABEL_PREFIX + filename.slice(0, lo) + '…';
         fileLabelEl.title = filename;
     }
 
@@ -1627,20 +1550,16 @@ self.onmessage = async (e) => {
 
     winSecInput.addEventListener('change', triggerReanalysis);
     stepSecInput.addEventListener('change', triggerReanalysis);
-    
+
     function triggerReanalysis() {
-        if (!currentBuffer) return;
+        if (!currentBuffer || isAnalysisRunning) return;
         let ws = parseFloat(winSecInput.value);
         let ss = parseFloat(stepSecInput.value);
-        
         if (!isFinite(ws) || ws < 0.5) ws = 0.5;
         if (!isFinite(ss) || ss < 0.1) ss = 0.1;
-        
         winSecInput.value = ws;
         stepSecInput.value = ss;
-        
         if (ws === currentWinSec && ss === currentStepSec) return;
-        
         currentWinSec = ws;
         currentStepSec = ss;
         runAnalysis(ws, ss);
@@ -1648,7 +1567,7 @@ self.onmessage = async (e) => {
 
     brightnessSlider.addEventListener('input', (e) => {
         viewState.brightness = parseFloat(e.target.value);
-        renderSpectrogram();
+        scheduleRender();
     });
 
     document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1659,7 +1578,7 @@ self.onmessage = async (e) => {
             viewState.mode = mode;
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            renderSpectrogram();
+            scheduleRender();
         });
     });
     document.querySelector('.mode-btn[data-mode="0"]').classList.add('active');
@@ -1677,11 +1596,12 @@ self.onmessage = async (e) => {
         if (!currentData) return;
         currentSnapshot = idx;
         if (syncAudio && audioPlayer.src) {
-            const t = currentData.timeStamps[idx];
+            const t = Math.max(0, currentData.timeStamps[idx] - currentData.winSec / 2);
             if (isFinite(t)) audioPlayer.currentTime = t;
         }
         document.getElementById('timeDisplay').innerText = (idx + 1) + '/' + currentData.timeStamps.length;
-        renderSpectrogram();
+        scheduleRender();
+        prefetchMaps(idx);
     }
 
     document.getElementById('zoomOut').addEventListener('click', () => zoom(0.8, width / 2, height / 2));
@@ -1693,8 +1613,8 @@ self.onmessage = async (e) => {
             input.value = 26.0;
             MIN_PEAK_AMP = 0.26;
             MIN_DISPLAY_AMP = MIN_PEAK_AMP;
-            invalidateCaches();
-            renderSpectrogram();
+            refreshPeaksForCurrentSnapshot();
+            scheduleRender();
         }
     });
 
@@ -1713,38 +1633,24 @@ self.onmessage = async (e) => {
         renderPeaksList();
     });
 
-    // === ЭКСПОРТ РЕЗОНАНСОВ В CSV (с toast-уведомлением) ===
     document.getElementById('csvExportBtn').addEventListener('click', () => {
         if (!cachedPeaks || cachedPeaks.length === 0) return;
-
         try {
-            // Сортируем так же, как в списке
             const sorted = cachedPeaks.slice();
             if (sortMode === 'amp') sorted.sort((a, b) => b.amp - a.amp);
             else if (sortMode === 'beat') sorted.sort((a, b) => a.beat - b.beat);
             else if (sortMode === 'beatDesc') sorted.sort((a, b) => b.beat - a.beat);
             else if (sortMode === 'carrier') sorted.sort((a, b) => a.carrier - b.carrier);
-
             const stepSec = (currentData && currentData.stepSec) ? currentData.stepSec : currentStepSec;
-
-            // CSV с BOM и разделителем ';' (для корректного открытия в Excel/Sheets)
             let csv = '\uFEFF';
             csv += 'index;beat_hz;carrier_hz;amplitude_pct\n';
             sorted.forEach((p, idx) => {
-                csv += (idx + 1) + ';' +
-                       p.beat.toFixed(3) + ';' +
-                       p.carrier.toFixed(2) + ';' +
-                       (p.amp * 100).toFixed(2) + '\n';
+                csv += (idx + 1) + ';' + p.beat.toFixed(3) + ';' + p.carrier.toFixed(2) + ';' + (p.amp * 100).toFixed(2) + '\n';
             });
-
-            // Имя файла: <имя_аудио>_step<шаг>s.csv
             let baseName = 'audio';
-            if (currentFile && currentFile.name) {
-                baseName = currentFile.name.replace(/\.[^.]+$/, '');
-            }
+            if (currentFile && currentFile.name) baseName = currentFile.name.replace(/\.[^.]+$/, '');
             baseName = baseName.replace(/[\\/:*?"<>|]/g, '_');
             const filename = baseName + '_step' + stepSec.toFixed(1) + 's.csv';
-
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1754,32 +1660,55 @@ self.onmessage = async (e) => {
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-            // Статусная строка + всплывающее уведомление
-            statusMsg.innerText = '📥 CSV сохранён: ' + filename + ' (' + sorted.length + ' пиков)';
-            showToast(
-                '📥 Файл сохранён в «Загрузки»',
-                [
-                    filename,
-                    'Пиков: ' + sorted.length + ' • разделитель «;» • UTF‑8'
-                ],
-                'success',
-                5500
-            );
+            statusText.innerText = '📥 CSV сохранён: ' + filename + ' (' + sorted.length + ' пиков)';
+            showToast('📥 Файл сохранён в «Загрузки»', [filename, 'Пиков: ' + sorted.length + ' • разделитель «;» • UTF‑8'], 'success', 5500);
         } catch (err) {
             console.error(err);
-            statusMsg.innerText = '❌ Ошибка экспорта CSV: ' + err.message;
-            showToast(
-                '❌ Не удалось сохранить CSV',
-                err.message || 'Неизвестная ошибка',
-                'error',
-                6000
-            );
+            statusText.innerText = '❌ Ошибка экспорта CSV: ' + err.message;
+            showToast('❌ Не удалось сохранить CSV', err.message || 'Неизвестная ошибка', 'error', 6000);
         }
     });
 
+    function measureRenderSpeed() {
+    if (!ctx) return 150; // fallback
+    
+    const mockCarrierBins = 5001;
+    const mockBeatBins = 551;
+    const mockData = new Uint16Array(mockCarrierBins * mockBeatBins);
+    
+    // ЗАПОЛНЯЕМ НЕ 100%, А ~8% ПИКСЕЛЕЙ (реалистичная плотность для аудио)
+    for (let i = 0; i < mockData.length; i++) {
+    if (Math.random() > 0.92) mockData[i] = 65535;
+    }
+    
+    const mockMap = { data: mockData, carrierBins: mockCarrierBins, beatBins: mockBeatBins, frame: 0 };
+    
+    const oldMode = viewState.mode;
+    viewState.mode = 3; // K (самый тяжелый режим лучей)
+    
+    const oldData = currentData;
+    currentData = { timeStamps: [0], winSec: 7, left: [[]], peaksPerFrame: [[]] }; // Заглушка
+    
+    // Прогрев (создание спрайтов, кэшей)
+    drawMap(mockMap);
+    
+    const start = performance.now();
+    drawMap(mockMap);
+    drawMap(mockMap);
+    const end = performance.now();
+    
+    // Восстановление
+    currentData = oldData;
+    viewState.mode = oldMode;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, width, height);
+    if (currentData) scheduleRender();
+    
+    return (end - start) / 2; // среднее время на кадр
+    }
+
     function runAnalysis(winSec, stepSec) {
-        if (!currentBuffer) return;
+        if (!currentBuffer || isAnalysisRunning) return;
         invalidateCaches();
         currentData = null;
         currentSnapshot = 0;
@@ -1788,24 +1717,72 @@ self.onmessage = async (e) => {
         const _csvBtn = document.getElementById('csvExportBtn');
         if (_csvBtn) _csvBtn.disabled = true;
 
-        statusMsg.innerText = '📂 ' + currentFile.name + '...';
+        statusText.innerText = '📂 ' + currentFile.name + '...';
         progressBar.style.display = 'block';
         progressBar.value = 0;
         playPauseBtn.disabled = true;
         reanalyzeBtn.disabled = true;
+        isAnalysisRunning = true;
+        stopAnalysisBtn.style.display = 'block';
 
         const isWav = currentFile.name.toLowerCase().endsWith('.wav');
+        const isMobile = window.innerWidth <= 768 || /Mobi|Android/i.test(navigator.userAgent);
+
+        const formatTime = (sec) => {
+            if (sec < 60) return Math.round(sec) + 'с';
+            const m = Math.floor(sec / 60);
+            const s = Math.round(sec % 60);
+            return m + 'м ' + s + 'с';
+        };
 
         const processDecoded = (left, right, sampleRate) => {
-            analyzeInWorker(left, right, sampleRate, winSec, stepSec, {
+            const winSamples = Math.floor(winSec * sampleRate);
+            const stepSamples = Math.max(1, Math.floor(stepSec * sampleRate));
+            const numWindows = Math.max(1, Math.floor((left.length - winSamples) / stepSamples) + 1);
+            
+            if (numWindows > 3000) {
+                const recStep = (left.length / sampleRate) / 3000;
+                showToast('⚠️ Высокий расход памяти', [
+                    'Выбран слишком маленький шаг (' + stepSec + 'с).',
+                    'Кол-во снимков: ~' + numWindows + '.',
+                    'Рекомендуемый шаг: > ' + recStep.toFixed(2) + 'с.'
+                ], 'warning', 8000);
+            }
+
+            // БЕНЧМАРК: Замеряем реальное время отрисовки кадра
+            // БЕНЧМАРК: Замеряем реальное время отрисовки кадра
+            const realRenderTimeMs = measureRenderSpeed();
+            const safeStepSec = (realRenderTimeMs * 1.2) / 1000; // Изменили 1.5 на 1.2
+            
+            if (stepSec < safeStepSec) {
+            showToast('⚠️ Зависание при проигрывании', [
+            'Замер скорости рисования: ' + realRenderTimeMs.toFixed(0) + ' мс на кадр.',
+            'Шаг ' + stepSec + 'с слишком мал для плавной отрисовки.',
+            'Рекомендуемый шаг > ' + safeStepSec.toFixed(1) + 'с.'
+            ], 'warning', 0); // 0 = не закрывать автоматически
+            }
+
+            analyzeInWorker(left, right, sampleRate, winSec, stepSec, isMobile, {
                 onParsed: () => {
-                    statusMsg.innerText = '✅ ' + (sampleRate / 1000).toFixed(1) + ' кГц. Анализ в фоне...';
+                    statusText.innerText = '✅ ' + (sampleRate / 1000).toFixed(1) + ' кГц. Калибровка...';
                 },
-                onProgress: (p) => {
+                onCalibrated: (estSec) => {
+                    showToast('⏱️ Оценка времени', [
+                        'Ожидаемое время: ~' + formatTime(estSec),
+                        'Снимков: ' + numWindows + ' • Шаг: ' + stepSec + 'с'
+                    ], 'info', 6500);
+                },
+                onProgress: (p, remSec) => {
                     progressBar.value = p * 100;
-                    statusMsg.innerText = '📊 ' + Math.round(p * 100) + '%';
+                    let timeStr = '';
+                    if (remSec > 0.5) {
+                        timeStr = ' · осталось ~' + formatTime(remSec);
+                    }
+                    statusText.innerText = '📊 ' + Math.round(p * 100) + '%' + timeStr;
                 },
                 onDone: (result) => {
+                    isAnalysisRunning = false;
+                    stopAnalysisBtn.style.display = 'none';
                     currentData = result;
                     currentSnapshot = 0;
                     invalidateCaches();
@@ -1813,7 +1790,7 @@ self.onmessage = async (e) => {
                     setCanvasSize();
                     gotoSnapshot(0, false);
                     const effWin = (result.analysisLen / result.sampleRate).toFixed(2);
-                    statusMsg.innerText = '✅ ' + result.timeStamps.length + ' снимков · окно ' +
+                    statusText.innerText = '✅ ' + result.timeStamps.length + ' снимков · окно ' +
                         effWin + 'с · шаг ' + result.stepSec + 'с · разреш. ' + result.stepHz.toFixed(3) + 'Гц';
                     progressBar.style.display = 'none';
                     playPauseBtn.disabled = false;
@@ -1821,7 +1798,9 @@ self.onmessage = async (e) => {
                     summaryBtn.disabled = false;
                 },
                 onError: (err) => {
-                    statusMsg.innerText = '❌ ' + err.message;
+                    isAnalysisRunning = false;
+                    stopAnalysisBtn.style.display = 'none';
+                    statusText.innerText = '❌ ' + err.message;
                     progressBar.style.display = 'none';
                     reanalyzeBtn.disabled = false;
                     console.error(err);
@@ -1834,7 +1813,9 @@ self.onmessage = async (e) => {
                 const parsed = parseWavFile(currentBuffer);
                 processDecoded(parsed.left, parsed.right, parsed.sampleRate);
             } catch (err) {
-                statusMsg.innerText = '❌ Ошибка парсинга WAV: ' + err.message;
+                isAnalysisRunning = false;
+                stopAnalysisBtn.style.display = 'none';
+                statusText.innerText = '❌ Ошибка парсинга WAV: ' + err.message;
                 progressBar.style.display = 'none';
                 reanalyzeBtn.disabled = false;
             }
@@ -1844,7 +1825,9 @@ self.onmessage = async (e) => {
             }
             currentAudioContext.decodeAudioData(currentBuffer.slice(0), (audioBuffer) => {
                 if (audioBuffer.numberOfChannels < 2) {
-                    statusMsg.innerText = '❌ Нужен стерео-файл (2 канала)';
+                    isAnalysisRunning = false;
+                    stopAnalysisBtn.style.display = 'none';
+                    statusText.innerText = '❌ Нужен стерео-файл (2 канала)';
                     progressBar.style.display = 'none';
                     playPauseBtn.disabled = false;
                     reanalyzeBtn.disabled = false;
@@ -1854,7 +1837,9 @@ self.onmessage = async (e) => {
                 const right = audioBuffer.getChannelData(1);
                 processDecoded(left, right, audioBuffer.sampleRate);
             }, (err) => {
-                statusMsg.innerText = '❌ Ошибка декодирования аудио: ' + err.message;
+                isAnalysisRunning = false;
+                stopAnalysisBtn.style.display = 'none';
+                statusText.innerText = '❌ Ошибка декодирования аудио: ' + err.message;
                 progressBar.style.display = 'none';
                 playPauseBtn.disabled = false;
                 reanalyzeBtn.disabled = false;
@@ -1864,105 +1849,77 @@ self.onmessage = async (e) => {
 
     reanalyzeBtn.addEventListener('click', triggerReanalysis);
 
-    // --- ЛОГИКА ФОРМИРОВАНИЯ СВОДКИ С ЖАДНОЙ КЛАСТЕРИЗАЦИЕЙ ---
     summaryBtn.addEventListener('click', () => {
-        if (!currentData || !currentData.summaryPeaks) return;
-
-        const totalFrames = currentData.summaryPeaks.length;
+        if (!currentData || !currentData.peaksPerFrame) return;
+        const totalFrames = currentData.peaksPerFrame.length;
         if (totalFrames === 0) return;
 
-        // 1. Собираем ВСЕ пики из всех кадров
         const allPeaks = [];
-        currentData.summaryPeaks.forEach((frame, frameIdx) => {
-            frame.peaks.forEach(p => {
-                allPeaks.push({ ...p, frameIdx });
-            });
+        currentData.peaksPerFrame.forEach((framePeaks, frameIdx) => {
+            if (!framePeaks) return;
+            for (let i = 0; i < framePeaks.length; i += 3) {
+                const amp = framePeaks[i + 2];
+                if (amp > 0.5) {
+                    allPeaks.push({ carrier: framePeaks[i], beat: framePeaks[i + 1], amp, frameIdx });
+                }
+            }
         });
-        
+
         if (allPeaks.length === 0) {
-            document.getElementById('summaryBody').innerHTML = 
-                '<p class="summary-empty">Значимых резонансов (мощностью >50%) не обнаружено.</p>';
+            document.getElementById('summaryBody').innerHTML = '<p class="summary-empty">Значимых резонансов (мощностью >50%) не обнаружено.</p>';
             document.getElementById('summaryPagination').style.display = 'none';
             document.getElementById('summaryModal').style.display = 'flex';
             return;
         }
-        
-        // Сортируем по частоте биений для алгоритма жадной кластеризации
-        allPeaks.sort((a, b) => a.beat - b.beat);
 
-        // 2. Жадная кластеризация
+        allPeaks.sort((a, b) => a.beat - b.beat);
         const clusters = [];
-        const BEAT_TOL = 0.6;     // Объединяем, если частоты биений отличаются <= 0.6 Гц
-        const CARRIER_TOL = 150;  // И несущие отличаются <= 150 Гц
+        const BEAT_TOL = 0.6;
+        const CARRIER_TOL = 150;
 
         allPeaks.forEach(p => {
             let found = false;
             for (let c of clusters) {
-                if (Math.abs(p.beat - c.avgBeat) <= BEAT_TOL && 
-                    Math.abs(p.carrier - c.avgCarrier) <= CARRIER_TOL) {
-                    
-                    // Добавляем в существующий кластер
+                if (Math.abs(p.beat - c.avgBeat) <= BEAT_TOL && Math.abs(p.carrier - c.avgCarrier) <= CARRIER_TOL) {
                     if (!c.frames.has(p.frameIdx) || p.amp > c.frameAmps.get(p.frameIdx)) {
                         c.frames.add(p.frameIdx);
                         c.frameAmps.set(p.frameIdx, p.amp);
                     }
                     c.beats.push(p.beat);
                     c.carriers.push(p.carrier);
-                    
-                    // Пересчет средних значений для сравнения следующих пиков
-                    c.avgBeat = c.beats.reduce((a,b)=>a+b,0) / c.beats.length;
-                    c.avgCarrier = c.carriers.reduce((a,b)=>a+b,0) / c.carriers.length;
-                    
+                    c.avgBeat = c.beats.reduce((a, b) => a + b, 0) / c.beats.length;
+                    c.avgCarrier = c.carriers.reduce((a, b) => a + b, 0) / c.carriers.length;
                     found = true;
                     break;
                 }
             }
-            
             if (!found) {
-                // Создаем новый кластер
                 clusters.push({
-                    beats: [p.beat],
-                    carriers: [p.carrier],
+                    beats: [p.beat], carriers: [p.carrier],
                     frames: new Set([p.frameIdx]),
                     frameAmps: new Map([[p.frameIdx, p.amp]]),
-                    avgBeat: p.beat,
-                    avgCarrier: p.carrier
+                    avgBeat: p.beat, avgCarrier: p.carrier
                 });
             }
         });
 
-        // 3. Расчет метрик и фильтрация
         const results = [];
         clusters.forEach(c => {
             const pct = (c.frames.size / totalFrames) * 100;
-            if (pct < 5) return; // Отбрасываем малозначимые (< 5% времени)
-
+            if (pct < 5) return;
             const minBeat = Math.min(...c.beats);
             const maxBeat = Math.max(...c.beats);
             const minCarrier = Math.min(...c.carriers);
             const maxCarrier = Math.max(...c.carriers);
-
-            // Средняя мощность по уникальным окнам (берем макс. в каждом окне)
             let sumAmp = 0;
             c.frameAmps.forEach(amp => sumAmp += amp);
             const avgAmp = sumAmp / c.frames.size;
-
-            results.push({
-                minBeat,
-                maxBeat,
-                avgBeat: c.avgBeat,
-                pct,
-                minCarrier,
-                maxCarrier,
-                avgAmp
-            });
+            results.push({ minBeat, maxBeat, avgBeat: c.avgBeat, pct, minCarrier, maxCarrier, avgAmp });
         });
 
-        // Сохраняем для пагинации
         allSummaryResults = results;
         summaryLimit = 20;
         renderSummary();
-        
         document.getElementById('summaryModal').style.display = 'flex';
     });
 
@@ -1977,13 +1934,9 @@ self.onmessage = async (e) => {
             return;
         }
 
-        // Сортируем глобально по мощности
         const sorted = allSummaryResults.slice().sort((a, b) => b.avgAmp - a.avgAmp);
-        
-        // Берем топ summaryLimit
         const displayResults = sorted.slice(0, summaryLimit);
 
-        // Группировка по диапазонам
         const bands = {
             'Дельта': { min: 0, max: 4, color: '#a55eea', items: [] },
             'Тета': { min: 4, max: 8, color: '#45aaf2', items: [] },
@@ -1991,66 +1944,45 @@ self.onmessage = async (e) => {
             'Бета': { min: 13, max: 30, color: '#fa8231', items: [] },
             'Гамма': { min: 30, max: 999, color: '#eb3b5a', items: [] }
         };
-        
+
         displayResults.forEach(r => {
             for (const bandName in bands) {
                 const b = bands[bandName];
-                if (r.avgBeat >= b.min && r.avgBeat < b.max) {
-                    b.items.push(r);
-                    break;
-                }
+                if (r.avgBeat >= b.min && r.avgBeat < b.max) { b.items.push(r); break; }
             }
         });
-        
-        // Генерируем HTML
+
         let hasAny = false;
         let html = '';
-        
+
         for (const bandName in bands) {
             const band = bands[bandName];
             if (band.items.length === 0) continue;
             hasAny = true;
-            
-            // Сортируем внутри диапазона по мощности (убывание)
             band.items.sort((a, b) => b.avgAmp - a.avgAmp);
-            
             html += `<div class="summary-band-header" style="color:${band.color}; border-color:${band.color};">${bandName} (${band.min}–${band.max === 999 ? '∞' : band.max} Гц)</div>`;
             html += `<ul class="summary-list" style="color:${band.color};">`;
-            
             band.items.forEach(r => {
-                // Форматирование частоты биений (диапазон или одно значение)
                 let beatStr;
-                if (r.maxBeat - r.minBeat < 0.15) {
-                    beatStr = `${r.avgBeat.toFixed(1)} Гц`;
-                } else {
-                    beatStr = `${r.minBeat.toFixed(1)}–${r.maxBeat.toFixed(1)} Гц`;
-                }
-
+                if (r.maxBeat - r.minBeat < 0.15) beatStr = `${r.avgBeat.toFixed(1)} Гц`;
+                else beatStr = `${r.minBeat.toFixed(1)}–${r.maxBeat.toFixed(1)} Гц`;
                 const carrierStr = Math.round(r.minCarrier) === Math.round(r.maxCarrier)
                     ? `${Math.round(r.minCarrier)} Гц`
                     : `${Math.round(r.minCarrier)}-${Math.round(r.maxCarrier)} Гц`;
-                
                 const ampPct = Math.min(100, r.avgAmp * 100).toFixed(0);
-                
-                // ЦВЕТОВАЯ ГРАДАЦИЯ В ЗАВИСИМОСТИ ОТ МОЩНОСТИ
                 let itemColor = band.color;
-                if (ampPct >= 80) itemColor = '#ffffff'; // Белый/светло-серый
-                else if (ampPct >= 59) itemColor = '#00ffff'; // Голубой
-                
+                if (ampPct >= 80) itemColor = '#ffffff';
+                else if (ampPct >= 59) itemColor = '#00ffff';
                 html += `<li style="color: ${itemColor}; border-left-color: ${itemColor};"><b>${beatStr}</b> — ${r.pct.toFixed(0)}% длит., несущие ${carrierStr}, ср. мощн. ${ampPct}%</li>`;
             });
             html += `</ul>`;
         }
-        
-        if (!hasAny) {
-            html = '<p class="summary-empty">Значимых резонансов не обнаружено.</p>';
-        } else {
-            html += `<p class="summary-note">Близкие частоты биений (в пределах 0.6 Гц) с похожей несущей объединены в группы. Мощность — среднее значение по окнам, где встречалась группа. Длительность — доля окон, содержащих группу.</p>`;
-        }
-        
+
+        if (!hasAny) html = '<p class="summary-empty">Значимых резонансов не обнаружено.</p>';
+        else html += `<p class="summary-note">Близкие частоты биений (в пределах 0.6 Гц) с похожей несущей объединены в группы. Мощность — среднее значение по окнам, где встречалась группа. Длительность — доля окон, содержащих группу.</p>`;
+
         body.innerHTML = html;
 
-        // Пагинация
         if (allSummaryResults.length > summaryLimit) {
             pag.style.display = 'block';
             showAllBtn.textContent = `Показать все (${allSummaryResults.length})`;
@@ -2063,48 +1995,38 @@ self.onmessage = async (e) => {
         summaryLimit = allSummaryResults.length;
         renderSummary();
     };
-
     document.getElementById('closeSummaryModal').onclick = () => {
         document.getElementById('summaryModal').style.display = 'none';
     };
     document.getElementById('summaryModal').onclick = (e) => {
-        if (e.target === document.getElementById('summaryModal')) {
-            document.getElementById('summaryModal').style.display = 'none';
-        }
+        if (e.target === document.getElementById('summaryModal')) document.getElementById('summaryModal').style.display = 'none';
     };
 
     fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        
-        // Показываем имя файла на кнопке AUDIO
         updateFileLabel(file.name);
-
-        statusMsg.innerText = '📂 Чтение ' + file.name + '...';
+        statusText.innerText = '📂 Чтение ' + file.name + '...';
         progressBar.style.display = 'block';
         progressBar.value = 0;
-
         const reader = new FileReader();
         reader.onload = (ev) => {
             currentFile = file;
             currentBuffer = ev.target.result;
-            
             if (audioPlayer.src && audioPlayer.src.startsWith('blob:')) {
                 try { URL.revokeObjectURL(audioPlayer.src); } catch (_) {}
             }
             audioPlayer.src = URL.createObjectURL(file);
-            
             let ws = parseFloat(winSecInput.value) || 7.0;
             let ss = parseFloat(stepSecInput.value) || 5.0;
             winSecInput.value = ws;
             stepSecInput.value = ss;
             currentWinSec = ws;
             currentStepSec = ss;
-            
             runAnalysis(currentWinSec, currentStepSec);
         };
-        reader.onerror = (err) => {
-            statusMsg.innerText = '❌ Ошибка чтения файла';
+        reader.onerror = () => {
+            statusText.innerText = '❌ Ошибка чтения файла';
             progressBar.style.display = 'none';
         };
         reader.readAsArrayBuffer(file);
@@ -2128,12 +2050,13 @@ self.onmessage = async (e) => {
     function syncFromAudio() {
         rafId = null;
         if (!currentData || audioPlayer.paused) return;
-        const t = audioPlayer.currentTime;
+        const t = audioPlayer.currentTime + (currentData.winSec / 2);
         const newIdx = findSnapshotAtTime(t);
         if (newIdx !== currentSnapshot) {
             currentSnapshot = newIdx;
             document.getElementById('timeDisplay').innerText = (newIdx + 1) + '/' + currentData.timeStamps.length;
-            renderSpectrogram();
+            scheduleRender();
+            prefetchMaps(newIdx);
         }
         rafId = requestAnimationFrame(syncFromAudio);
     }
@@ -2141,7 +2064,7 @@ self.onmessage = async (e) => {
     playPauseBtn.addEventListener('click', () => {
         if (!audioPlayer.src) return;
         if (audioPlayer.paused) {
-            audioPlayer.play().catch(err => { statusMsg.innerText = '❌ Воспроизведение: ' + err.message; });
+            audioPlayer.play().catch(err => { statusText.innerText = '❌ Воспроизведение: ' + err.message; });
         } else {
             audioPlayer.pause();
         }
@@ -2149,38 +2072,36 @@ self.onmessage = async (e) => {
 
     audioPlayer.addEventListener('play', () => {
         playPauseBtn.textContent = '⏸';
+        scheduleRender(); 
         if (rafId === null) rafId = requestAnimationFrame(syncFromAudio);
     });
     audioPlayer.addEventListener('pause', () => {
         playPauseBtn.textContent = '▶';
+        scheduleRender(); 
         if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     });
     audioPlayer.addEventListener('ended', () => {
         playPauseBtn.textContent = '▶';
+        scheduleRender();
         if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     });
     audioPlayer.addEventListener('seeked', () => {
         if (!currentData) return;
-        const newIdx = findSnapshotAtTime(audioPlayer.currentTime);
+        const t = audioPlayer.currentTime + (currentData.winSec / 2);
+        const newIdx = findSnapshotAtTime(t);
         if (newIdx !== currentSnapshot) {
             currentSnapshot = newIdx;
             document.getElementById('timeDisplay').innerText = (newIdx + 1) + '/' + currentData.timeStamps.length;
-            renderSpectrogram();
+            scheduleRender();
+            prefetchMaps(newIdx);
         }
     });
 
     canvas.addEventListener('mousedown', (e) => {
-        if (e.button === 0) {
-            isDragging = true;
-            lastX = e.clientX; lastY = e.clientY;
-            e.preventDefault();
-        }
+        if (e.button === 0) { isDragging = true; lastX = e.clientX; lastY = e.clientY; e.preventDefault(); }
     });
     window.addEventListener('mousemove', (e) => {
-        if (isDragging) {
-            pan(-(e.clientX - lastX), -(e.clientY - lastY));
-            lastX = e.clientX; lastY = e.clientY;
-        }
+        if (isDragging) { pan(-(e.clientX - lastX), -(e.clientY - lastY)); lastX = e.clientX; lastY = e.clientY; }
     });
     window.addEventListener('mouseup', () => { isDragging = false; });
 
@@ -2191,14 +2112,9 @@ self.onmessage = async (e) => {
 
     canvas.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        if (e.touches.length === 1) {
-            isDragging = true;
-            lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-        } else if (e.touches.length === 2) {
-            lastTouchDist = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
+        if (e.touches.length === 1) { isDragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+        else if (e.touches.length === 2) {
+            lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
         }
     });
     canvas.addEventListener('touchmove', (e) => {
@@ -2207,10 +2123,7 @@ self.onmessage = async (e) => {
             pan(-(e.touches[0].clientX - lastX), -(e.touches[0].clientY - lastY));
             lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
         } else if (e.touches.length === 2 && lastTouchDist > 0) {
-            const newDist = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
+            const newDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             const factor = Math.exp((newDist - lastTouchDist) * 0.002);
             if (Math.abs(factor - 1) > 0.001) {
                 const rect = canvas.getBoundingClientRect();
@@ -2237,7 +2150,6 @@ self.onmessage = async (e) => {
 
     window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-
         const key = e.key.toLowerCase();
         if (key === 'z') { zoom(0.9, width / 2, height / 2); e.preventDefault(); }
         else if (key === 'x') { zoom(1.1, width / 2, height / 2); e.preventDefault(); }
@@ -2248,7 +2160,7 @@ self.onmessage = async (e) => {
             const val = (key === '1' ? 0.4 : (key === '9' ? 2.5 : parseInt(key, 10) * 0.25));
             viewState.brightness = val;
             brightnessSlider.value = val;
-            renderSpectrogram();
+            scheduleRender();
             e.preventDefault();
         }
         else if ('ghjkl'.includes(key)) {
@@ -2257,7 +2169,7 @@ self.onmessage = async (e) => {
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             const target = document.querySelector('.mode-btn[data-mode="' + m + '"]');
             if (target) target.classList.add('active');
-            renderSpectrogram();
+            scheduleRender();
             e.preventDefault();
         }
     });
@@ -2272,33 +2184,29 @@ self.onmessage = async (e) => {
         const urlParams = new URLSearchParams(window.location.search);
         const fileUrl = urlParams.get('file');
         if (!fileUrl) return;
-        statusMsg.innerText = '📡 Загрузка файла по ссылке...';
+        statusText.innerText = '📡 Загрузка файла по ссылке...';
         progressBar.style.display = 'block';
         try {
             const response = await fetch(fileUrl);
             if (!response.ok) throw new Error('Ошибка загрузки: ' + response.status);
             const arrayBuffer = await response.arrayBuffer();
             const fileName = (fileUrl.split('/').pop() || 'audio.wav').split('?')[0];
-            
             currentFile = new File([arrayBuffer], fileName, { type: 'audio/*' });
             currentBuffer = arrayBuffer;
             updateFileLabel(fileName);
-            
             if (audioPlayer.src && audioPlayer.src.startsWith('blob:')) {
                 try { URL.revokeObjectURL(audioPlayer.src); } catch (_) {}
             }
             audioPlayer.src = URL.createObjectURL(currentFile);
-            
             let ws = parseFloat(winSecInput.value) || 7.0;
             let ss = parseFloat(stepSecInput.value) || 5.0;
             winSecInput.value = ws;
             stepSecInput.value = ss;
             currentWinSec = ws;
             currentStepSec = ss;
-            
             runAnalysis(currentWinSec, currentStepSec);
         } catch (err) {
-            statusMsg.innerText = '❌ Не удалось загрузить файл: ' + err.message;
+            statusText.innerText = '❌ Не удалось загрузить файл: ' + err.message;
             progressBar.style.display = 'none';
         }
     }
@@ -2308,9 +2216,7 @@ self.onmessage = async (e) => {
         if (window.scrollY > 400) scrollTopBtn.classList.add('visible');
         else scrollTopBtn.classList.remove('visible');
     });
-    scrollTopBtn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    scrollTopBtn.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
     const closeAnalyzerBtn = document.getElementById('closeAnalyzerBtn');
     if (closeAnalyzerBtn) {
@@ -2328,7 +2234,7 @@ self.onmessage = async (e) => {
 
     setCanvasSize();
     resetView();
-    statusMsg.innerText = '🎧 SPECTRO-BIN PWA — выберите файл (WAV, MP3, OGG)';
+    statusText.innerText = '🎧 SPECTRO-BIN PWA — выберите файл (WAV, MP3, OGG)';
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
