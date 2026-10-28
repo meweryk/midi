@@ -3,55 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PHI VORTEX PRO v5.6</title>
+    <title>PHI VORTEX PRO v6.5 — Toroidal Vortex Edition</title>
     <style>
         :root { --neon: #0f0; --bg: #292929; }
         body { background: var(--bg); color: var(--neon); font-family: 'Courier New', monospace; margin: 0; display: flex; flex-direction: column; align-items: center; padding: 10px; box-sizing: border-box; }
         .panel { border: 2px solid var(--neon); padding: 15px; background: #292929; width: 100%; max-width: 800px; box-sizing: border-box; }
         textarea { width: 100%; background: #111; color: var(--neon); border: 1px solid var(--neon); padding: 10px; height: 80px; font-size: 16px; box-sizing: border-box; margin-bottom: 10px; border-radius: 4px; }
         .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; width: 100%; }
-        button { background: var(--neon); color: #000; border: none; padding: 12px; font-weight: bold; cursor: pointer; font-size: 12px; text-transform: uppercase; border-radius: 4px; }
+        
+        /* Уменьшены вертикальные отступы во всех кнопках */
+        button { background: var(--neon); color: #000; border: none; padding: 6px 10px; font-weight: bold; cursor: pointer; font-size: 12px; text-transform: uppercase; border-radius: 4px; }
         button:active { opacity: 0.7; }
         .btn-stop { background: #700; color: #fff; }
         .btn-wav { background: #00ccff; }
-        .canvas-container { width: 100%; max-width: 500px; aspect-ratio: 1/1; margin: 20px 0; border: 1px solid #2929; }
-        canvas { width: 100%; height: 100%; display: block; }
+        .btn-mode { background: #333; color: #0f0; border: 1px solid #0f0; }
+
+        /* Стили для переключателя пар (теперь они рядом с Save) */
+        .pair-btn { background: #111; color: #0f0; border: 1px solid #0f0; font-weight: bold; text-transform: uppercase; transition: 0.2s; display: flex; justify-content: center; align-items: center; font-size: 11px; padding: 6px 0; }
+        .pair-btn.active { background: #0f0; color: #000; }
+
+        /* Уменьшен шрифт надписей */
+        .phase-controls { display: flex; gap: 15px; margin-top: 15px; align-items: center; width: 100%; background: #1a1a1a; padding: 12px; border-radius: 4px; border: 1px solid #333; box-sizing: border-box; }
+        .phase-input-group { flex: 1; display: flex; flex-direction: column; }
+        .phase-input-group label { font-size: 8px; margin-bottom: 4px; color: var(--neon); }
+        .phase-input-group input { width: 100%; background: #000; color: var(--neon); border: 1px solid var(--neon); padding: 8px; border-radius: 4px; box-sizing: border-box; font-family: 'Courier New', monospace; font-size: 14px; text-align: center; }
+
+        .view-panel { display: flex; gap: 5px; margin-bottom: 5px; justify-content: flex-start; align-items: center; }
+        .view-btn { background: #111; color: #0f0; border: 1px solid #0f0; padding: 5px 12px; font-size: 10px; cursor: pointer; border-radius: 3px; font-weight: bold; }
+        .view-btn:hover { background: #0f0; color: #000; }
+
+        .canvas-container { width: 100%; max-width: 500px; aspect-ratio: 1/1; margin: 20px 0; border: 1px solid #2929; position: relative; touch-action: none; }
+        canvas { width: 100%; height: 100%; display: block; background: #000; cursor: grab; }
+        canvas:active { cursor: grabbing; }
         .library { margin-top: 15px; border-top: 1px solid #333; padding-top: 10px; width: 100%; max-height: 150px; overflow-y: auto; }
         .preset-item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #111; font-size: 12px; align-items: center; }
         .status { font-size: 11px; color: #0cf; margin-top: 10px; word-break: break-all; border: 1px dotted #333; padding: 5px; border-radius: 4px; }
         .param-group { display: flex; gap: 5px; align-items: center; }
-        .param-group input, .param-group select { background: #000; color: #0f0; border: 1px solid #0f0; padding: 10px; border-radius: 4px; font-size: 12px; }
+        .param-group input, .param-group select { background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px; border-radius: 4px; font-size: 12px; }
         .param-group input { width: 60px; }
         .param-group select { width: 70px; cursor: pointer; }
         .harmonics-group { display: flex; gap: 5px; align-items: center; margin-top: 10px; width: 100%; }
-        .harmonics-group input { background: #000; color: #0f0; border: 1px solid #0f0; padding: 10px; border-radius: 4px; font-size: 12px; flex: 1; }
+        .harmonics-group input { background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px; border-radius: 4px; font-size: 12px; flex: 1; }
         .harmonics-group label { font-size: 9px; margin-bottom: 0; white-space: nowrap; }
         label { font-size: 9px; margin-bottom: 2px; display: block; }
         .disabled-input { opacity: 0.5; pointer-events: none; background: #1a1a1a !important; }
+        
         /* Модальное окно WAV */
         .wav-modal {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.8);
-        justify-content: center;
-        align-items: center;
-        z-index: 1000;
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
         }
         .wav-modal-content {
-        background: #292929;
-        border: 2px solid var(--neon);
-        padding: 20px;
-        border-radius: 8px;
-        max-width: 300px;
-        width: 90%;
+            background: #292929;
+            border: 2px solid var(--neon);
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 300px;
+            width: 90%;
         }
         .wav-modal-content h4 {
-        margin: 0 0 10px 0;
-        text-align: center;
+            margin: 0 0 10px 0;
+            text-align: center;
         }
         
         h3, h4 {
@@ -120,17 +140,40 @@
             </div>
             <div style="display:flex; flex-direction:column;">
                 <label style="font-size:9px">СЕЛЕКТОР PHI</label>
-                <select id="phiSelector" style="background:#000; color:#0f0; border:1px solid #0f0; padding:10px; border-radius:4px;">
+                <select id="phiSelector" style="background:#000; color:#0f0; border:1px solid #0f0; padding:8px; border-radius:4px;">
                     <option value="1.61803398875">φ (1.618)</option>
                     <option value="2">2</option>
                     <option value="3.14159265359">π (3.1416)</option>
                     <option value="2.71828182846">e (2.7183)</option>
                 </select>
             </div>
+            <button class="btn-mode" id="modeBtn" onclick="toggle3DMode()">РЕЖИМ: 2D</button>
             <button onclick="runVortex()" id="startBtn">START</button>
             <button class="btn-stop" onclick="stopVortex()">STOP</button>
             <button class="btn-wav" onclick="exportWav()">SAVE .WAV</button>
-            <button onclick="savePreset()" style="background:#444; color:#fff;">SAVE PRESET</button>
+            
+            <!-- Перенос кнопок 2 и 24 вправо от Save Preset -->
+            <div style="display:flex; gap: 4px; align-items: stretch;">
+                <button onclick="savePreset()" style="background:#444; color:#fff; flex: 2; font-size: 10px; padding: 6px 0;">SAVE PRESET</button>
+                <button id="btnPair2" class="pair-btn active" onclick="setPairs(2)" style="flex: 1;">2</button>
+                <button id="btnPair24" class="pair-btn" onclick="setPairs(24)" style="flex: 1;">24</button>
+            </div>
+        </div>
+
+        <!-- Сокращенные надписи и уменьшенный шрифт -->
+        <div class="phase-controls">
+            <div class="phase-input-group">
+                <label>СДВИГ ФАЗ (°)</label>
+                <input type="number" id="phaseShift" min="0" max="360" value="90">
+            </div>
+            <div class="phase-input-group">
+                <label>ЧАСТОТА МОД.(Гц)</label>
+                <input type="number" id="phaseMod" min="0" max="12" step="0.1" value="0">
+            </div>
+            <div class="phase-input-group">
+                <label>ГЛУБИНА МОД. (°)</label>
+                <input type="number" id="phaseModRange" min="0" max="180" value="90">
+            </div>
         </div>
         
         <div class="harmonics-group">
@@ -140,6 +183,16 @@
         
         <div class="status" id="status">READY</div>
         <div class="library" id="lib"><b>БИБЛИОТЕКА:</b></div>
+    </div>
+
+    <!-- Панель фиксации вида для 3D-режима -->
+    <div style="width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+        <label style="font-size: 9px; color: #0f0; margin-bottom: 0;">ФИКСАЦИЯ ВИДА:</label>
+        <div class="view-panel">
+            <button class="view-btn" onclick="setView('Z')">ВИД Z (плоскость XY)</button>
+            <button class="view-btn" onclick="setView('X')">ВИД X</button>
+            <button class="view-btn" onclick="setView('Y')">ВИД Y</button>
+        </div>
     </div>
 
     <div class="canvas-container"><canvas id="lissajous"></canvas></div>
@@ -182,7 +235,7 @@
     <div id="infoModal" class="info-modal">
     <div class="info-modal-content">
         <button class="close" onclick="closeInfoModal()">&times;</button>
-        <h3 style="margin-top: 0;">PHI VORTEX PRO</h3>
+        <h3 style="margin-top: 0;">PHI VORTEX PRO — Toroidal Vortex Edition</h3>
         
         <h4>🎛️ ПАРАМЕТРЫ СИНТЕЗА</h4>
         
@@ -205,32 +258,30 @@
         Пользовательские множители через запятую. Пример: <code>3/2, 6/5, 2.5, 5</code><br>
         При вводе гармоник поля ШАГ, ОБЕРТОНЫ и PHI блокируются.<br>
         Всегда добавляется гармоника 1 по умолчанию.</p>
+
+        <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
+        <p>Переключатель рядом с SAVE PRESET меняет способ отрисовки 3D-траектории:<br>
+        • <strong>2</strong> — классическая отрисовка фигуры Лиссажу.<br>
+        • <strong>24</strong> — симуляция 12 парных катушек Родина, расположенных по кругу.<br>
+        Каждая из 12 катушек получает сигнал с небольшим фазовым сдвигом (эффект «бегущей волны»). Благодаря этому линии плавно перетекают друг в друга, образуя единый закрученный тороидальный вихрь.</p>
+
+        <h4>🌪️ СДВИГ И МОДУЛЯЦИЯ ФАЗ</h4>
+        <p><strong>СДВИГ ФАЗ (0-360°)</strong> — статическая задержка между L и R каналами.<br>
+        <strong>ЧАСТОТА МОДУЛЯЦИИ (0-12 Гц)</strong> — скорость динамического изменения фазы.<br>
+        <strong>ГЛУБИНА МОДУЛЯЦИИ (0-180°)</strong> — амплитуда колебания фазы.</p>
         
         <h4>💾 ОСОБЕННОСТИ СОХРАНЕНИЯ И ГЕНЕРАЦИИ</h4>
+        <p><strong>Адаптивная частота дискретизации</strong><br>
+        При загрузке страницы программа определяет максимальную частоту дискретизации вашей системы.</p>
         
-        <p><strong>1. Адаптивная частота дискретизации</strong><br>
-        При загрузке страницы программа определяет максимальную частоту дискретизации вашей системы и настроек браузера. В зависимости от этого динамически расширяется поле ввода частот и доступные опции сохранения WAV. Для частот выше 48 кГц на десктопе требуется установить флаг <code>chrome://flags/#web-audio-sample-rate</code> в значение 96 или 192 кГц.</p>
+        <p><strong>Энергетическая нормализация обертонов (режим PHI)</strong><br>
+        Амплитуда каждого последующего обертона уменьшается пропорционально увеличению частоты.</p>
         
-        <p><strong>2. Энергетическая нормализация обертонов (режим PHI)</strong><br>
-        При использовании параметров ШАГ и ОБЕРТОНЫ амплитуда каждого последующего обертона уменьшается пропорционально увеличению частоты. Это сохраняет энергетическую тождественность каждого обертонного ряда по отношению к основному ряду частот. Формула: <code>amp = rawAmp / PHI^(i * k)</code>, где i — номер обертона.</p>
-        
-        <p><strong>3. Равная амплитуда гармоник (режим ГАРМОНИКИ)</strong><br>
-        При использовании пользовательских ГАРМОНИК амплитуда каждой гармоники равна амплитуде основной частоты. Это проявляет энергонасыщенность более высоких частот, делая спектр более плотным и насыщенным в верхнем регистре.</p>
+        <p><strong>Равная амплитуда гармоник (режим ГАРМОНИКИ)</strong><br>
+        Амплитуда каждой гармоники равна амплитуде основной частоты.</p>
         
         <h4>📀 СИСТЕМА РЕНДЕРИНГА WAV</h4>
-        <p>Используется OfflineAudioContext — точность частот идентична реальному воспроизведению.<br>
-        <strong>Параметры:</strong> 2 канала, 48 кГц (или выше при поддержке), до 180 сек.</p>
-        
-        <h4>💾 ЛОКАЛЬНОЕ ХРАНЕНИЕ</h4>
-        <p>Пресеты сохраняются в localStorage браузера в формате JSON. Библиотека под окном ввода.</p>
-        
-        <h4>🎮 ИНТЕРФЕЙС</h4>
-        <ul>
-            <li><strong>SAVE .WAV</strong> — генерация файла (48+ кГц / 24-32 бит)</li>
-            <li><strong>SAVE PRESET</strong> — сохранение текущей конфигурации</li>
-            <li><strong>PRESET LIBRARY</strong> — загрузка/удаление сохранённых пресетов</li></ul>
-        
-        <p><strong>Важно:</strong> Запись происходит на максимальной скорости процессора с сохранением нулевой фазы для всех осцилляторов.</p>
+        <p>Используется OfflineAudioContext — точность частот идентична реальному воспроизведению.</p>
         
         <p style="margin-bottom: 0;"><em>&copy; 2026 PHI VORTEX PRO by meweryk</em></p>
     </div>
@@ -239,42 +290,55 @@
 <script>
 let aCtx, oscillators = [], animId;
 let PHI = 1.61803398875;
-let MAX_F = 24000;     // временное значение, будет обновлено при загрузке
-let SYSTEM_SAMPLE_RATE = 48000; // временное значение
+let MAX_F = 24000;
+let SYSTEM_SAMPLE_RATE = 48000;
 let MIN_F = 1
+
+// ---------- 3D / Физическая модель ----------
+let is3DMode = false;
+let pairMode = 2; 
+let rotX = -0.4;
+let rotY = 0.6;
+let isDragging = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+
+let cachedDatL = null, cachedDatR = null;
+
+function setPairs(mode) {
+    pairMode = mode;
+    document.getElementById('btnPair2').classList.toggle('active', mode === 2);
+    document.getElementById('btnPair24').classList.toggle('active', mode === 24);
+    if (!animId) renderStaticFrame();
+}
 
 function detectSystemCapabilities() {
     const testCtx = new (window.AudioContext || window.webkitAudioContext)();
     SYSTEM_SAMPLE_RATE = testCtx.sampleRate;
     MAX_F = SYSTEM_SAMPLE_RATE / 2;
     if (SYSTEM_SAMPLE_RATE < 96000) {
-    	console.log('💡 Для работы с частотами > 48 кГц на десктопе: chrome://flags/#web-audio-sample-rate → 96 или 192 кГц');
+        console.log('💡 Для работы с частотами > 48 кГц на десктопе: chrome://flags/#web-audio-sample-rate → 96 или 192 кГц');
     }
     console.log(`🎵 Системная частота дискретизации: ${SYSTEM_SAMPLE_RATE} Гц`);
     console.log(`🎵 Максимальная частота сигнала: ${MAX_F} Гц (${MAX_F/1000} кГц)`);
     testCtx.close();
 };
 
-// Валидация введённых частот
 function checkFrequenciesAgainstMaxFreq(sources) {
     for (const src of sources) {
         if (src.f > MAX_F) {
-            alert(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${MAX_F} Гц.\nИсправьте значения или запустите скрипт в десктопной версии Chrome с изменением флага частоты дискретизации в настройках браузера.`);
+            alert(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${MAX_F} Гц.\nИсправьте значения.`);
             return false;
         }
     }
     return true;
 }
 
-// Парсинг гармоник из строки (с добавлением 1 по умолчанию)
 function parseHarmonics(harmonicsStr) {
     if (!harmonicsStr || harmonicsStr.trim() === '0') return null;
     
     const parts = harmonicsStr.split(',').map(p => p.trim());
-    const harmonics = [];
-    
-    // Добавляем гармонику 1 по умолчанию
-    harmonics.push(1);
+    const harmonics = [1];
     
     for (const part of parts) {
         if (part === '' || part === '0') continue;
@@ -287,12 +351,9 @@ function parseHarmonics(harmonicsStr) {
             if (!isNaN(val) && isFinite(val) && val !== 1) harmonics.push(val);
         }
     }
-    
-    // Удаляем дубликаты
     return [...new Set(harmonics)];
 }
 
-// Проверка валидности гармоник
 function validateHarmonicsInput(harmonicsStr) {
     if (!harmonicsStr || harmonicsStr.trim() === '0') return { valid: true, message: '' };
     
@@ -313,7 +374,6 @@ function validateHarmonicsInput(harmonicsStr) {
     return { valid: true, message: '' };
 }
 
-// Обновление состояния полей в зависимости от гармоник
 function updateFieldsState() {
     const harmonicsInput = document.getElementById('harmonics');
     const harmonicsValue = harmonicsInput.value.trim();
@@ -327,10 +387,9 @@ function updateFieldsState() {
         overtonesInput.classList.add('disabled-input');
         stepInput.classList.add('disabled-input');
         phiSelector.classList.add('disabled-input');
-        // Используем readonly вместо disabled, чтобы ловить клик
         overtonesInput.readOnly = true;
         stepInput.readOnly = true;
-        phiSelector.disabled = true; // select не поддерживает readonly
+        phiSelector.disabled = true;
         phiSelector.value = '2';
     } else {
         overtonesInput.classList.remove('disabled-input');
@@ -342,7 +401,6 @@ function updateFieldsState() {
     }
 }
 
-// Проверка нажатия на заблокированные поля
 function setupFieldClickWarning() {
     const overtonesWrapper = document.getElementById('overtones').parentElement;
     const stepWrapper = document.getElementById('step').parentElement;
@@ -352,7 +410,7 @@ function setupFieldClickWarning() {
         const harmonicsValue = document.getElementById('harmonics').value.trim();
         if (harmonicsValue !== '0' && harmonicsValue !== '') {
             e.stopPropagation();
-            alert('⚠️ Для активации полей ввода ОБЕРТОН, ШАГ и СЕЛЕКТОР PHI установите в поле ГАРМОНИКИ значение 0.\nВозможен выбор либо ГАРМОНИК, либо ОБЕРТОНОВ.');
+            alert('⚠️ Для активации полей ввода ОБЕРТОН, ШАГ и СЕЛЕКТОР PHI установите в поле ГАРМОНИКИ значение 0.');
         }
     };
     
@@ -369,6 +427,10 @@ function getParams() {
     const harmonicsStr = document.getElementById('harmonics').value;
     const harmonics = parseHarmonics(harmonicsStr);
     
+    const phaseShift = parseFloat(document.getElementById('phaseShift').value) || 0;
+    const phaseMod = parseFloat(document.getElementById('phaseMod').value) || 0;
+    const phaseModRange = parseFloat(document.getElementById('phaseModRange').value) || 0;
+    
     PHI = parseFloat(phiSelector);
     
     let sources = input.split(';').map(s => {
@@ -376,7 +438,6 @@ function getParams() {
         return { f: parseFloat(f), a: a ? parseFloat(a) : 100 };
     }).filter(s => !isNaN(s.f) && s.f > 0);
     
-    // ========== РЕЖИМ ГАРМОНИК ==========
     if (harmonics && harmonics.length > 0) {
         const expandedSources = [];
         for (const src of sources) {
@@ -393,10 +454,9 @@ function getParams() {
         }
         
         let totalMass = sources.reduce((sum, src) => sum + src.a, 0);
-        return { sources, n: 0, stepVal: 1, totalMass, hasHarmonics: true };
+        return { sources, n: 0, stepVal: 1, totalMass, hasHarmonics: true, phaseShift, phaseMod, phaseModRange };
     }
     
-    // ========== ОБЫЧНЫЙ РЕЖИМ ==========
     let freqs = sources.map(s => s.f);
     let Fmin = Math.min(...freqs);
     let Fmax = Math.max(...freqs);
@@ -405,11 +465,9 @@ function getParams() {
     let warnings = [];
     let needsCorrection = false;
     
-    // ШАГ 1: Проверка наложения для k (Fmin * PHI^k > Fmax?)
     let hasOverlap = (Fmin * Math.pow(PHI, userK) <= Fmax);
     
     if (hasOverlap && sources.length > 1) {
-        // Ищем ближайший k без наложения
         let suggestedK = userK;
         while (suggestedK <= 6 && Fmin * Math.pow(PHI, suggestedK) <= Fmax) {
             suggestedK++;
@@ -428,10 +486,8 @@ function getParams() {
         }
     }
     
-    // ШАГ 2: Проверка выхода за MAX_F для k (Fmax * PHI^k <= MAX_F?)
     let maxFreqForK = Fmax * Math.pow(PHI, finalK);
     if (maxFreqForK > MAX_F) {
-        // Ищем максимальный k, который не превышает MAX_F
         let safeK = finalK;
         while (safeK > 1 && Fmax * Math.pow(PHI, safeK) > MAX_F) {
             safeK--;
@@ -445,10 +501,8 @@ function getParams() {
         }
     }
     
-    // ШАГ 3: Проверка выхода за MAX_F для n (Fmax * PHI^(k*n) <= MAX_F?)
     let maxFreqForN = Fmax * Math.pow(PHI, finalK * finalN);
     if (maxFreqForN > MAX_F && finalN > 0) {
-        // Ищем максимальный n, который не превышает MAX_F
         let safeN = finalN;
         while (safeN > 0 && Fmax * Math.pow(PHI, finalK * safeN) > MAX_F) {
             safeN--;
@@ -462,14 +516,12 @@ function getParams() {
         }
     }
     
-    // Обновляем поля, если были изменения
     if (needsCorrection) {
         document.getElementById('step').value = finalK;
         document.getElementById('overtones').value = finalN;
         document.getElementById('status').innerHTML = warnings.join(' | ');
     }
     
-    // Расчёт totalMass
     let totalMass = 0;
     sources.forEach(src => {
         for(let i=0; i<=finalN; i++) {
@@ -478,10 +530,9 @@ function getParams() {
         }
     });
     
-    return { sources, n: finalN, stepVal: finalK, totalMass, hasHarmonics: false };
+    return { sources, n: finalN, stepVal: finalK, totalMass, hasHarmonics: false, phaseShift, phaseMod, phaseModRange };
 }
 
-// Рендеринг узлов (общий для Live и WAV)
 function setupVortex(ctx, destination, params, isLive) {
     const startTime = ctx.currentTime + 0.05;
     const merger = ctx.createChannelMerger(2);
@@ -492,7 +543,6 @@ function setupVortex(ctx, destination, params, isLive) {
 
     params.sources.forEach(src => {
         if (!params.hasHarmonics) {
-            // Обычный режим с PHI
             for(let i=0; i<=params.n; i++) {
                 const freq = src.f * Math.pow(PHI, i * params.stepVal);
                 if(freq > MAX_F) break;
@@ -503,10 +553,9 @@ function setupVortex(ctx, destination, params, isLive) {
                     fullSequence.push(`${freq.toFixed(4)},${(amp * 100).toFixed(2)}`);
                 }
 
-                createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive);
+                createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, params.phaseShift, params.phaseMod, params.phaseModRange);
             }
         } else {
-            // Режим гармоник
             const freq = src.f;
             if(freq > MAX_F) return;
             const amp = src.a / params.totalMass;
@@ -515,7 +564,7 @@ function setupVortex(ctx, destination, params, isLive) {
                 fullSequence.push(`${freq.toFixed(2)},${(amp * 100).toFixed(2)}`);
             }
             
-            createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive);
+            createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, params.phaseShift, params.phaseMod, params.phaseModRange);
         }
     });
 
@@ -533,119 +582,55 @@ function setupVortex(ctx, destination, params, isLive) {
     return { busL, busR };
 }
 
-function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive) {
+function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, phaseShift = 90, phaseMod = 0, phaseModRange = 0) {
     const oscL = ctx.createOscillator();
     const gainL = ctx.createGain();
+    const delayL = ctx.createDelay(1.0);
+    
     oscL.frequency.setValueAtTime(freq, startTime);
     gainL.gain.setValueAtTime(amp, startTime);
-    oscL.connect(gainL).connect(busL);
+    
+    const period = 1 / freq;
+    const delayOffset = period * 0.5;
+    
+    delayL.delayTime.setValueAtTime(delayOffset, startTime);
+    oscL.connect(delayL).connect(gainL).connect(busL);
     oscL.start(startTime);
 
     const oscR = ctx.createOscillator();
     const gainR = ctx.createGain();
-    const delayR = ctx.createDelay();
+    const delayR = ctx.createDelay(1.0);
+    
     oscR.frequency.setValueAtTime(freq, startTime);
     gainR.gain.setValueAtTime(amp, startTime);
-    delayR.delayTime.setValueAtTime((90/360)*(1/freq), startTime);
+    
+    const baseDelayR = delayOffset + (phaseShift / 360) * period;
+    delayR.delayTime.setValueAtTime(baseDelayR, startTime);
+
+    if (phaseMod > 0 && phaseModRange > 0) {
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(phaseMod, startTime);
+        lfoGain.gain.setValueAtTime((phaseModRange / 360) * period, startTime);
+        
+        lfo.connect(lfoGain);
+        lfoGain.connect(delayL.delayTime);
+        lfoGain.connect(delayR.delayTime);
+        lfo.start(startTime);
+        
+        if (isLive) oscillators.push(lfo);
+    }
+
     oscR.connect(delayR).connect(gainR).connect(busR);
     oscR.start(startTime);
 
     if(isLive) oscillators.push(oscL, oscR);
 }
 
-function validateAndCorrectParams(inputN, inputK, sources, phi) {
-    let correctedN = inputN;
-    let correctedK = inputK;
-    let warnings = [];
-    let changed = false;
-    
-    if (sources.length === 0) return { n: correctedN, k: correctedK, warnings: ['Нет источников частот!'], changed: false };
-    
-    let freqs = sources.map(s => s.f);
-    let Fmin = Math.min(...freqs);
-    let Fmax = Math.max(...freqs);
-    const isSingleFreq = sources.length === 1;
-    
-    if (!isSingleFreq) {
-        let currentKValid = (Fmin * Math.pow(phi, correctedK) > Fmax);
-        
-        if (!currentKValid) {
-            let newK = correctedK;
-            while (newK <= 6 && Fmin * Math.pow(phi, newK) <= Fmax) {
-                newK++;
-            }
-            if (newK <= 6 && newK !== correctedK) {
-                warnings.push(`⚠️ Шаг ${correctedK} создаёт наложение частот. Скорректирован на k = ${newK} для чистоты ряда`);
-                correctedK = newK;
-                changed = true;
-            }
-        }
-        
-        let maxFreqSequence = Fmax * Math.pow(phi, correctedK);
-        if (maxFreqSequence > MAX_F) {
-            let newK = correctedK;
-            while (newK > 1 && Fmax * Math.pow(phi, newK) > MAX_F) {
-                newK--;
-            }
-            if (newK !== correctedK) {
-                warnings.push(`⚠️ Шаг ${correctedK} выводит частоты за ${MAX_F}Гц. Скорректирован на k = ${newK}`);
-                correctedK = newK;
-                changed = true;
-            }
-        }
-        
-        if (correctedN > 1) {
-            let maxOverFreq = Fmin * Math.pow(phi, correctedK * correctedN);
-            if (maxOverFreq > Fmax) {
-                let newN = correctedN;
-                while (newN > 1 && Fmin * Math.pow(phi, correctedK * newN) > Fmax) {
-                    newN--;
-                }
-                if (newN !== correctedN) {
-                    warnings.push(`⚠️ Количество обертонов ${correctedN} создаёт паразитные биения. Скорректировано на n = ${newN}`);
-                    correctedN = newN;
-                    changed = true;
-                }
-            }
-        }
-    } else {
-        let maxFreqSequence = Fmax * Math.pow(phi, correctedK * correctedN);
-        if (maxFreqSequence > MAX_F) {
-            let newK = correctedK;
-            while (newK > 1 && Fmax * Math.pow(phi, newK * correctedN) > MAX_F) {
-                newK--;
-            }
-            if (newK !== correctedK) {
-                warnings.push(`⚠️ Шаг ${correctedK} выводит частоты за ${MAX_F}Гц. Скорректирован на k = ${newK}`);
-                correctedK = newK;
-                changed = true;
-            }
-            
-            if (Fmax * Math.pow(phi, correctedK * correctedN) > MAX_F) {
-                let newN = correctedN;
-                while (newN > 0 && Fmax * Math.pow(phi, correctedK * newN) > MAX_F) {
-                    newN--;
-                }
-                if (newN !== correctedN) {
-                    warnings.push(`⚠️ Частоты выходят за ${MAX_F}Гц. Обертоны скорректированы с ${correctedN} до ${newN}`);
-                    correctedN = newN;
-                    changed = true;
-                }
-            }
-        }
-    }
-    
-    if (changed) {
-        warnings.push(`✅ Принятые параметры: k = ${correctedK}, n = ${correctedN}`);
-    }
-    
-    return { n: correctedN, k: correctedK, warnings, changed };
-}
-
 function runVortex() {
     stopVortex();
     
-    // Проверка валидности гармоник
     const harmonicsStr = document.getElementById('harmonics').value;
     const validation = validateHarmonicsInput(harmonicsStr);
     if (!validation.valid) {
@@ -663,8 +648,8 @@ function runVortex() {
     }
     
     if (!checkFrequenciesAgainstMaxFreq(params.sources)) {
-    	document.getElementById('status').innerHTML = "❌ Ошибка: превышение частотного порога";
-    	return;
+        document.getElementById('status').innerHTML = "❌ Ошибка: превышение частотного порога";
+        return;
     }
     
     if (params.sources.length === 0) {
@@ -691,10 +676,10 @@ function bufferToWav(abuf, bitDepth = '32') {
     
     if (bitDepth === '32') {
         bytesPerSample = 4;
-        formatTag = 0x0003; // IEEE float
-    } else { // 24-bit
+        formatTag = 0x0003;
+    } else {
         bytesPerSample = 3;
-        formatTag = 0x0001; // PCM
+        formatTag = 0x0001;
     }
     
     blockAlign = numChannels * bytesPerSample;
@@ -705,26 +690,22 @@ function bufferToWav(abuf, bitDepth = '32') {
     const view = new DataView(buffer);
     let p = 0;
     
-    // RIFF chunk
     writeString(view, p, 'RIFF'); p += 4;
     view.setUint32(p, wavHeaderSize + dataSize - 8, true); p += 4;
     writeString(view, p, 'WAVE'); p += 4;
     
-    // fmt subchunk
     writeString(view, p, 'fmt '); p += 4;
-    view.setUint32(p, 16, true); p += 4; // chunk size
+    view.setUint32(p, 16, true); p += 4;
     view.setUint16(p, formatTag, true); p += 2;
     view.setUint16(p, numChannels, true); p += 2;
     view.setUint32(p, sampleRate, true); p += 4;
-    view.setUint32(p, sampleRate * blockAlign, true); p += 4; // byte rate
+    view.setUint32(p, sampleRate * blockAlign, true); p += 4;
     view.setUint16(p, blockAlign, true); p += 2;
-    view.setUint16(p, bytesPerSample * 8, true); p += 2; // bits per sample
+    view.setUint16(p, bytesPerSample * 8, true); p += 2;
     
-    // data subchunk
     writeString(view, p, 'data'); p += 4;
     view.setUint32(p, dataSize, true); p += 4;
     
-    // Пишем аудиоданные
     const chL = abuf.getChannelData(0);
     const chR = abuf.getChannelData(1);
     
@@ -733,13 +714,11 @@ function bufferToWav(abuf, bitDepth = '32') {
         const sampleR = Math.max(-1, Math.min(1, chR[i]));
         
         if (bitDepth === '32') {
-            // 32-bit float
             view.setFloat32(p, sampleL, true); p += 4;
             view.setFloat32(p, sampleR, true); p += 4;
-        } else { // 24-bit PCM
+        } else {
             const intL = Math.round(sampleL * 0x7FFFFF);
             const intR = Math.round(sampleR * 0x7FFFFF);
-            // Запись 24-bit (little-endian)
             view.setUint8(p, intL & 0xFF); p++;
             view.setUint8(p, (intL >> 8) & 0xFF); p++;
             view.setUint8(p, (intL >> 16) & 0xFF); p++;
@@ -758,6 +737,293 @@ function writeString(view, offset, str) {
     }
 }
 
+function project3D(x, y, z, cx, cy, scale) {
+    const y1 = y * Math.cos(rotX) - z * Math.sin(rotX);
+    const z1 = y * Math.sin(rotX) + z * Math.cos(rotX);
+    const x1 = x;
+
+    const x2 = x1 * Math.cos(rotY) + z1 * Math.sin(rotY);
+    const z2 = -x1 * Math.sin(rotY) + z1 * Math.cos(rotY);
+    const y2 = y1;
+
+    return {
+        x: cx + x2 * scale,
+        y: cy - y2 * scale,
+        z: z2
+    };
+}
+
+function draw3DAxes(d, cx, cy, scale) {
+    const L = 1.15;
+    const axes = [
+        { a: [ L, 0, 0], b: [-L, 0, 0], label: 'X', color: 'rgba(255, 120, 120, 0.9)' },
+        { a: [0,  L, 0], b: [0, -L, 0], label: 'Y', color: 'rgba(120, 160, 255, 0.9)' },
+        { a: [0, 0,  L], b: [0, 0, -L], label: 'Z', color: 'rgba(220, 220, 120, 0.9)' }
+    ];
+    d.lineWidth = 1.5;
+    d.font = 'bold 12px Courier New';
+    for (const ax of axes) {
+        const pa = project3D(ax.a[0], ax.a[1], ax.a[2], cx, cy, scale);
+        const pb = project3D(ax.b[0], ax.b[1], ax.b[2], cx, cy, scale);
+        d.beginPath();
+        d.strokeStyle = ax.color;
+        d.moveTo(pb.x, pb.y);
+        d.lineTo(pa.x, pa.y);
+        d.stroke();
+        d.fillStyle = ax.color;
+        d.fillText(ax.label, pa.x + (pa.x > cx ? 6 : -18), pa.y + (pa.y > cy ? 15 : -6));
+    }
+}
+
+function drawReferenceCircle(d, cx, cy, scale) {
+    d.beginPath();
+    d.fillStyle = 'rgba(0, 255, 0, 0.04)';
+    for (let i = 0; i <= 64; i++) {
+        const ang = (i / 64) * Math.PI * 2;
+        const pt = project3D(Math.cos(ang), Math.sin(ang), 0, cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.fill();
+
+    d.beginPath();
+    d.strokeStyle = 'rgba(0, 255, 0, 0.35)';
+    d.setLineDash([5, 5]);
+    d.lineWidth = 1.5;
+    for (let i = 0; i <= 128; i++) {
+        const ang = (i / 128) * Math.PI * 2;
+        const pt = project3D(Math.cos(ang), Math.sin(ang), 0, cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.stroke();
+    d.setLineDash([]);
+}
+
+function drawFieldTrajectory(d, cx, cy, scale, datL, datR) {
+    d.strokeStyle = '#0f0';
+    d.lineWidth = 1.2;
+    d.shadowColor = '#0f0';
+    d.shadowBlur = 4;
+
+    if (pairMode === 2) {
+        d.beginPath();
+        for (let i = 0; i < datL.length; i++) {
+            const Bx = (datL[i] - 128) / 128;
+            const By = (datR[i] - 128) / 128;
+            
+            const R = Math.hypot(Bx, By);
+            const Bz = Math.sin((i / datL.length) * Math.PI * 4 + Bx * Math.PI) * R;
+
+            const pt = project3D(Bx, By, Bz, cx, cy, scale);
+            if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+        }
+        d.stroke();
+    } else {
+        const numPairs = 12;
+        for (let k = 0; k < numPairs; k++) {
+            const angle = k * (Math.PI * 2 / numPairs);
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+
+            d.beginPath();
+            const shift = Math.floor((k / numPairs) * datL.length);
+
+            for (let i = 0; i < datL.length; i++) {
+                const idx = (i + shift) % datL.length;
+                const Bx = (datL[idx] - 128) / 128;
+                const By = (datR[idx] - 128) / 128;
+
+                const Lx = Bx * cosA + By * sinA;
+                const Ly = -Bx * sinA + By * cosA;
+
+                const R = Math.hypot(Lx, Ly);
+                const Lz = Math.sin((idx / datL.length) * Math.PI * 4 + Lx * Math.PI) * R;
+
+                const pt = project3D(Lx, Ly, Lz, cx, cy, scale);
+                if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+            }
+            d.stroke();
+        }
+    }
+    d.shadowBlur = 0;
+}
+
+function drawInstantaneousVector(d, cx, cy, scale, datL, datR) {
+    const n = datL.length - 1;
+    const origin = project3D(0, 0, 0, cx, cy, scale);
+
+    if (pairMode === 2) {
+        const Bx = (datL[n] - 128) / 128;
+        const By = (datR[n] - 128) / 128;
+        const R = Math.hypot(Bx, By);
+        const Bz = Math.sin((n / datL.length) * Math.PI * 4 + Bx * Math.PI) * R;
+
+        const tip = project3D(Bx, By, Bz, cx, cy, scale);
+
+        d.beginPath();
+        d.strokeStyle = 'rgba(0, 255, 150, 0.9)';
+        d.lineWidth = 2;
+        d.moveTo(origin.x, origin.y);
+        d.lineTo(tip.x, tip.y);
+        d.stroke();
+
+        d.beginPath();
+        d.fillStyle = '#fff';
+        d.arc(tip.x, tip.y, 4, 0, Math.PI * 2);
+        d.fill();
+
+        const mag   = Math.hypot(Bx, By, Bz);
+        const phase = Math.atan2(By, Bx) * 180 / Math.PI;
+        d.fillStyle = '#0cf';
+        d.font = '11px Courier New';
+        d.fillText(`|B| = ${mag.toFixed(3)}`, 10, 18);
+        d.fillText(`∠B = ${phase.toFixed(1)}°`, 10, 32);
+    } else {
+        const numPairs = 12;
+        d.fillStyle = '#fff';
+        d.strokeStyle = 'rgba(0, 255, 150, 0.8)';
+        d.lineWidth = 1;
+
+        for (let k = 0; k < numPairs; k++) {
+            const angle = k * (Math.PI * 2 / numPairs);
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+            const shift = Math.floor((k / numPairs) * datL.length);
+            const idx = (n + shift) % datL.length;
+
+            const Bx = (datL[idx] - 128) / 128;
+            const By = (datR[idx] - 128) / 128;
+
+            const Lx = Bx * cosA + By * sinA;
+            const Ly = -Bx * sinA + By * cosA;
+            const R = Math.hypot(Lx, Ly);
+            const Lz = Math.sin((idx / datL.length) * Math.PI * 4 + Lx * Math.PI) * R;
+
+            const tip = project3D(Lx, Ly, Lz, cx, cy, scale);
+            
+            d.beginPath();
+            d.moveTo(origin.x, origin.y);
+            d.lineTo(tip.x, tip.y);
+            d.stroke();
+            
+            d.beginPath();
+            d.arc(tip.x, tip.y, 2, 0, Math.PI * 2);
+            d.fill();
+        }
+    }
+}
+
+function drawFrame(d, canvas, datL, datR, clear) {
+    if (is3DMode || clear) {
+        d.fillStyle = '#000';
+    } else {
+        d.fillStyle = 'rgba(0, 5, 0, 0.2)';
+    }
+    d.fillRect(0, 0, canvas.width, canvas.height);
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const scale = canvas.width * 0.35;
+
+    if (is3DMode) {
+        draw3DAxes(d, cx, cy, scale);
+        drawReferenceCircle(d, cx, cy, scale);
+        drawFieldTrajectory(d, cx, cy, scale, datL, datR);
+        drawInstantaneousVector(d, cx, cy, scale, datL, datR);
+    } else {
+        d.beginPath();
+        d.strokeStyle = '#0f0';
+        d.lineWidth = 1.5;
+        for (let i = 0; i < datL.length; i++) {
+            const x = (datL[i] / 255) * canvas.width;
+            const y = (datR[i] / 255) * canvas.height;
+            if (i === 0) d.moveTo(x, y); else d.lineTo(x, y);
+        }
+        d.stroke();
+    }
+}
+
+function renderStaticFrame() {
+    const canvas = document.getElementById('lissajous');
+    const d = canvas.getContext('2d');
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+
+    if (!cachedDatL || !cachedDatR) {
+        d.fillStyle = '#000';
+        d.fillRect(0, 0, canvas.width, canvas.height);
+        if (is3DMode) {
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const scale = canvas.width * 0.35;
+            draw3DAxes(d, cx, cy, scale);
+            drawReferenceCircle(d, cx, cy, scale);
+        }
+        return;
+    }
+
+    drawFrame(d, canvas, cachedDatL, cachedDatR, true);
+}
+
+function setView(axis) {
+    if (axis === 'Z') { 
+        rotX = 0; 
+        rotY = 0; 
+    } else if (axis === 'X') { 
+        rotX = -Math.PI / 2; 
+        rotY = Math.PI / 2; 
+    } else if (axis === 'Y') { 
+        rotX = -Math.PI / 2; 
+        rotY = 0; 
+    }
+    if (!animId) renderStaticFrame();
+}
+
+function toggle3DMode() {
+    is3DMode = !is3DMode;
+    const btn = document.getElementById('modeBtn');
+    btn.textContent = is3DMode ? "РЕЖИМ: 3D" : "РЕЖИМ: 2D";
+    btn.style.background = is3DMode ? "#0f0" : "#333";
+    btn.style.color = is3DMode ? "#000" : "#0f0";
+    if (!animId) renderStaticFrame();
+}
+
+function setup3DControls() {
+    const canvas = document.getElementById('lissajous');
+
+    const startDrag = (x, y) => {
+        isDragging = true;
+        lastMouseX = x;
+        lastMouseY = y;
+    };
+
+    const moveDrag = (x, y) => {
+        if (!isDragging || !is3DMode) return;
+        const dx = x - lastMouseX;
+        const dy = y - lastMouseY;
+        
+        rotY = (rotY + dx * 0.01) % (Math.PI * 2);
+        rotX = (rotX + dy * 0.01) % (Math.PI * 2);
+        
+        lastMouseX = x;
+        lastMouseY = y;
+        if (!animId) renderStaticFrame();
+    };
+
+    const endDrag = () => { isDragging = false; };
+
+    canvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endDrag);
+}
+
 function visualize(anaL, anaR) {
     const canvas = document.getElementById('lissajous');
     const d = canvas.getContext('2d');
@@ -765,18 +1031,14 @@ function visualize(anaL, anaR) {
     const datL = new Uint8Array(anaL.frequencyBinCount);
     const datR = new Uint8Array(anaR.frequencyBinCount);
 
+    cachedDatL = datL;
+    cachedDatR = datR;
+
     function draw() {
         animId = requestAnimationFrame(draw);
         anaL.getByteTimeDomainData(datL);
         anaR.getByteTimeDomainData(datR);
-        d.fillStyle = 'rgba(0, 5, 0, 0.2)';
-        d.fillRect(0, 0, canvas.width, canvas.height);
-        d.beginPath(); d.strokeStyle = '#0f0'; d.lineWidth = 1.5;
-        for(let i=0; i<datL.length; i++) {
-            const x = (datL[i]/255)*canvas.width; const y = (datR[i]/255)*canvas.height;
-            if(i===0) d.moveTo(x,y); else d.lineTo(x,y);
-        }
-        d.stroke();
+        drawFrame(d, canvas, datL, datR, false);
     }
     draw();
 }
@@ -791,6 +1053,7 @@ function stopVortex() {
     if(animId) cancelAnimationFrame(animId);
     animId = null;
     document.getElementById('status').innerHTML = "⏹️ STOPPED.";
+    if (is3DMode) renderStaticFrame();
 }
 
 function savePreset() {
@@ -800,13 +1063,17 @@ function savePreset() {
     const overtonesVal = document.getElementById('overtones').value;
     const phiVal = document.getElementById('phiSelector').value;
     
+    const phaseShift = document.getElementById('phaseShift').value;
+    const phaseMod = document.getElementById('phaseMod').value;
+    const phaseModRange = document.getElementById('phaseModRange').value;
+    
     const sources = freqVal.split(';').map(s => {
-    	let [f, a] = s.trim().split(',');
-    	return { f: parseFloat(f), a: a ? parseFloat(a) : 100 };
+        let [f, a] = s.trim().split(',');
+        return { f: parseFloat(f), a: a ? parseFloat(a) : 100 };
     }).filter(s => !isNaN(s.f) && s.f > 0);
     
     if (!checkFrequenciesAgainstMaxFreq(sources)) {
-    	return;
+        return;
     }
     
     const name = prompt("Имя пресета:");
@@ -819,7 +1086,10 @@ function savePreset() {
         harmonics: harmonicsVal,
         step: stepVal,
         overtones: overtonesVal,
-        phi: phiVal
+        phi: phiVal,
+        phaseShift: phaseShift,
+        phaseMod: phaseMod,
+        phaseModRange: phaseModRange
     });
     localStorage.setItem('vortex_lib', JSON.stringify(lib));
     renderLib();
@@ -838,20 +1108,17 @@ function renderLib() {
     });
 }
 
-// ========== ШАГ 2: МОДАЛЬНОЕ ОКНО WAV ==========
+// ========== МОДАЛЬНОЕ ОКНО WAV ==========
 let wavSettingsResolve = null;
 
 function showWavSettingsModal() {
     return new Promise((resolve) => {
         wavSettingsResolve = resolve;
         
-        // Заполняем select частот дискретизации
         const srSelect = document.getElementById('wavSampleRate');
         srSelect.innerHTML = '';
         
-        // Базовые частоты: 48 кГц всегда
         const rates = [48000];
-        // Если система поддерживает больше 48 кГц, добавляем системную частоту
         if (SYSTEM_SAMPLE_RATE > 48000) {
             rates.push(SYSTEM_SAMPLE_RATE);
         }
@@ -865,14 +1132,12 @@ function showWavSettingsModal() {
             srSelect.appendChild(option);
         });
         
-        // Отображаем текущее значение длительности
         const durSlider = document.getElementById('wavDuration');
         const durSpan = document.getElementById('wavDurationValue');
         const updateDuration = () => { durSpan.textContent = durSlider.value; };
         durSlider.addEventListener('input', updateDuration);
         updateDuration();
         
-        // Показываем модальное окно
         document.getElementById('wavSettingsModal').style.display = 'flex';
     });
 }
@@ -899,9 +1164,8 @@ function confirmWavSettings() {
 }
 
 async function exportWav() {
-    // ШАГ 2: Открываем модальное окно с настройками
     const settings = await showWavSettingsModal();
-    if (!settings) return; // пользователь нажал Отмена
+    if (!settings) return;
     
     const name = prompt("Название файла:", "vortex_session");
     if(!name) return;
@@ -914,18 +1178,8 @@ async function exportWav() {
     }
     
     const oldStatus = document.getElementById('status').innerHTML;
-    
-    // ПОКАЗАТЬ ИНДИКАТОР
     const statusDiv = document.getElementById('status');
-    statusDiv.innerHTML = '⏳ СОХРАНЕНИЕ: <span id="savingSpinner" style="display:inline-block; width:100px; height: 4px; background:#333; border-radius:4px; overflow:hidden; vertical-align:middle; margin-left:8px;"><span style="display:block; width:30%; height:100%; background:#0f0; animation: move 1s linear infinite;"></span></span>';
-    
-    // Добавить анимацию в style, если её нет
-    if (!document.querySelector('#savingAnimationStyle')) {
-        const style = document.createElement('style');
-        style.id = 'savingAnimationStyle';
-        style.textContent = '@keyframes move { 0% { width:0%; margin-left:0%; } 50% { width:80%; margin-left:10%; } 100% { width:0%; margin-left:100%; } }';
-        document.head.appendChild(style);
-    }
+    statusDiv.innerHTML = '⏳ СОХРАНЕНИЕ...';
     
     const params = getParams();
     
@@ -944,7 +1198,6 @@ async function exportWav() {
         return;
     }
     
-    // ШАГ 4: Используем динамические sampleRate и duration из настроек
     const sr = settings.sampleRate;
     const dur = settings.duration;
     const offCtx = new OfflineAudioContext(2, sr * dur, sr);
@@ -952,14 +1205,12 @@ async function exportWav() {
     setupVortex(offCtx, offCtx.destination, params, false);
     
     const buffer = await offCtx.startRendering();
-    // ШАГ 5: Передаём битность в bufferToWav
     const blob = bufferToWav(buffer, settings.bitDepth);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = name + ".wav";
     link.click();
     
-    // СООБЩЕНИЕ О ЗАВЕРШЕНИИ
     statusDiv.innerHTML = `✅ Файл "${name}.wav" сгенерирован`;
     setTimeout(() => {
         if (document.getElementById('status').innerHTML.includes('сгенерирован')) {
@@ -976,6 +1227,11 @@ window.load = (i) => {
         document.getElementById('step').value = lib[i].step || '3';
         document.getElementById('overtones').value = lib[i].overtones || '1';
         document.getElementById('phiSelector').value = lib[i].phi || '1.61803398875';
+        
+        document.getElementById('phaseShift').value = lib[i].phaseShift !== undefined ? lib[i].phaseShift : 90;
+        document.getElementById('phaseMod').value = lib[i].phaseMod !== undefined ? lib[i].phaseMod : 0;
+        document.getElementById('phaseModRange').value = lib[i].phaseModRange !== undefined ? lib[i].phaseModRange : 90;
+        
         updateFieldsState();
     }
 };
@@ -995,13 +1251,14 @@ window.del = (i) => {
     renderLib();
 };
 
-// Инициализация при загрузке
 window.onload = () => {
-    detectSystemCapabilities();  // ← добавить
+    detectSystemCapabilities();
     renderLib();
+    setup3DControls();
     setupFieldClickWarning();
     document.getElementById('harmonics').addEventListener('input', updateFieldsState);
     updateFieldsState();
+    renderStaticFrame();
 };
 </script>
 </body>
