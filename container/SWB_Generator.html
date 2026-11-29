@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #121212;
+            background: var(--bg);
             color: #e0e0e0;
             display: flex;
             justify-content: center;
@@ -16,7 +16,7 @@
             margin: 0;
         }
         .container {
-            background: #1e1e1e;
+            background: var(--panel);
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.5);
@@ -24,14 +24,14 @@
             max-width: 550px;
             text-align: center;
         }
-        h1 { color: #1db954; margin-bottom: 25px; font-size: 24px; }
+        h1 { color: var(--accent); margin-bottom: 25px; font-size: 24px; }
         .controls { margin-bottom: 20px; text-align: left; }
-        label { display: block; margin-bottom: 8px; font-weight: bold; color: #b3b3b3; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: var(--muted); }
         textarea, input[type="text"], input[type="number"] {
             width: 100%;
             padding: 10px;
-            background: #2a2a2a;
-            border: 1px solid #404040;
+            background: var(--field);
+            border: 1px solid var(--line-2);
             color: #fff;
             border-radius: 6px;
             box-sizing: border-box;
@@ -50,15 +50,15 @@
             border-radius: 6px;
             transition: background 0.2s;
         }
-        .btn-play { background: #1db954; color: white; }
-        .btn-play:hover { background: #1aa34a; }
+        .btn-play { background: var(--ok); color: white; }
+        .btn-play:hover { background: #2e5a40; }
         .btn-stop { background: #e91429; color: white; }
         .btn-stop:hover { background: #cc1022; }
-        .btn-download { background: #333; color: #1db954; border: 1px solid #1db954; }
-        .btn-download:hover { background: #1db954; color: white; }
+        .btn-download { background: var(--panel-2); color: var(--accent); border: 1px solid var(--accent); }
+        .btn-download:hover { background: var(--line-2); color: #fff; }
         .log-area {
             margin-top: 20px;
-            background: #151515;
+            background: var(--field);
             padding: 15px;
             border-radius: 6px;
             text-align: left;
@@ -66,23 +66,24 @@
             font-size: 13px;
             max-height: 200px;
             overflow-y: auto;
-            border: 1px solid #282828;
+            border: 1px solid var(--line);
         }
-        .log-line { margin-bottom: 4px; color: #888; }
-        .log-accent { color: #1db954; }
+        .log-line { margin-bottom: 4px; color: var(--muted); }
+        .log-accent { color: var(--accent); }
         .note {
-            color: #777;
+            color: var(--muted);
             font-size: 12px;
             margin-top: -8px;
             margin-bottom: 12px;
             display: block;
         }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 
 <div class="container">
-    <h1>Smart Weighted Binaural Generator<br><span style="font-size: 14px;">мульти-частота биений</span></h1>
     
     <div class="controls">
         <label for="freqData">Массив параметров (разделитель ";" | частота биений, несущая, интенсивность):</label>
@@ -381,5 +382,8 @@ window.addEventListener('load', () => {
     }
 });
 </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

@@ -1,21 +1,29 @@
 {
-  "name": "MIDI Колокола",
-  "short_name": "MIDI Bells",
+  "name": "Генератор частот",
+  "short_name": "Частоты",
   "start_url": "/midi/index.html",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2c3e50",
-  "description": "Офлайн-приложение для проигрывания MIDI колоколов",
+  "background_color": "#1a0b2e",
+  "theme_color": "#2d144d",
+  "description": "Генератор частот с FM-модуляцией и набор звуковых инструментов. Работает офлайн.",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
+  ],
+  "lang": "ru",
+  "scope": "/midi/",
+  "categories": [
+    "music",
+    "utilities"
   ]
 }

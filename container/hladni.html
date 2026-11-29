@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Фигуры Хладни — Физическая модель + Аудио</title>
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#141418; --border:#2a2a32;
+    --text:#d1d1d6; --dim:#8e8e93; --accent:#0a84ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    font-size:14px;-webkit-text-size-adjust:100%}
+  .app{max-width:600px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:12px}
+  h1{font-size:16px;font-weight:600;text-align:center;margin:4px 0;color:#fff;letter-spacing:.5px}
+  
+  .canvas-wrap{position:relative;width:100%;aspect-ratio:1/1;
+    background:#000;border-radius:12px;overflow:hidden;
+    box-shadow:0 0 0 1px var(--border),0 8px 32px rgba(0,0,0,.8)}
+  canvas{width:100%;height:100%;display:block}
+  .hud{position:absolute;top:8px;left:8px;right:8px;font-size:10px;
+    line-height:1.4;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;
+    font-variant-numeric:tabular-nums; opacity: 0.8;}
+  
+  .panel{background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;padding:12px}
+  .row{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .row>label:first-child{flex:0 0 90px;color:var(--dim);font-size:12px}
+  
+  input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:20px}
+  select,input[type=number],textarea{background:#000;border:1px solid var(--border);
+    color:var(--text);padding:6px 8px;border-radius:6px;font-size:13px;
+    font-variant-numeric:tabular-nums; outline: none; font-family: inherit;}
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  select{flex:1}
+  textarea { width: 100%; resize: vertical; min-height: 50px; line-height: 1.4; }
+  .val{flex:0 0 50px;text-align:right;font-variant-numeric:tabular-nums;
+    color:var(--accent);font-size:12px; font-weight: 600;}
+  
+  .check{display:flex;align-items:center;gap:8px;color:var(--text);
+    font-size:13px;cursor:pointer;user-select:none}
+  .check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+  
+  .panel-title{display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:8px;color:#fff;font-size:13px;font-weight:600;
+    border-bottom: 1px solid var(--border); padding-bottom: 6px;}
+  
+  .voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;
+    background:#000;border-radius:8px;margin:6px 0}
+  .voice .idx{width:16px;text-align:center;color:var(--dim);font-size:11px;font-weight:bold}
+  .voice input[type=number]{flex:1 1 60px;min-width:50px;padding:4px 6px;font-size:12px}
+  .voice .color-preview{width:24px;height:24px;border-radius:4px;border:1px solid #444; flex-shrink:0;}
+  .voice .mode-tag{flex:1 1 100%;font-size:10px;color:var(--dim);padding-left:24px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  
+  .btn{background:var(--border);border:none;color:#fff;
+    padding:6px 12px;border-radius:8px;font-size:13px;cursor:pointer; font-weight: 500;
+    transition: all 0.2s;}
+  .btn:active{opacity: 0.7;}
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.del{background:#2c1315;color:#ff453a;padding:4px 8px;font-size:16px;line-height:1; border-radius: 6px;}
+  .btn.step-btn { padding: 4px 10px; font-size: 16px; line-height: 1; }
+  
+  .icon-btn {
+    width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--accent); color: #000; font-size: 14px;
+    border: none; cursor: pointer; transition: background 0.2s, transform 0.1s;
+  }
+  .icon-btn:active { transform: scale(0.9); }
+
+  /* Аудио плеер панель */
+  .audio-player-box { background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .audio-controls-row { display: flex; align-items: center; gap: 10px; }
+  .time-info { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; min-width: 35px; text-align: center; }
+  .speed-btns { display: flex; gap: 4px; }
+  .speed-btn { background: var(--border); border: none; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+  .speed-btn.active { background: var(--accent); color: #000; font-weight: bold; }
+  
+  .file-label { display: inline-flex; align-items: center; gap: 6px; background: var(--border); color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; }
+  .file-label input { display: none; }
+
+  .desc{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.4;}
+</style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="canvas-wrap">
+    <canvas id="cv"></canvas>
+    <div class="hud" id="hud"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Пластина</div>
+    <div class="row">
+      <label>Форма</label>
+      <select id="shape">
+        <option value="square">Квадрат</option>
+        <option value="circle">Круг</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>Материал</label>
+      <select id="material">
+        <option value="steel" data-e="200e9" data-rho="7850" data-nu="0.3">Сталь</option>
+        <option value="alu" data-e="69e9" data-rho="2700" data-nu="0.33">Алюминий</option>
+        <option value="glass" data-e="70e9" data-rho="2500" data-nu="0.22">Стекло</option>
+        <option value="brass" data-e="100e9" data-rho="8500" data-nu="0.34">Латунь</option>
+      </select>
+    </div>
+    
+    <div class="row">
+      <label>Толщина, мм</label>
+      <button class="btn step-btn" id="thickMinus">-</button>
+      <input type="range" id="thick" min="0.5" max="5" step="0.1" value="2.0">
+      <button class="btn step-btn" id="thickPlus">+</button>
+      <span class="val" id="thickVal">2.0</span>
+    </div>
+    
+    <div class="row">
+      <label>Размер, см</label>
+      <button class="btn step-btn" id="sizeMinus">-</button>
+      <input type="range" id="size" min="10" max="50" step="0.5" value="25">
+      <button class="btn step-btn" id="sizePlus">+</button>
+      <span class="val" id="sizeVal">25.0</span>
+    </div>
+
+    <div class="row">
+      <label>Песок, %</label>
+      <input type="range" id="sandAmount" min="5" max="25" step="1" value="14">
+      <span class="val" id="sandVal">14%</span>
+    </div>
+    <div class="row" style="gap:16px; margin-top: 12px; flex-wrap: wrap;">
+      <label class="check"><input type="checkbox" id="showAnt"> Показать пучности</label>
+      <label class="check"><input type="checkbox" id="invert"> Инверсия</label>
+    </div>
+    <div class="row" style="gap:16px; margin-top: 4px; flex-wrap: wrap; align-items: center;">
+      <label class="check" style="flex:1;" title="Пересчитывает инвертированный цвет обратно в звуковую частоту, меняя моды">
+        <input type="checkbox" id="invertFreq"> Инверсия меняет частоту
+      </label>
+      <button id="playBtn" class="icon-btn" title="Играть / Стоп синтез">▶</button>
+    </div>
+    <div class="desc" id="f0-desc">Базовая частота f₀ = ... Гц</div>
+  </div>
+
+  <!-- Панель анализа и проигрывания аудиофайлов -->
+  <div class="panel">
+    <div class="panel-title">Аудиофайл (анализ на лету)</div>
+    <div class="audio-player-box">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+        <label class="file-label">
+          📁 Выбрать аудио (WAV, MP3, M4A)
+          <input type="file" id="audioFileInput" accept=".wav,.mp3,.m4a,.aac,audio/*">
+        </label>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button id="filePlayBtn" class="icon-btn" style="width: 30px; height: 30px; font-size: 12px;" disabled title="Воспроизвести / Пауза файла">▶</button>
+          <div class="speed-btns">
+            <button class="speed-btn" data-speed="0.25">0.25</button>
+            <button class="speed-btn" data-speed="0.5">0.5</button>
+            <button class="speed-btn active" data-speed="1">1</button>
+          </div>
+        </div>
+      </div>
+      <div class="audio-controls-row">
+        <span class="time-info" id="audioCurrTime">0:00</span>
+        <input type="range" id="audioProgress" min="0" max="1000" value="0" step="1" disabled>
+        <span class="time-info" id="audioTotalTime">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>Голоса (частоты)</span>
+      <button class="btn" id="addVoice">+ Добавить</button>
+    </div>
+    
+    <div style="margin-bottom: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+        <span style="font-size: 11px; color: var(--dim);">Последовательность (до 7 частот из файла):</span>
+        <button class="btn" id="copyBtn" title="Копировать в буфер обмена" style="padding: 3px 8px; font-size: 11px; background: var(--border);">📋 Копировать</button>
+      </div>
+      <textarea id="bulkInput" placeholder="Массовый ввод: 664.6993, 0.250; 628.1033, 0.250...">664.6993, 0.250; 628.1033, 0.250; 560.9127, 0.250; 415.4497, 0.250</textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+        <button class="btn" id="updateFreqs" disabled>Обновить</button>
+        <button class="btn" id="applyBulk" style="background: var(--accent); color: #000; font-weight: bold;">ОК (Применить)</button>
+      </div>
+    </div>
+
+    <div id="voices"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- Физика и Математика ---------- */
+  
+  function factorial(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+  function besselJ(m, x){
+    if (x===0) return m===0?1:0;
+    if (x<0) x=-x;
+    let term = Math.pow(x/2, m) / factorial(m);
+    let sum = term;
+    const x2 = x*x/4;
+    for (let k=1;k<100;k++){
+      term *= -x2/(k*(k+m));
+      sum += term;
+      if (Math.abs(term) < 1e-12 * Math.abs(sum)) break;
+    }
+    return sum;
+  }
+
+  const JZ = [
+    [3.8317, 7.0156, 10.1735, 13.3237, 16.4706, 19.6159],
+    [1.8412, 5.3314, 8.5363, 11.7060, 14.8636, 18.0155],
+    [3.0542, 6.7061, 9.9695, 13.1704, 16.3475, 19.5129],
+    [4.2012, 8.0152, 11.3459, 14.5858, 17.7888, 20.9724],
+    [5.3175, 9.2824, 12.6819, 15.9641, 19.1960, 22.4010],
+    [6.4156, 10.5199, 13.9872, 17.3128, 20.5755, 23.8033],
+    [7.5013, 11.7349, 15.2682, 18.6374, 21.9317, 25.1849]
+  ];
+  const JM1 = JZ[1][0];
+
+  const squareModes = [];
+  for (let m=1;m<=8;m++)
+    for (let n=m;n<=8;n++)
+      squareModes.push({m,n,f:Math.hypot(m,n)/Math.SQRT2});
+  squareModes.sort((a,b)=>a.f-b.f);
+
+  const circleModes = [];
+  for (let m=0;m<=6;m++)
+    for (let n=1;n<=6;n++)
+      circleModes.push({m,n,j:JZ[m][n-1],f:JZ[m][n-1]/JM1});
+  circleModes.sort((a,b)=>a.f-b.f);
+
+  const GRID = 400; 
+  const off = document.createElement('canvas');
+  off.width = GRID; off.height = GRID;
+  const offCtx = off.getContext('2d');
+  const imgData = offCtx.createImageData(GRID, GRID);
+
+  const noiseMask = new Float32Array(GRID*GRID);
+  for (let i=0; i<noiseMask.length; i++) noiseMask[i] = Math.random();
+
+  /* ---------- Конвертация Звука в Цвет и обратно ---------- */
+  
+  function getVisibleWavelength(freqHz) {
+    let octave = 40;
+    let wl = 299792458 / (freqHz * Math.pow(2, octave)) * 1e9;
+    while (wl < 380 && octave < 60) { octave++; wl = 299792458 / (freqHz * Math.pow(2, octave)) * 1e9; }
+    while (wl > 780 && octave > 20) { octave--; wl = 299792458 / (freqHz * Math.pow(2, octave)) * 1e9; }
+    if (wl < 380) wl = 380;
+    if (wl > 780) wl = 780;
+    return wl;
+  }
+
+  function wavelengthToRGB(wl) {
+    let R=0, G=0, B=0;
+    if (wl >= 380 && wl < 440) { R = -(wl - 440) / (440 - 380); B = 1; }
+    else if (wl >= 440 && wl < 490) { G = (wl - 440) / (490 - 440); B = 1; }
+    else if (wl >= 490 && wl < 510) { G = 1; B = -(wl - 510) / (510 - 490); }
+    else if (wl >= 510 && wl < 580) { R = (wl - 510) / (580 - 510); G = 1; }
+    else if (wl >= 580 && wl < 645) { R = 1; G = -(wl - 645) / (645 - 580); }
+    else if (wl >= 645 && wl <= 780) { R = 1; }
+    
+    let factor = 1;
+    if (wl >= 380 && wl < 420) factor = 0.3 + 0.7*(wl-380)/40;
+    else if (wl >= 700 && wl <= 780) factor = 0.3 + 0.7*(780-wl)/80;
+    else if (wl < 380 || wl > 780) factor = 0;
+    
+    return [Math.round(R*factor*255), Math.round(G*factor*255), Math.round(B*factor*255)];
+  }
+
+  /* ---------- Состояние ---------- */
+  const state = {
+    shape:'square', matE:200e9, matRho:7850, matNu:0.3,
+    thickness:0.002, size:0.25, sandRatio: 0.14,
+    showAnt:false, invert:false, invertFreq:false,
+    voices:[
+      {freq: 664.6993, amp: 0.250},
+      {freq: 628.1033, amp: 0.250},
+      {freq: 560.9127, amp: 0.250},
+      {freq: 415.4497, amp: 0.250}
+    ], 
+    f0: 0
+  };
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const hud = document.getElementById('hud');
+  const f0Desc = document.getElementById('f0-desc');
+
+  /* ---------- Кэш полей и валидных пикселей ---------- */
+  const fieldCache = new Map();
+  function getField(m, n) {
+    const key = `${state.shape}_${m}_${n}`;
+    if (fieldCache.has(key)) return fieldCache.get(key);
+    const f = computeField(m, n);
+    fieldCache.set(key, f);
+    return f;
+  }
+
+  let validIndices = [];
+  let validCount = 0;
+  function updateValidIndices() {
+    validIndices = [];
+    const half = (GRID - 1) / 2;
+    for (let j = 0; j < GRID; j++) {
+      for (let i = 0; i < GRID; i++) {
+        if (state.shape === 'circle') {
+          const x = i - half;
+          const y = j - half;
+          if (x * x + y * y > half * half) continue;
+        }
+        validIndices.push(j * GRID + i);
+      }
+    }
+    validCount = validIndices.length;
+  }
+  updateValidIndices();
+
+  /* ---------- Аудио-движок (Синтез голосов) ---------- */
+  let audioCtx = null;
+  let currentOscillators = [];
+  let isPlaying = false;
+
+  function stopAudio() {
+    currentOscillators.forEach(osc => {
+      try { osc.stop(); } catch(e) {}
+    });
+    currentOscillators = [];
+  }
+
+  function playAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    stopAudio();
+    
+    let sumAmp = 0;
+    state.voices.forEach(v => sumAmp += v.amp);
+    const normFactor = sumAmp > 1.0 ? 1.0 / sumAmp : 1.0;
+
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.3; 
+    masterGain.connect(audioCtx.destination);
+
+    state.voices.forEach((v, i) => {
+      if (v.amp <= 0) return;
+      
+      const effFreq = getEffectiveFreq(v.freq);
+      
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = effFreq;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = v.amp * normFactor;
+
+      const panner = audioCtx.createStereoPanner();
+      if (state.voices.length === 1) {
+        panner.pan.value = 0;
+      } else {
+        panner.pan.value = (i % 2 === 0) ? -0.8 : 0.8;
+      }
+
+      osc.connect(gain);
+      gain.connect(panner);
+      panner.connect(masterGain);
+      
+      osc.start();
+      currentOscillators.push(osc);
+    });
+  }
+
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => {
+    // Если играет аудиофайл, остановим его
+    if (isFilePlaying) stopFileAudio();
+
+    isPlaying = !isPlaying;
+    if (isPlaying) {
+      playBtn.textContent = '⏹';
+      playBtn.style.background = '#ff453a';
+      playBtn.style.color = '#fff';
+      playAudio();
+    } else {
+      playBtn.textContent = '▶';
+      playBtn.style.background = 'var(--accent)';
+      playBtn.style.color = '#000';
+      stopAudio();
+    }
+  });
+
+  /* ---------- Аудиофайл и анализ в реальном времени (до 7 частот) ---------- */
+  let fileAudioBuffer = null;
+  let fileSourceNode = null;
+  let fileAnalyser = null;
+  let audioStartTime = 0;
+  let audioPauseOffset = 0;
+  let isFilePlaying = false;
+  let currentPlaybackRate = 1.0;
+  let audioDuration = 0;
+  let analysisAnimId = null;
+  let isDraggingSlider = false;
+
+  const audioFileInput = document.getElementById('audioFileInput');
+  const filePlayBtn = document.getElementById('filePlayBtn');
+  const audioProgress = document.getElementById('audioProgress');
+  const audioCurrTime = document.getElementById('audioCurrTime');
+  const audioTotalTime = document.getElementById('audioTotalTime');
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+  audioFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (isPlaying) {
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.style.background = 'var(--accent)';
+      playBtn.style.color = '#000';
+      stopAudio();
+    }
+    stopFileAudio();
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      fileAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      audioDuration = fileAudioBuffer.duration;
+      audioTotalTime.textContent = formatTime(audioDuration);
+      audioProgress.disabled = false;
+      filePlayBtn.disabled = false;
+      audioPauseOffset = 0;
+      audioProgress.value = 0;
+      audioCurrTime.textContent = "0:00";
+    } catch (err) {
+      alert('Ошибка загрузки или декодирования аудио: ' + err.message);
+    }
+  });
+
+  function playFileAudio(offset = 0) {
+    if (!fileAudioBuffer) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    stopFileAudio();
+
+    fileSourceNode = audioCtx.createBufferSource();
+    fileSourceNode.buffer = fileAudioBuffer;
+    fileSourceNode.playbackRate.value = currentPlaybackRate;
+
+    fileAnalyser = audioCtx.createAnalyser();
+    fileAnalyser.fftSize = 4096;
+    fileAnalyser.smoothingTimeConstant = 0.85;
+
+    // Подключаем: источник -> анализатор -> колонки
+    fileSourceNode.connect(fileAnalyser);
+    fileAnalyser.connect(audioCtx.destination);
+
+    audioStartTime = audioCtx.currentTime;
+    audioPauseOffset = offset;
+
+    fileSourceNode.start(0, offset);
+    isFilePlaying = true;
+
+    filePlayBtn.textContent = '⏸';
+    filePlayBtn.style.background = '#ff453a';
+
+    fileSourceNode.onended = () => {
+      if (isFilePlaying) {
+        stopFileAudio();
+        audioPauseOffset = 0;
+        audioProgress.value = 0;
+        audioCurrTime.textContent = '0:00';
+      }
+    };
+
+    analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
+  }
+
+  function stopFileAudio() {
+    if (fileSourceNode) {
+      try { fileSourceNode.stop(); } catch(e) {}
+      fileSourceNode.disconnect();
+      fileSourceNode = null;
+    }
+    if (analysisAnimId) {
+      cancelAnimationFrame(analysisAnimId);
+      analysisAnimId = null;
+    }
+    isFilePlaying = false;
+    filePlayBtn.textContent = '▶';
+    filePlayBtn.style.background = 'var(--accent)';
+  }
+
+  filePlayBtn.addEventListener('click', () => {
+    if (isPlaying) {
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.style.background = 'var(--accent)';
+      playBtn.style.color = '#000';
+      stopAudio();
+    }
+
+    if (isFilePlaying) {
+      const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
+      audioPauseOffset = Math.min(elapsed, audioDuration);
+      stopFileAudio();
+    } else {
+      if (audioPauseOffset >= audioDuration) audioPauseOffset = 0;
+      playFileAudio(audioPauseOffset);
+    }
+  });
+
+  audioProgress.addEventListener('input', () => {
+    isDraggingSlider = true;
+    const val = audioProgress.value / 1000;
+    const time = val * audioDuration;
+    audioCurrTime.textContent = formatTime(time);
+  });
+
+  audioProgress.addEventListener('change', () => {
+    isDraggingSlider = false;
+    const val = audioProgress.value / 1000;
+    const time = val * audioDuration;
+    audioPauseOffset = time;
+    if (isFilePlaying) {
+      playFileAudio(audioPauseOffset);
+    }
+  });
+
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentPlaybackRate = parseFloat(btn.dataset.speed);
+      if (fileSourceNode && isFilePlaying) {
+        const currentElapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
+        fileSourceNode.playbackRate.value = currentPlaybackRate;
+        audioStartTime = audioCtx.currentTime;
+        audioPauseOffset = currentElapsed;
+      }
+    });
+  });
+
+  // Извлечение до 7 наиболее проявленных частот в реальном времени
+  function processAudioAnalysisFrame() {
+    if (!isFilePlaying || !fileAnalyser) return;
+
+    const bufferLength = fileAnalyser.frequencyBinCount;
+    const dataArray = new Float32Array(bufferLength);
+    fileAnalyser.getFloatFrequencyData(dataArray);
+
+    const sampleRate = audioCtx.sampleRate;
+    const minFreq = 50;
+    const maxFreq = 3000;
+    const minBin = Math.floor(minFreq * bufferLength / (sampleRate / 2));
+    const maxBin = Math.min(bufferLength - 1, Math.floor(maxFreq * bufferLength / (sampleRate / 2)));
+
+    const peaks = [];
+    for (let i = minBin + 1; i < maxBin - 1; i++) {
+      const db = dataArray[i];
+      // Локальный максимум и выше порога шума
+      if (db > dataArray[i-1] && db > dataArray[i+1] && db > -70) {
+        const freq = i * (sampleRate / 2) / bufferLength;
+        const amp = Math.min(1.0, Math.max(0.1, Math.pow(10, (db + 60) / 40)));
+        peaks.push({ freq, amp, db });
+      }
+    }
+
+    // Сортируем пики по силе (децибелам)
+    peaks.sort((a, b) => b.db - a.db);
+
+    // Берем до 7 наиболее проявленных частот
+    const top7 = peaks.slice(0, 7);
+
+    if (top7.length > 0) {
+      state.voices = top7.map(p => ({
+        freq: Math.round(p.freq * 10000) / 10000,
+        amp: Math.round(p.amp * 1000) / 1000
+      }));
+
+      renderVoices();
+      render();
+
+      const bulkStr = state.voices.map(v => `${v.freq.toFixed(4)}, ${v.amp.toFixed(3)}`).join('; ');
+      bulkInput.value = bulkStr;
+    }
+
+    // Обновление прогресс-бара
+    const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
+    if (elapsed >= audioDuration) {
+      stopFileAudio();
+      audioPauseOffset = 0;
+      audioProgress.value = 0;
+      audioCurrTime.textContent = '0:00';
+    } else {
+      if (!isDraggingSlider) {
+        audioProgress.value = (elapsed / audioDuration) * 1000;
+        audioCurrTime.textContent = formatTime(elapsed);
+      }
+      analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
+    }
+  }
+
+  /* ---------- Вычисление мод ---------- */
+  
+  function updateF0() {
+    const E = state.matE, rho = state.matRho, nu = state.matNu, h = state.thickness, L = state.size;
+    const D = (E * Math.pow(h, 3)) / (12 * (1 - Math.pow(nu, 2)));
+    state.f0 = (Math.PI / (2 * L * L)) * Math.sqrt(D / (rho * h));
+    f0Desc.textContent = `Базовая частота f₀ = ${state.f0.toFixed(1)} Гц`;
+  }
+
+  function findMode(freqHz){
+    const ratio = freqHz / state.f0;
+    const modes = (state.shape==='square') ? squareModes : circleModes;
+    let best=null, bd=Infinity;
+    for (const md of modes){
+      const d = Math.abs(md.f - ratio);
+      if (d<bd){ bd=d; best=md; }
+    }
+    return best;
+  }
+
+  function getEffectiveFreq(origFreq) {
+    if (!state.invertFreq) return origFreq;
+    
+    let octave = 40;
+    let wl = 299792458 / (origFreq * Math.pow(2, octave)) * 1e9;
+    
+    while (wl < 380 && octave < 60) { octave++; wl = 299792458 / (origFreq * Math.pow(2, octave)) * 1e9; }
+    while (wl > 780 && octave > 20) { octave--; wl = 299792458 / (origFreq * Math.pow(2, octave)) * 1e9; }
+    if (wl < 380) wl = 380;
+    if (wl > 780) wl = 780;
+    
+    let compWl = 1160 - wl;
+    let newFreq = 299792458 / (compWl * 1e-9 * Math.pow(2, octave));
+    
+    while (newFreq < 20) newFreq *= 2;
+    while (newFreq > 20000) newFreq /= 2;
+    
+    return newFreq;
+  }
+
+  function getVoiceColor(v) {
+    const effFreq = getEffectiveFreq(v.freq);
+    let wl = state.invertFreq ? getVisibleWavelength(effFreq) : getVisibleWavelength(v.freq);
+    let rgb = wavelengthToRGB(wl);
+    if (state.invert) {
+      rgb = [255 - rgb[0], 255 - rgb[1], 255 - rgb[2]];
+    }
+    return rgb;
+  }
+
+  function computeField(m, n) {
+    const field = new Float32Array(GRID*GRID);
+    const half = (GRID-1)/2;
+    const invHalf = 1/half;
+    
+    if (state.shape === 'square') {
+      const cM = new Float32Array(GRID), cN = new Float32Array(GRID);
+      for (let i=0;i<GRID;i++){
+        const u = i/(GRID-1);
+        cM[i] = Math.cos(m * Math.PI * u); 
+        cN[i] = Math.cos(n * Math.PI * u);
+      }
+      for (let j=0;j<GRID;j++){
+        for (let i=0;i<GRID;i++){
+          field[j*GRID+i] = cM[i] * cN[j];
+        }
+      }
+    } else {
+      const j = JZ[m][n-1];
+      for (let j_y=0;j_y<GRID;j_y++){
+        const dy=(j_y-half)*invHalf;
+        for (let i=0;i<GRID;i++){
+          const dx=(i-half)*invHalf;
+          const r = Math.sqrt(dx*dx+dy*dy);
+          if (r > 1) { field[j_y*GRID+i] = 0; continue; }
+          
+          const theta = Math.atan2(dy, dx);
+          field[j_y*GRID+i] = besselJ(m, j * r) * Math.cos(m * theta);
+        }
+      }
+    }
+    return field;
+  }
+
+  /* ---------- Рендер ---------- */
+  
+  function render() {
+    const N = GRID*GRID;
+    
+    const modesData = [];
+    for (const v of state.voices) {
+      const effFreq = getEffectiveFreq(v.freq);
+      const mode = findMode(effFreq);
+      if (!mode) continue;
+      
+      const rgb = getVoiceColor(v);
+
+      modesData.push({
+        field: getField(mode.m, mode.n),
+        amp: v.amp,
+        rgb: rgb,
+        mode: mode,
+        effFreq: effFreq
+      });
+    }
+
+    const uRms = new Float32Array(N);
+    let maxU = 0;
+    
+    for (let idx=0; idx<N; idx++){
+      let u2 = 0;
+      for (const md of modesData) {
+        const phi = md.field[idx];
+        u2 += (md.amp * md.amp) * (phi * phi);
+      }
+      const val = Math.sqrt(u2);
+      uRms[idx] = val;
+      if (val > maxU) maxU = val;
+    }
+    
+    if (maxU === 0) maxU = 1;
+
+    const targetSandCount = Math.floor(validCount * state.sandRatio);
+    let eps = 0.05; 
+
+    if (targetSandCount > 0 && validCount > 0) {
+      let low = 0, high = 1;
+      for (let iter = 0; iter < 20; iter++) {
+        const mid = (low + high) / 2;
+        let count = 0;
+        for (let k = 0; k < validIndices.length; k++) {
+          const idx = validIndices[k];
+          const u = uRms[idx] / maxU;
+          const localThreshold = mid * (0.5 + noiseMask[idx]);
+          if (u < localThreshold) count++;
+        }
+        if (count > targetSandCount) high = mid;
+        else low = mid;
+      }
+      eps = (low + high) / 2;
+    }
+
+    const data = imgData.data;
+    const inv = state.invert;
+    
+    const sandColor = inv ? [0,0,0] : [255,255,255];
+    const bgColor = inv ? [255,255,255] : [0,0,0];
+
+    for (let idx=0; idx<N; idx++){
+      const u = uRms[idx] / maxU;
+      let r = bgColor[0], g = bgColor[1], b = bgColor[2];
+
+      if (u < eps * (0.5 + noiseMask[idx])) {
+        r = sandColor[0]; g = sandColor[1]; b = sandColor[2];
+      } 
+      else if (state.showAnt) {
+        let bestW = 0, bestRgb = [50,50,50];
+        for (const md of modesData) {
+          const w = md.amp * Math.abs(md.field[idx]);
+          if (w > bestW) { bestW = w; bestRgb = md.rgb; }
+        }
+        const intensity = Math.min(1, (u - eps) * 3); 
+        const glow = Math.pow(intensity, 2) * 0.4; 
+        
+        r = bgColor[0] + (bestRgb[0] - bgColor[0]) * glow;
+        g = bgColor[1] + (bestRgb[1] - bgColor[1]) * glow;
+        b = bgColor[2] + (bestRgb[2] - bgColor[2]) * glow;
+      }
+
+      if (state.shape === 'circle') {
+        const x = idx % GRID - (GRID-1)/2;
+        const y = Math.floor(idx / GRID) - (GRID-1)/2;
+        if (x*x + y*y > Math.pow((GRID-1)/2, 2)) {
+          r = bgColor[0]; g = bgColor[1]; b = bgColor[2];
+        }
+      }
+
+      const p = idx*4;
+      data[p] = r; data[p+1] = g; data[p+2] = b; data[p+3] = 255;
+    }
+
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+
+    const hudCount = Math.min(modesData.length, 5);
+    let text = modesData.slice(0, hudCount).map((md, i) => {
+      const tag = (state.shape==='square') ? `(${md.mode.m},${md.mode.n})` : `J${md.mode.m},${md.mode.n}`;
+      const orig = state.voices[i].freq;
+      const eff = md.effFreq;
+      const freqStr = state.invertFreq ? `${orig.toFixed(1)} → ${eff.toFixed(1)}Гц` : `${orig.toFixed(1)}Гц`;
+      return `V${i+1}: ${freqStr} · мода ${tag}`;
+    }).join('<br>');
+    if (modesData.length > hudCount) {
+      text += `<br>... и еще ${modesData.length - hudCount} голосов`;
+    }
+    hud.innerHTML = text;
+  }
+
+  function resizeCanvas(){
+    const rect = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    cv.width = Math.max(1, Math.round(rect.width*dpr));
+    cv.height = Math.max(1, Math.round(rect.height*dpr));
+    render();
+  }
+
+  /* ---------- UI Элементы ---------- */
+  
+  const shapeEl = document.getElementById('shape');
+  const matEl = document.getElementById('material');
+  const thickEl = document.getElementById('thick');
+  const sizeEl = document.getElementById('size');
+  const sandAmountEl = document.getElementById('sandAmount');
+  const showAntEl = document.getElementById('showAnt');
+  const invertEl = document.getElementById('invert');
+  const invertFreqEl = document.getElementById('invertFreq');
+  const voicesEl = document.getElementById('voices');
+  const addBtn = document.getElementById('addVoice');
+  
+  const bulkInput = document.getElementById('bulkInput');
+  const applyBulkBtn = document.getElementById('applyBulk');
+  const updateFreqsBtn = document.getElementById('updateFreqs');
+  const copyBtn = document.getElementById('copyBtn');
+
+  // Кнопка копирования в буфер обмена
+  copyBtn.addEventListener('click', () => {
+    bulkInput.select();
+    navigator.clipboard.writeText(bulkInput.value).then(() => {
+      const origText = copyBtn.textContent;
+      copyBtn.textContent = '✓ Скопировано';
+      setTimeout(() => copyBtn.textContent = origText, 1500);
+    });
+  });
+
+  const thickMinus = document.getElementById('thickMinus');
+  const thickPlus = document.getElementById('thickPlus');
+  const sizeMinus = document.getElementById('sizeMinus');
+  const sizePlus = document.getElementById('sizePlus');
+
+  thickMinus.addEventListener('click', () => {
+    thickEl.value = Math.max(0.5, parseFloat(thickEl.value) - 0.1).toFixed(1);
+    thickEl.dispatchEvent(new Event('input'));
+  });
+  thickPlus.addEventListener('click', () => {
+    thickEl.value = Math.min(5, parseFloat(thickEl.value) + 0.1).toFixed(1);
+    thickEl.dispatchEvent(new Event('input'));
+  });
+  sizeMinus.addEventListener('click', () => {
+    sizeEl.value = Math.max(10, parseFloat(sizeEl.value) - 0.5).toFixed(1);
+    sizeEl.dispatchEvent(new Event('input'));
+  });
+  sizePlus.addEventListener('click', () => {
+    sizeEl.value = Math.min(50, parseFloat(sizeEl.value) + 0.5).toFixed(1);
+    sizeEl.dispatchEvent(new Event('input'));
+  });
+
+  function updateModeTags(){
+    state.voices.forEach((v,i)=>{
+      const el = voicesEl.querySelector(`[data-mode-for="${i}"]`);
+      if (!el) return;
+      
+      const effFreq = getEffectiveFreq(v.freq);
+      const mode = findMode(effFreq);
+      
+      if (!mode){ el.textContent='Нет близкой моды'; return; }
+      const f0 = mode.f * state.f0;
+      const detune = ((effFreq - f0) / f0 * 100).toFixed(1);
+      const tag = (state.shape==='square') ? `(${mode.m},${mode.n})` : `J${mode.m},${mode.n}`;
+      
+      let info = `Мода ${tag} · рез. ${f0.toFixed(1)} Гц · расстройка ${detune>0?'+':''}${detune}%`;
+      if (state.invertFreq) {
+        info = `[Эфф: ${effFreq.toFixed(1)} Гц] ` + info;
+      }
+      el.textContent = info;
+    });
+  }
+
+  function renderVoices(){
+    voicesEl.innerHTML = '';
+    state.voices.forEach((v,i)=>{
+      const rgb = getVoiceColor(v);
+      const hex = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      
+      const div = document.createElement('div');
+      div.className = 'voice';
+      div.innerHTML = `
+        <span class="idx">${i+1}</span>
+        <input type="number" data-i="${i}" data-k="freq" value="${parseFloat(v.freq.toFixed(4))}" min="20" max="20000" step="any" title="Частота, Гц">
+        <input type="number" data-i="${i}" data-k="amp" value="${parseFloat(v.amp.toFixed(3))}" min="0" max="1" step="any" title="Амплитуда">
+        <div class="color-preview" style="background:${hex}"></div>
+        <button class="btn del" data-i="${i}" data-act="del">×</button>
+        <div class="mode-tag" data-mode-for="${i}"></div>
+      `;
+      voicesEl.appendChild(div);
+    });
+    updateModeTags();
+    
+    voicesEl.querySelectorAll('input').forEach(el=>{
+      el.addEventListener('input', onVoiceInput);
+      el.addEventListener('change', onVoiceInput);
+    });
+    voicesEl.querySelectorAll('button').forEach(el=>{
+      el.addEventListener('click', onVoiceInput);
+    });
+  }
+
+  function onVoiceInput(e){
+    const t = e.target;
+    const i = +t.dataset.i;
+    const k = t.dataset.k;
+    const act = t.dataset.act;
+
+    if (act === 'del'){
+      if (state.voices.length > 1){
+        state.voices.splice(i,1);
+        renderVoices(); render();
+        if (isPlaying) playAudio();
+      }
+      return;
+    }
+    if (k === 'freq'){
+      let val = +t.value || 20;
+      state.voices[i].freq = Math.round(val * 10000) / 10000;
+      const rgb = getVoiceColor(state.voices[i]);
+      t.parentElement.querySelector('.color-preview').style.background = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    } else if (k === 'amp'){
+      let val = +t.value || 0;
+      if (val > 1) val /= 100;
+      state.voices[i].amp = Math.max(0, Math.min(1, val));
+    }
+    updateModeTags();
+    render();
+    if (isPlaying) playAudio();
+  }
+
+  applyBulkBtn.addEventListener('click', () => {
+    const text = bulkInput.value;
+    const nums = text.match(/-?\d+(\.\d+)?/g);
+    if (!nums) return;
+    
+    const newVoices = [];
+    for (let i = 0; i < nums.length && newVoices.length < 60; i += 2) {
+      if (i + 1 < nums.length) {
+        let f = parseFloat(nums[i]);
+        let a = parseFloat(nums[i+1]);
+        if (a > 1) a /= 100;
+        newVoices.push({
+          freq: Math.round((isNaN(f) ? 250 : f) * 10000) / 10000,
+          amp: Math.max(0, Math.min(1, isNaN(a) ? 0.5 : a))
+        });
+      }
+    }
+    
+    if (newVoices.length > 0) {
+      state.voices = newVoices;
+      bulkInput.value = '';
+      renderVoices(); 
+      render();
+      if (isPlaying) playAudio();
+    }
+  });
+
+  updateFreqsBtn.addEventListener('click', () => {
+    if (!state.invertFreq) return;
+    
+    state.voices.forEach(v => {
+      const eff = getEffectiveFreq(v.freq);
+      v.freq = Math.round(eff * 10000) / 10000;
+      v.amp = Math.round(v.amp * 1000) / 1000;
+    });
+    
+    state.invert = false;
+    state.invertFreq = false;
+    state.showAnt = false;
+    invertEl.checked = false;
+    invertFreqEl.checked = false;
+    showAntEl.checked = false;
+    
+    if (isPlaying) {
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.style.background = 'var(--accent)';
+      playBtn.style.color = '#000';
+      stopAudio();
+    }
+    
+    updateFreqsBtn.disabled = true;
+    updateFreqsBtn.style.background = '';
+    
+    renderVoices();
+    render();
+    
+    const bulkStr = state.voices.map(v => `${v.freq.toFixed(4)}, ${v.amp.toFixed(3)}`).join('; ');
+    bulkInput.value = bulkStr;
+  });
+
+  shapeEl.addEventListener('change', ()=>{ 
+    state.shape = shapeEl.value; 
+    fieldCache.clear();
+    updateValidIndices(); 
+    renderVoices(); 
+    render(); 
+  });
+  
+  matEl.addEventListener('change', ()=>{
+    const opt = matEl.options[matEl.selectedIndex];
+    state.matE = +opt.dataset.e;
+    state.matRho = +opt.dataset.rho;
+    state.matNu = +opt.dataset.nu;
+    updateF0(); renderVoices(); render();
+  });
+
+  thickEl.addEventListener('input', ()=>{
+    state.thickness = +thickEl.value / 1000; 
+    document.getElementById('thickVal').textContent = (+thickEl.value).toFixed(1);
+    updateF0(); renderVoices(); render();
+  });
+
+  sizeEl.addEventListener('input', ()=>{
+    state.size = +sizeEl.value / 100; 
+    document.getElementById('sizeVal').textContent = (+sizeEl.value).toFixed(1);
+    updateF0(); renderVoices(); render();
+  });
+
+  sandAmountEl.addEventListener('input', ()=>{
+    state.sandRatio = +sandAmountEl.value / 100;
+    document.getElementById('sandVal').textContent = sandAmountEl.value + '%';
+    render();
+  });
+
+  showAntEl.addEventListener('change', ()=>{ state.showAnt = showAntEl.checked; render(); });
+  
+  invertEl.addEventListener('change', ()=>{ 
+    state.invert = invertEl.checked; 
+    renderVoices(); 
+    render(); 
+  });
+  
+  invertFreqEl.addEventListener('change', ()=>{ 
+    state.invertFreq = invertFreqEl.checked; 
+    
+    updateFreqsBtn.disabled = !state.invertFreq;
+    if (state.invertFreq) {
+      updateFreqsBtn.style.background = 'var(--accent)';
+      updateFreqsBtn.style.color = '#000';
+    } else {
+      updateFreqsBtn.style.background = '';
+      updateFreqsBtn.style.color = '';
+    }
+
+    renderVoices(); 
+    render(); 
+    if (isPlaying) playAudio();
+  });
+
+  addBtn.addEventListener('click', ()=>{
+    if (state.voices.length >= 60) return;
+    state.voices.push({ freq: 400, amp: 0.5 });
+    renderVoices(); render();
+    if (isPlaying) playAudio();
+  });
+
+  /* ---------- Инициализация ---------- */
+  updateF0();
+  renderVoices();
+  
+  window.addEventListener('resize', ()=>{
+    clearTimeout(window.__rt);
+    window.__rt = setTimeout(resizeCanvas, 100);
+  });
+  
+  requestAnimationFrame(()=>{
+    resizeCanvas();
+    setTimeout(resizeCanvas, 50);
+  });
+})();
+</script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>

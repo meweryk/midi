@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор бинарного/кодонного звука — стерео 90° + WAV</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background-color: var(--bg);
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px;
+        }
+        .container {
+            background-color: var(--panel);
+            padding: 10px;
+            border-radius: 12px;
+            max-width: 650px;
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+        h2 {
+            color: var(--accent);
+            margin-top: 0;
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .file-zone {
+            border: 2px dashed var(--line-2);
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--field);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-zone:hover {
+            border-color: var(--accent);
+            background: var(--panel-2);
+        }
+        .file-zone p {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+        .binary-input-area {
+            background: var(--field);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 12px 0;
+            text-align: left;
+            border: 1px solid var(--line);
+        }
+        .binary-input-area label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 6px;
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+        textarea {
+            width: 100%;
+            background: var(--field);
+            color: var(--text);
+            border: 1px solid var(--line-2);
+            border-radius: 6px;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        .binary-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .binary-buttons button {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background-color: var(--line-2);
+        }
+        .binary-buttons button:first-child {
+            background-color: #28a745;
+        }
+        .control-group {
+            background: var(--panel-2);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 12px 0;
+            text-align: left;
+        }
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 4px;
+            background: var(--field);
+            color: var(--accent);
+            border: 1px solid var(--line-2);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .mode-switch {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 15px 0;
+            background: var(--panel-2);
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .mode-switch label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .codon-freqs {
+            background: var(--panel-2);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 12px 0;
+            display: none;
+        }
+        .codon-freqs .freq-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0;
+        }
+        .codon-freqs label {
+            font-weight: bold;
+            width: 60px;
+        }
+        .codon-freqs input {
+            width: 120px;
+            background: var(--field);
+            color: var(--accent);
+            border: 1px solid var(--line-2);
+            border-radius: 4px;
+            padding: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:disabled {
+            background-color: var(--line-2);
+            color: #888;
+            cursor: not-allowed;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            margin: 12px 0;
+            background: var(--panel-2);
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        #status {
+            margin-top: 10px;
+            font-family: monospace;
+            color: #aaa;
+            word-break: break-word;
+            font-size: 0.85rem;
+            min-height: 1.5em;
+        }
+        .info {
+            font-size: 0.7rem;
+            color: #888;
+            margin-top: 8px;
+        }
+        #playBtn {
+            font-size: 0.95rem;
+            padding: 10px;
+        }
+    </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+<div class="container">
+    
+    <div class="file-zone" onclick="document.getElementById('fileInput').click()">
+        <p style="color: #00ff66;">📂 Нажмите, чтобы выбрать файл (.txt / .bin)</p>
+        <input type="file" id="fileInput" style="display: none;">
+        <div id="fileName" style="margin-top: 4px; font-size: 0.8rem; color: #aaa;">Файл не выбран</div>
+    </div>
+
+    <!-- Переключатель режимов -->
+    <div class="mode-switch">
+        <label>
+            <input type="radio" name="mode" value="binary" checked> Бинарный (0/1)
+        </label>
+        <label>
+            <input type="radio" name="mode" value="codon"> Кодонный (A,T,U,G,C)
+        </label>
+    </div>
+
+    <!-- Блок ручного ввода (бинарный или кодонный) -->
+    <div class="binary-input-area">
+        <label id="manualLabel">✏️ Ручной ввод бинарного кода (только 0 и 1):</label>
+        <textarea id="binaryCodeInput" rows="4" placeholder="Пример: 10110011 00001111 ..."></textarea>
+        <div class="binary-buttons">
+            <button id="playManualBtn" style="background-color: #28a745;">▶ Воспроизвести код</button>
+            <button id="clearManualBtn" style="background-color: #6c757d;">Очистить</button>
+        </div>
+    </div>
+
+    <!-- Настройки частот для бинарного режима -->
+    <div class="control-group" id="binaryFreqs">
+        <label>Частота для нуля (0): <input type="number" id="freq0" min="20" max="4000" step="1" value="528" style="width: 100px;"> Гц</label>
+        <label style="margin-top: 8px;">Частота для единицы (1): <input type="number" id="freq1" min="20" max="4000" step="1" value="92" style="width: 100px;"> Гц</label>
+    </div>
+
+    <!-- Блок частот для кодонного режима -->
+    <div id="codonFreqs" class="codon-freqs">
+        <div class="freq-row"><label>A (Аденин)</label><input type="number" id="freqA" min="20" max="4000" step="1" value="258"></div>
+        <div class="freq-row"><label>T (Тимин)</label><input type="number" id="freqT" min="20" max="4000" step="1" value="369"></div>
+        <div class="freq-row"><label>U (Урацил)</label><input type="number" id="freqU" min="20" max="4000" step="1" value="417"></div>
+        <div class="freq-row"><label>G (Гуанин)</label><input type="number" id="freqG" min="20" max="4000" step="1" value="528"></div>
+        <div class="freq-row"><label>C (Цитозин)</label><input type="number" id="freqC" min="20" max="4000" step="1" value="741"></div>
+    </div>
+
+    <div class="control-group">
+        <label>Длительность бита/ноты: <span id="durationVal">50 мс</span></label>
+        <input type="range" id="duration" min="10" max="500" step="5" value="50">
+    </div>
+
+    <!-- Режим чтения файла: теперь с тремя опциями -->
+    <div class="control-group">
+        <label>Режим чтения файла:</label>
+        <select id="readMode">
+            <option value="text">📄 Как текст (символы '0' и '1')</option>
+            <option value="binary">🔢 Как бинарный (биты каждого байта MSB→LSB)</option>
+            <option value="codon">🧬 Как кодоны (буквы A,T,U,G,C, разделители — пауза)</option>
+        </select>
+    </div>
+
+    <div class="checkbox-group">
+        <input type="checkbox" id="recordCheck" checked>
+        <label for="recordCheck" style="cursor: pointer;">💾 Записать в стерео WAV (префикс binG-)</label>
+    </div>
+
+    <button id="playBtn" disabled>▶ Воспроизвести файл</button>
+    <div id="status"></div>
+    <div class="info">🎵 Фазовый сдвиг 90° (правый канал задержан на ¼ периода). Громкость 80%. Для кодонов: разделители - / пробел / тире = пауза 30 мс.</div>
+</div>
+
+<script>
+    // ---------- Глобальные ----------
+    let audioCtx = null;
+    let isPlaying = false;
+    let processingAborted = false;
+    let activeTimeouts = [];
+
+    let oscillator = null;
+    let leftGain = null;
+    let rightGain = null;
+    let delayNode = null;
+    let masterGain = null;
+    let splitter = null;
+    let merger = null;
+
+    let wavRecorderNode = null;
+    let recordedLeft = [];
+    let recordedRight = [];
+    let isRecording = false;
+
+    let selectedFile = null;
+    let currentSource = null;   // 'file', 'manualBinary', 'manualCodon'
+    let stopRequested = false;
+
+    const VOLUME_LEVEL = 0.8;
+    const PAUSE_DURATION_MS = 30;   // пауза 30 мс для кодонов
+
+    // Дефолтные строки
+    const defaultBinaryString = `11010000 10011101 11010000 10111110 11010000 10110100 00100000 11010000 10110010 11010000 10110001 11010000 10110101 11010000 10110010 11010001 10001011 11010001 10001000 11010000 10111101 11010000 10111000 11010000 10111001 00100000 11010001 10000010 11010001 10001011 00100000 11010000 10110101 11010001 10000001 11010001 10000010 11010001 10001100 00100000 11010000 10110100 11010001 10000011 11010001 10000101 00100000 11010000 10111111 11010001 10000000 11010000 10110101 11010000 10110100 11010000 10110010 11010000 10110101 11010001 10000111 11010000 10111101 11010001 10001011 11010000 10111001
+11010000 10010010 11010000 10111110 11010000 10111111 11010000 10110101 11010001 10001110 00100000 11010001 10000001 11010000 10110010 11010000 10110101 11010001 10000010 11010000 10111100 11010001 10001011 11010001 10000101 00100000 11010001 10000001 11010000 10111000 11010000 10111111 00100000 11010001 10000001 11010000 10111110 11010001 10000010 11010000 10111010 11010000 10110000 11010000 10111101 11010000 10111101 11010001 10001011 11010000 10111001 00100000 11010000 10111100 11010001 10001011 11010001 10000001 11010000 10111111 11010001 10001111 11010000 10111100 11010000 10111000 00100000 11010000 10111000 11010000 10110100 11010000 10110101 11010000 10111001 00100000 11010001 10000111 11010000 10111000 11010001 10000001 11010001 10000010 11010000 10111110 11010000 10111101 11010000 10110101 11010000 10111101 11010001 10001011 11010001 10000101 00100000 11010000 10110010 00100000 11010000 10111100 11010000 10110000 11010001 10000010 11010000 10110101 11010001 10000000 11010000 10111000 11010001 10001110 00100000 11010000 10110011 11010001 10000011 11010000 10110010 11010001 10000001 11010001 10000010 11010000 10110010 00100000 11010000 10110010 11010000 10111100 11010000 10111110 11010000 10110110 11010000 10110101 11010000 10111101 00101110
+11010001 10000001 00100000 11010001 10000010 11010000 10111110 11010000 10110001 11010000 10111110 11010000 10111001 00100000 11010000 10110010 00100000 11010001 10001111 11010000 10110010 11010000 10111000 00100000 11010000 10110101 11010000 10110100 11010000 10111000 11010000 10111101 00101100
+11010000 10110111 11010000 10111101 11010000 10110000 11010000 10111010 11010000 10111000 00100000 11010001 10000010 11010000 10110010 11010000 10111110 11010000 10111000 00100000 11010001 10000111 11010001 10000010 11010001 10000011 00100000 11010000 10111110 11010000 10111111 11010001 10001011 11010001 10000010 00100000 11010000 10111110 11010000 10110001 11010000 10111110 11010000 10110011 11010000 10110000 11010001 10001001 11010000 10110000 11010001 10001111 00101110`;
+    const defaultCodonString = "AUG—UGC—UAC—AUC—CAG—AAC—UGC—CCC—CUG—GGC—UAA";
+
+    // Получение текущего режима
+    function getCurrentMode() {
+        return document.querySelector('input[name="mode"]:checked').value;
+    }
+
+    // Принудительное переключение режима (используется при смене выпадающего списка)
+    function setMode(mode) {
+        const radio = document.querySelector(`input[name="mode"][value="${mode}"]`);
+        if (radio && !radio.checked) {
+            radio.checked = true;
+            updateUIMode();
+        }
+    }
+
+    // Переключение UI при смене режима
+    function updateUIMode() {
+        const mode = getCurrentMode();
+        const binaryFreqs = document.getElementById('binaryFreqs');
+        const codonFreqs = document.getElementById('codonFreqs');
+        const manualLabel = document.getElementById('manualLabel');
+        const textarea = document.getElementById('binaryCodeInput');
+        if (mode === 'binary') {
+            binaryFreqs.style.display = 'block';
+            codonFreqs.style.display = 'none';
+            manualLabel.innerHTML = '✏️ Ручной ввод бинарного кода (только 0 и 1):';
+            // Если текущее содержимое - это кодонная строка по умолчанию или пусто, подставляем бинарную
+            if (textarea.value.trim() === '' || textarea.value === defaultCodonString) {
+                textarea.value = defaultBinaryString;
+            }
+        } else {
+            binaryFreqs.style.display = 'none';
+            codonFreqs.style.display = 'block';
+            manualLabel.innerHTML = '✏️ Последовательность кодонов (A,T,U,G,C, разделители - / пробел):';
+            if (textarea.value.trim() === '' || textarea.value === defaultBinaryString) {
+                textarea.value = defaultCodonString;
+            }
+        }
+    }
+
+    // ---------- Вспомогательные функции ----------
+    function clearTimeouts() {
+        for (let t of activeTimeouts) clearTimeout(t);
+        activeTimeouts = [];
+    }
+
+    function delay(ms) {
+        return new Promise((resolve, reject) => {
+            if (!isPlaying || processingAborted || stopRequested) {
+                reject(new Error('stopped'));
+                return;
+            }
+            const tid = setTimeout(() => {
+                const idx = activeTimeouts.indexOf(tid);
+                if (idx !== -1) activeTimeouts.splice(idx, 1);
+                resolve();
+            }, ms);
+            activeTimeouts.push(tid);
+        });
+    }
+
+    function getDelaySeconds(freq) {
+        if (freq <= 0) return 0;
+        return 1 / (freq * 4);
+    }
+
+    async function playToneWithPhaseShift(freq, durationSec, amplitude = 1.0) {
+        if (!isPlaying || processingAborted || stopRequested || !audioCtx) return Promise.reject('stopped');
+        const now = audioCtx.currentTime;
+        const delaySec = getDelaySeconds(freq);
+
+        oscillator.frequency.cancelScheduledValues(now);
+        oscillator.frequency.setValueAtTime(oscillator.frequency.value, now);
+        oscillator.frequency.exponentialRampToValueAtTime(freq, now + 0.005);
+
+        if (delayNode) {
+            delayNode.delayTime.cancelScheduledValues(now);
+            delayNode.delayTime.setValueAtTime(delayNode.delayTime.value, now);
+            delayNode.delayTime.linearRampToValueAtTime(delaySec, now + 0.005);
+        }
+
+        const attack = 0.003;
+        const release = 0.003;
+        const level = VOLUME_LEVEL * 0.5 * amplitude;
+
+        leftGain.gain.cancelScheduledValues(now);
+        leftGain.gain.setValueAtTime(0, now);
+        leftGain.gain.linearRampToValueAtTime(level, now + attack);
+        leftGain.gain.setValueAtTime(level, now + durationSec - release);
+        leftGain.gain.linearRampToValueAtTime(0, now + durationSec);
+
+        rightGain.gain.cancelScheduledValues(now);
+        rightGain.gain.setValueAtTime(0, now);
+        rightGain.gain.linearRampToValueAtTime(level, now + attack);
+        rightGain.gain.setValueAtTime(level, now + durationSec - release);
+        rightGain.gain.linearRampToValueAtTime(0, now + durationSec);
+
+        await delay((durationSec + delaySec) * 1000 + 10);
+    }
+
+    async function playPause(durationSec) {
+        if (!isPlaying || processingAborted || stopRequested || !audioCtx) return Promise.reject('stopped');
+        const now = audioCtx.currentTime;
+        leftGain.gain.cancelScheduledValues(now);
+        rightGain.gain.cancelScheduledValues(now);
+        leftGain.gain.setValueAtTime(0, now);
+        rightGain.gain.setValueAtTime(0, now);
+        await delay(durationSec * 1000);
+    }
+
+    // ---------- Инициализация стерео с задержкой ----------
+    async function setupStereoWithDelay() {
+        if (audioCtx) await audioCtx.close();
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        await audioCtx.resume();
+
+        oscillator = audioCtx.createOscillator();
+        oscillator.type = 'sine';
+
+        splitter = audioCtx.createChannelSplitter(2);
+        merger = audioCtx.createChannelMerger(2);
+
+        leftGain = audioCtx.createGain();
+        delayNode = audioCtx.createDelay();
+        delayNode.delayTime.value = 0;
+        rightGain = audioCtx.createGain();
+
+        oscillator.connect(splitter);
+        splitter.connect(leftGain, 0, 0);
+        leftGain.connect(merger, 0, 0);
+        splitter.connect(delayNode, 0, 0);
+        delayNode.connect(rightGain);
+        rightGain.connect(merger, 0, 1);
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = VOLUME_LEVEL;
+        merger.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        leftGain.gain.value = 0;
+        rightGain.gain.value = 0;
+
+        oscillator.start();
+        return true;
+    }
+
+    // ---------- WAV запись (стерео) ----------
+    function startStereoRecording() {
+        if (!audioCtx) return;
+        if (wavRecorderNode) {
+            try { wavRecorderNode.disconnect(); } catch(e) {}
+        }
+        recordedLeft = [];
+        recordedRight = [];
+        isRecording = true;
+
+        const bufferSize = 4096;
+        wavRecorderNode = audioCtx.createScriptProcessor(bufferSize, 2, 2);
+        wavRecorderNode.onaudioprocess = (event) => {
+            if (!isRecording) return;
+            const left = event.inputBuffer.getChannelData(0);
+            const right = event.inputBuffer.getChannelData(1);
+            recordedLeft.push(new Float32Array(left));
+            recordedRight.push(new Float32Array(right));
+        };
+        merger.connect(wavRecorderNode);
+        wavRecorderNode.connect(audioCtx.destination);
+    }
+
+    async function stopRecordingAndSave() {
+        if (!isRecording) return;
+        isRecording = false;
+        if (wavRecorderNode) {
+            try { wavRecorderNode.disconnect(); } catch(e) {}
+            wavRecorderNode = null;
+        }
+        if (recordedLeft.length === 0) return;
+
+        let total = 0;
+        for (let chunk of recordedLeft) total += chunk.length;
+        const leftBuf = new Float32Array(total);
+        const rightBuf = new Float32Array(total);
+        let off = 0;
+        for (let i = 0; i < recordedLeft.length; i++) {
+            leftBuf.set(recordedLeft[i], off);
+            rightBuf.set(recordedRight[i], off);
+            off += recordedLeft[i].length;
+        }
+
+        const wavBlob = float32ToStereoWav(leftBuf, rightBuf, audioCtx.sampleRate);
+        let user = await MW.prompt("Имя файла (без расширения)", "recording");
+        let final = (user && user.trim()) ? `binG-${user.replace(/[\\/:*?"<>|]/g, '_')}` : "binG-recording";
+        const url = URL.createObjectURL(wavBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${final}.wav`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function float32ToStereoWav(left, right, sampleRate) {
+        const len = left.length;
+        const buffer = new ArrayBuffer(44 + len * 4);
+        const view = new DataView(buffer);
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, 36 + len * 4, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 2, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 4, true);
+        view.setUint16(32, 4, true);
+        view.setUint16(34, 16, true);
+        writeString(view, 36, 'data');
+        view.setUint32(40, len * 4, true);
+        let pos = 44;
+        for (let i = 0; i < len; i++) {
+            let l = Math.max(-1, Math.min(1, left[i]));
+            let r = Math.max(-1, Math.min(1, right[i]));
+            view.setInt16(pos, l < 0 ? l * 0x8000 : l * 0x7FFF, true);
+            view.setInt16(pos + 2, r < 0 ? r * 0x8000 : r * 0x7FFF, true);
+            pos += 4;
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function writeString(view, off, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    }
+
+    // ---------- Остановка ----------
+    async function fullStop() {
+        if (!isPlaying) return;
+        stopRequested = true;
+        processingAborted = true;
+        isPlaying = false;
+        clearTimeouts();
+
+        const rec = document.getElementById('recordCheck').checked;
+        if (rec && isRecording) {
+            await stopRecordingAndSave();
+        } else {
+            isRecording = false;
+            if (wavRecorderNode) try { wavRecorderNode.disconnect(); } catch(e) {}
+        }
+
+        if (oscillator && audioCtx) {
+            try {
+                const now = audioCtx.currentTime;
+                if (leftGain) leftGain.gain.linearRampToValueAtTime(0, now + 0.02);
+                if (rightGain) rightGain.gain.linearRampToValueAtTime(0, now + 0.02);
+                await new Promise(r => setTimeout(r, 50));
+                oscillator.stop();
+                oscillator.disconnect();
+                if (splitter) splitter.disconnect();
+                if (merger) merger.disconnect();
+                if (leftGain) leftGain.disconnect();
+                if (rightGain) rightGain.disconnect();
+                if (delayNode) delayNode.disconnect();
+                if (masterGain) masterGain.disconnect();
+            } catch(e) {}
+        }
+        if (audioCtx) await audioCtx.close();
+        audioCtx = null;
+        oscillator = leftGain = rightGain = delayNode = masterGain = splitter = merger = null;
+
+        const playFile = document.getElementById('playBtn');
+        const playManual = document.getElementById('playManualBtn');
+        playFile.disabled = !selectedFile;
+        playFile.textContent = '▶ Воспроизвести файл';
+        playManual.textContent = '▶ Воспроизвести код';
+        document.getElementById('status').textContent = '';
+        currentSource = null;
+        stopRequested = false;
+        processingAborted = false;
+    }
+
+    // ---------- Генераторы ----------
+    async function* manualBinaryGenerator(str) {
+        const cleaned = str.replace(/[^01]/g, '');
+        if (!cleaned.length) throw new Error('Нет битов 0/1');
+        for (let i = 0; i < cleaned.length; i++) {
+            if (stopRequested) return;
+            yield { type: 'bit', value: parseInt(cleaned[i], 10) };
+            if ((i+1) % 2000 === 0) document.getElementById('status').textContent = `✏️ Бинарный: ${i+1}/${cleaned.length} битов`;
+            await delay(0);
+        }
+    }
+
+    async function* manualCodonGenerator(str) {
+        const chars = str.split('');
+        let position = 0;
+        for (let ch of chars) {
+            if (stopRequested) return;
+            const upper = ch.toUpperCase();
+            if (upper === 'A' || upper === 'T' || upper === 'U' || upper === 'G' || upper === 'C') {
+                yield { type: 'codon', value: upper };
+            } else if (ch === '-' || ch === ' ' || ch === '—' || ch === '_') {
+                yield { type: 'pause' };
+            }
+            position++;
+            if (position % 20 === 0) document.getElementById('status').textContent = `✏️ Кодон: обработано ${position} символов`;
+            await delay(0);
+        }
+    }
+
+    // Файловый генератор для кодонного режима (читает буквы A,T,U,G,C и разделители)
+    async function* fileCodonGenerator(file) {
+        const CHUNK = 128 * 1024;
+        let offset = 0;
+        let leftover = ''; // для обработки многобайтовых границ (просто символы ASCII)
+        while (offset < file.size && !stopRequested) {
+            const slice = file.slice(offset, Math.min(offset + CHUNK, file.size));
+            const buf = await slice.arrayBuffer();
+            let text = new TextDecoder().decode(buf);
+            if (leftover) text = leftover + text;
+            // Ищем все подходящие символы, но чтобы не разорвать символ посредине — просто работаем с символами
+            // Оставляем последний символ, если он может быть частью следующего чанка? Для ASCII безопасно.
+            for (let i = 0; i < text.length; i++) {
+                if (stopRequested) return;
+                const ch = text[i];
+                const upper = ch.toUpperCase();
+                if (upper === 'A' || upper === 'T' || upper === 'U' || upper === 'G' || upper === 'C') {
+                    yield { type: 'codon', value: upper };
+                } else if (ch === '-' || ch === ' ' || ch === '—' || ch === '_' || ch === '\t' || ch === '\n') {
+                    yield { type: 'pause' };
+                }
+            }
+            offset += slice.size;
+            document.getElementById('status').textContent = `🧬 Файл (кодоны): ${((offset/file.size)*100).toFixed(0)}%`;
+            await delay(1);
+        }
+    }
+
+    // Бинарный файловый генератор (существующий)
+    async function* fileBitGenerator(file, readMode) {
+        const CHUNK = 128 * 1024;
+        let off = 0;
+        while (off < file.size && !stopRequested) {
+            const slice = file.slice(off, Math.min(off + CHUNK, file.size));
+            const buf = await slice.arrayBuffer();
+            if (readMode === 'text') {
+                const text = new TextDecoder().decode(buf);
+                for (let ch of text) {
+                    if (stopRequested) return;
+                    if (ch === '0') yield { type: 'bit', value: 0 };
+                    else if (ch === '1') yield { type: 'bit', value: 1 };
+                }
+            } else { // binary
+                const bytes = new Uint8Array(buf);
+                for (let b of bytes) {
+                    for (let bit = 7; bit >= 0; bit--) {
+                        if (stopRequested) return;
+                        yield { type: 'bit', value: (b >> bit) & 1 };
+                    }
+                }
+            }
+            off += slice.size;
+            document.getElementById('status').textContent = `📁 Файл: ${((off/file.size)*100).toFixed(0)}%`;
+            await delay(1);
+        }
+    }
+
+    // ---------- Основной движок воспроизведения ----------
+    async function playFromGenerator(gen, totalItems, srcType, isCodonMode = false) {
+        if (isPlaying) {
+            await fullStop();
+            // Не запускаем повторно, просто останавливаем
+            return;
+        }
+        stopRequested = false;
+        processingAborted = false;
+        isPlaying = true;
+        currentSource = srcType;
+
+        const playFile = document.getElementById('playBtn');
+        const playManual = document.getElementById('playManualBtn');
+        if (srcType === 'file') {
+            playFile.textContent = '⏹️ Стоп';
+            playManual.textContent = '▶ Воспроизвести код';
+            playManual.disabled = false;
+        } else {
+            playManual.textContent = '⏹️ Стоп';
+            playFile.disabled = !selectedFile;
+            playFile.textContent = selectedFile ? '▶ Воспроизвести файл' : '▶ Воспроизвести файл';
+        }
+
+        try {
+            await setupStereoWithDelay();
+            const durationSec = parseFloat(document.getElementById('duration').value) / 1000;
+            const record = document.getElementById('recordCheck').checked;
+            if (record) startStereoRecording();
+
+            let counter = 0;
+            for await (const item of gen) {
+                if (!isPlaying || stopRequested) break;
+                if (isCodonMode) {
+                    if (item.type === 'codon') {
+                        let freq = 0;
+                        switch (item.value) {
+                            case 'A': freq = parseFloat(document.getElementById('freqA').value); break;
+                            case 'T': freq = parseFloat(document.getElementById('freqT').value); break;
+                            case 'U': freq = parseFloat(document.getElementById('freqU').value); break;
+                            case 'G': freq = parseFloat(document.getElementById('freqG').value); break;
+                            case 'C': freq = parseFloat(document.getElementById('freqC').value); break;
+                        }
+                        if (freq > 0) await playToneWithPhaseShift(freq, durationSec);
+                        else await playPause(durationSec);
+                    } else if (item.type === 'pause') {
+                        await playPause(PAUSE_DURATION_MS / 1000);
+                    }
+                } else {
+                    // binary mode
+                    const bit = item.value;
+                    const freq0 = parseFloat(document.getElementById('freq0').value);
+                    const freq1 = parseFloat(document.getElementById('freq1').value);
+                    const freq = bit === 0 ? freq0 : freq1;
+                    if (freq > 0) await playToneWithPhaseShift(freq, durationSec);
+                    else await playPause(durationSec);
+                }
+                counter++;
+                if (totalItems && counter % 100 === 0) {
+                    let percent = (counter / totalItems * 100).toFixed(0);
+                    document.getElementById('status').textContent = `${isCodonMode ? '🧬 Кодон' : '📁 Бинар'} ${percent}% (${counter}/${totalItems})`;
+                }
+            }
+
+            if (isPlaying && !stopRequested && leftGain) {
+                const now = audioCtx.currentTime;
+                leftGain.gain.linearRampToValueAtTime(0, now + 0.1);
+                rightGain.gain.linearRampToValueAtTime(0, now + 0.1);
+                await delay(150);
+            }
+        } catch(e) {
+            if (e.message !== 'stopped') console.error(e);
+        } finally {
+            const rec = document.getElementById('recordCheck').checked;
+            if (rec && isRecording) await stopRecordingAndSave();
+            else { isRecording = false; if (wavRecorderNode) wavRecorderNode?.disconnect(); }
+            if (audioCtx) await audioCtx.close();
+            audioCtx = null;
+            isPlaying = false;
+            processingAborted = false;
+            playFile.disabled = !selectedFile;
+            playFile.textContent = '▶ Воспроизвести файл';
+            playManual.textContent = '▶ Воспроизвести код';
+            if (!stopRequested) document.getElementById('status').textContent = '✅ Завершено.';
+            else document.getElementById('status').textContent = '';
+            currentSource = null;
+            stopRequested = false;
+        }
+    }
+
+    // ---------- Запуск из файла (с учётом выбранного режима чтения) ----------
+    async function startFilePlayback() {
+        if (!selectedFile) return;
+        if (isPlaying && currentSource === 'file') {
+            await fullStop();
+            return;
+        }
+        const readModeSelect = document.getElementById('readMode');
+        const readMode = readModeSelect.value;
+
+        // Если выбран режим "codon", переключаем общий режим на кодонный и воспроизводим как кодоны
+        if (readMode === 'codon') {
+            setMode('codon');
+            const gen = fileCodonGenerator(selectedFile);
+            await playFromGenerator(gen, 0, 'file', true);
+        } else {
+            // Для text и binary переключаем на бинарный режим
+            setMode('binary');
+            const gen = fileBitGenerator(selectedFile, readMode);
+            const total = readMode === 'text' ? selectedFile.size : selectedFile.size * 8;
+            await playFromGenerator(gen, total, 'file', false);
+        }
+    }
+
+    // Запуск ручного ввода (в зависимости от текущего переключателя)
+    async function startManual() {
+        const mode = getCurrentMode();
+        const text = document.getElementById('binaryCodeInput').value;
+        if (!text.trim()) {
+            document.getElementById('status').textContent = '⚠️ Введите данные';
+            return;
+        }
+        if (isPlaying && currentSource === 'manual') {
+            await fullStop();
+            return;
+        }
+        if (mode === 'binary') {
+            const cleaned = text.replace(/[^01]/g, '');
+            if (!cleaned.length) { document.getElementById('status').textContent = '❌ Нет 0/1'; return; }
+            const gen = manualBinaryGenerator(text);
+            await playFromGenerator(gen, cleaned.length, 'manual', false);
+        } else {
+            const gen = manualCodonGenerator(text);
+            await playFromGenerator(gen, 0, 'manual', true);
+        }
+    }
+
+    // ---------- Инициализация UI ----------
+    const setupDuration = () => {
+        const durSlider = document.getElementById('duration');
+        const durSpan = document.getElementById('durationVal');
+        durSlider.addEventListener('input', () => durSpan.textContent = durSlider.value + ' мс');
+        durSpan.textContent = durSlider.value + ' мс';
+    };
+    setupDuration();
+
+    const radios = document.querySelectorAll('input[name="mode"]');
+    radios.forEach(radio => radio.addEventListener('change', updateUIMode));
+
+    // Слушатель изменения select: при выборе 'codon' переключаем режим, и наоборот
+    const readModeSelect = document.getElementById('readMode');
+    readModeSelect.addEventListener('change', () => {
+        const val = readModeSelect.value;
+        if (val === 'codon') {
+            setMode('codon');
+        } else {
+            setMode('binary');
+        }
+    });
+
+    // Начальная установка UI (бинарный режим, поле с бинарным кодом)
+    updateUIMode();
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) {
+            selectedFile = e.target.files[0];
+            document.getElementById('fileName').textContent = `${selectedFile.name} (${(selectedFile.size/1024).toFixed(1)} КБ)`;
+            const btn = document.getElementById('playBtn');
+            btn.disabled = false;
+            btn.textContent = '▶ Воспроизвести файл';
+        }
+    });
+    document.getElementById('playBtn').addEventListener('click', startFilePlayback);
+    document.getElementById('playManualBtn').addEventListener('click', startManual);
+    document.getElementById('clearManualBtn').addEventListener('click', () => {
+        document.getElementById('binaryCodeInput').value = '';
+        document.getElementById('status').textContent = '';
+    });
+
+    window.addEventListener('beforeunload', () => { if (audioCtx) audioCtx.close(); });
+    document.body.addEventListener('click', () => { if (audioCtx?.state === 'suspended') audioCtx.resume(); }, { once: true });
+</script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Аюрведический Резонатор — Затухание 20с · Пауза 3× интервал</title>
+    <style>
+        * { user-select: none; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: #290b45;
+            padding: 16px;
+            border-radius: 0px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+            border: 1px solid var(--line);
+            width: 100%;
+            max-width: 540px;
+            text-align: center;
+        }
+        h1 { color: var(--accent); font-size: 30px; margin-top: 0; margin-bottom: 4px; }
+        p { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+        .row { display: flex; gap: 12px; margin-bottom: 16px; text-align: left; }
+        .col { flex: 1; display: flex; flex-direction: column; }
+        label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--panel-2);
+            border: 1px solid #06917a;
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        input[type="range"] { width: 100%; margin-top: 6px; accent-color: #f0883e; }
+        .formula { font-size: 20px; font-weight: bold; color: #f0883e; margin: 10px 0; background: var(--bg); padding: 10px; border-radius: 40px; }
+        .freq-info { font-size: 12px; color: #c5a1e9; margin-bottom: 18px; background: #0d0911; padding: 14px; border-radius: 20px; border: 1px solid var(--panel-2); text-align: left; max-height: 210px; overflow-y: auto; }
+        .controls { display: flex; gap: 12px; justify-content: center; margin: 12px 0 10px; flex-wrap: wrap; }
+        button {
+            flex: 1;
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 12px 10px;
+            font-size: 15px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        button:hover { filter: brightness(1.08); transform: scale(0.98); }
+        button.secondary { background-color: #2d2f36; border: 1px solid #40454e; }
+        button.warning { background-color: #b3512b; }
+        button.danger { background-color: #6e2121; }
+        .record-options {
+            background: #0f0915;
+            border-radius: 24px;
+            padding: 12px 14px;
+            margin: 8px 0 12px;
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .record-options .col { min-width: 120px; }
+        #status { font-size: 13px; color: #baa6cf; margin-top: 14px; background: var(--bg); padding: 10px; border-radius: 20px; border: 1px solid #322341; }
+        .creator-section { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; text-align: left; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 13px; }
+        .button-row { display: flex; gap: 12px; margin-top: 16px; }
+        .chakra-note { font-size: 10px; color: #e6a45e; text-align: center; margin-top: 12px; padding: 6px; background: #110b18; border-radius: 40px; }
+        /* Модальное окно */
+        .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.8);
+        backdrop-filter: blur(5px);
+        }
+        .modal-content {
+        background-color: #1c0d2c;
+        margin: 5% auto;
+        padding: 10px;
+        border: 1px solid var(--accent);
+        border-radius: 16px;
+        width: 90%;
+        max-width: 1000px;
+        max-height: 85vh;
+        overflow-y: auto;
+        color: #e9e1f1;
+        font-family: 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+        }
+        .modal-content h1, .modal-content h2, .modal-content h3 {
+        color: #9858d8;
+        }
+        .modal-content .card {
+        background: var(--panel);
+        border: 1px solid var(--line-2);
+        border-radius: 8px;
+        padding: 15px;
+        margin: 10px 0;
+        }
+        .modal-content table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--panel);
+        font-size: 12px
+        }
+        .modal-content th, .modal-content td {
+        border: 1px solid var(--line-2);
+        padding: 8px;
+        }
+        .close-modal {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        }
+        .close-modal:hover { color: #fff; }
+        button.info-btn {
+        position: absolute;
+        top: 80px;
+        right: 20px;
+        background: var(--panel-2);
+        border-radius: 50%;
+        border: 1px solid #06917a;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        font-size: 20px;
+        font-weight: bold;
+        line-height: 1;
+        flex: none;
+        }
+        button.info-btn:hover { background: var(--line); }
+        
+    
+        .container { padding-top: 56px; }
+        button.info-btn, .info-btn { top: 58px; }
+    </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+<div class="container">
+	<button id="infoBtn" class="info-btn" title="Теоретическая база">i</button>
+    <p>Мультифизическое моделирование резонанса платоновых твердых тел в разных средах</p>
+    
+    <div class="row">
+        <div class="col">
+            <label for="volumeTypeSelect">Выбор объёма:</label>
+            <select id="volumeTypeSelect">
+                <option value="equal_edge" selected>Одинаковые рёбра</option>
+                <option value="inscribed_sphere">Вписанные сферы (r)</option>
+                <option value="circumscribed_sphere">Описанные сферы (R)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label for="mantraSelect">Сакральная матрица:</label>
+            <select id="mantraSelect"></select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label for="materialSelect">Материал стенок:</label>
+            <select id="materialSelect">
+                <option value="quartz">Кварцевый кристалл</option>
+                <option value="metal" selected>Колокольная бронза</option>
+                <option value="ceramic">Обожженная керамика</option>
+                <option value="wood">Плотное дерево</option>
+                <option value="ideal_crystal">Идеальный кристалл</option>
+            </select>
+        </div>
+        <div class="col">
+            <label for="mediumSelect">Среда / давление:</label>
+            <select id="mediumSelect">
+            	<option value="hydrogen">Водород (H2)</option>
+                <option value="air" selected>Воздух (1 атм)</option>
+                <option value="helium">Гелий (He)</option>
+                <option value="neon">Неон (Ne)</option>
+                <option value="argon">Аргон (Ar)</option>
+                <option value="krypton">Криптон (Kr)</option>
+                <option value="xenon">Ксенон (Xe)</option>
+                <option value="water">Вода (Жидкость)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <div class="slider-label">
+                <label for="timeStepSlider">⏱️ Интервал между частотами (сек):</label>
+                <span id="timeStepValue">1.0</span>
+            </div>
+            <input type="range" id="timeStepSlider" min="0.3" max="5.0" step="0.05" value="1.0">
+        </div>
+    </div>
+    <div class="row">
+    	<div class="col">
+    	<label>⏸️ Множитель паузы между циклами:</label>
+    	<select id="pauseMultiplierSelect">
+    	<option value="0">0 × интервал (нет паузы)</option>
+    	<option value="1" selected>1 × интервал</option>
+    	<option value="2">2 × интервал</option>
+    	<option value="3">3 × интервал</option>
+    	</select>
+    	</div>
+    </div>
+
+    <div class="formula" id="formulaDisplay">Загрузка...</div>
+    <div class="freq-info" id="freqsDisplay">Расчёт полей...</div>
+    
+    <div class="controls">
+        <button id="playLoopBtn" class="secondary">🔁 Играть</button>
+        <button id="exportWavBtn" class="secondary">🎙️ Экспорт WAV</button>
+    </div>
+
+    <div class="record-options">
+        <div class="col">
+            <label>📝 Суффикс файла:</label>
+            <input type="text" id="userFileSuffix" placeholder="напр. самадхи" value="резонанс">
+        </div>
+        <div class="col">
+            <label>🔄 Циклов в WAV:</label>
+            <input type="number" id="recordCycles" value="3" min="1" max="24" step="1">
+        </div>
+    </div>
+    
+    <div id="status">⚡ Инициализация. Матрицы готовы</div>
+    <div class="chakra-note">🌍 Куб (Земля) → 💧 Икосаэдр → 🔥 Тетраэдр → 💨 Октаэдр → ✨ Додекаэдр (Эфир)</div>
+
+    <div class="creator-section">
+        <h3>📿 Встроить новую пространственную матрицу</h3>
+        <label for="newTitle">Название формулы:</label>
+        <input type="text" id="newTitle" placeholder="Напр: Панча Таттва">
+        <label for="newSyllables">Слоги мантры (5 через дефис):</label>
+        <input type="text" id="newSyllables" placeholder="ЛАМ-ВАМ-РАМ-ЯМ-ХАМ">
+        <div class="row" style="margin-top: 10px; margin-bottom: 0;">
+            <div class="col">
+                <label for="edgeSize" id="edgeSizeLabel">Ребро (a), м:</label>
+                <input type="number" id="edgeSize" value="0.12" step="0.01">
+            </div>
+            <div class="col">
+                <label for="holeRadius">Радиус горла (r), м:</label>
+                <input type="number" id="holeRadius" value="0.006" step="0.001">
+            </div>
+        </div>
+        <div class="button-row">
+            <button id="addBtn" style="flex:2;">📥 Рассчитать и встроить</button>
+            <button id="resetDbBtn" class="danger" style="flex:1;">🗑️ Сброс</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно с полным содержимым info.html -->
+<div id="infoModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <div id="infoContent">
+            <!-- Сюда будет вставлено полное содержимое info.html -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const SAMPLE_RATE = 44100;             // 44.1 кГц -> 1411 кбит/с стерео 16bit
+    const modulationFreq = 6;
+    let TIME_STEP = 1.0;
+    const MAX_AMPLITUDE = 0.4;
+    const THROAT_LENGTH = 0.02;
+    let activeLoopCtx = null;
+    let isLoopPlaying = false;
+    let currentLoopTimeout = null;
+    let currentMantraKey = null;
+    let PAUSE_MULTIPLIER = 1
+
+    // ---------- БАЗА ДАННЫХ ----------
+    const builtInDatabase = {
+        "ПАНЧА МАХАБХУТА": { text: "ЛАМ - ВАМ - РАМ - ЯМ - ХАМ", edge: 0.07, hole: 0.007 },
+        "МАТРИЦА СТИХИЙ": { text: "АР - ЭХ - ИС - ОС - УР", edge: 0.12, hole: 0.006 },
+        "ПЕРВОЗВУК": { text: "ХУМ - ЛАМ - ВАМ - РАМ - ЯМ", edge: 0.20, hole: 0.008 }
+    };
+    let database = {};
+    let currentOrder = [0, 1, 2, 3, 4]; // порядок индексов стихий для текущей мантры
+    let isDragging = false;
+    const STORAGE_KEY = "Helmholtz_Ayurvedic_Matrices";
+    function saveUserMatrices() {
+        const user = {};
+        for (let k in database) if (!builtInDatabase[k]) user[k] = database[k];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    }
+    function loadMatrices() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    function saveOrderForMantra(mantraKey, order) {
+    	const key = `Helmholtz_Order_${mantraKey}`;
+    	localStorage.setItem(key, JSON.stringify(order));
+    }
+    function loadOrderForMantra(mantraKey) {
+    	const saved = localStorage.getItem(`Helmholtz_Order_${mantraKey}`);
+    	if(saved) return JSON.parse(saved);
+    	return [0,1,2,3,4]; // default
+    }
+    function initDatabase() {
+        database = { ...builtInDatabase };
+        Object.assign(database, loadMatrices());
+    }
+    function addMatrix(title, data) { database[title] = data; saveUserMatrices(); populateSelect(); }
+    async function resetUser() {
+        if(await MW.confirm("Удалить только пользовательские матрицы?")){
+            database = { ...builtInDatabase };
+            saveUserMatrices();
+            populateSelect();
+            calculatePhysics();
+            document.getElementById('status').innerText = "База сброшена к встроенным матрицам.";
+        }
+    }
+
+    // ---------- ФИЗИКА (ограничение 20 секунд, как в HelmgoltzAur.html) ----------
+    const mediaConfig = {
+    	hydrogen: { vSound:1305, densityFactor:0.07, label:"Водород (H2)" },
+    	air: { vSound:343, densityFactor:1.0, label:"Воздух (1 атм)" },
+    	helium: { vSound:970, densityFactor:0.14, label:"Гелий (He)" },
+    	neon: { vSound:435, densityFactor:0.70, label:"Неон (Ne)" },
+    	argon: { vSound:319, densityFactor:1.38, label:"Аргон (Ar)" },
+    	krypton: { vSound:221, densityFactor:2.89, label:"Криптон (Kr)" },
+    	xenon: { vSound:177, densityFactor:4.53, label:"Ксенон (Xe)" },
+    	water: { vSound:1483, densityFactor:30.0, label:"Вода" }
+    };
+    const materialConfig = {
+        metal: { density: 8900, qInternal: 3500, timbreMod: 0.045, isPercussive: false, label: "Колокольная бронза" },
+        ideal_crystal: { density: 3500, qInternal: 10000, timbreMod: 0.002, isPercussive: false, label: "Идеальный кристалл" },
+        quartz: { density: 2650, qInternal: 2000, timbreMod: 0.008, isPercussive: false, label: "Кварцевый кристалл" },
+        ceramic: { density: 2300, qInternal: 150, timbreMod: 0.020, isPercussive: true, label: "Обожженная керамика" },
+        wood: { density: 750, qInternal: 40, timbreMod: 0.000, isPercussive: true, label: "Плотное дерево" }
+    };
+    
+    function getEdgeForSolid(solid, baseSize, volType) {
+        const a = baseSize;
+        if(volType === 'equal_edge') return a;
+        if(volType === 'inscribed_sphere') {
+            const r = baseSize;
+            if(solid === 'tetrahedron') return 4.898979485566356 * r;
+            if(solid === 'cube') return 2 * r;
+            if(solid === 'octahedron') return 2.449489742783178 * r;
+            if(solid === 'dodecahedron') return 1.453 * r;
+            if(solid === 'icosahedron') return 2.649 * r;
+        }
+        if(volType === 'circumscribed_sphere') {
+            const R = baseSize;
+            if(solid === 'tetrahedron') return 1.632993161855452 * R;
+            if(solid === 'cube') return 1.1547005383792517 * R;
+            if(solid === 'octahedron') return 1.4142135623730951 * R;
+            if(solid === 'dodecahedron') return 0.7136441790230797 * R;
+            if(solid === 'icosahedron') return 1.0514622242382672 * R;
+        }
+        return a;
+    }
+    function getVolumeByEdge(edge, solid) {
+        switch(solid){
+            case 'tetrahedron': return (Math.sqrt(2)/12)*Math.pow(edge,3);
+            case 'octahedron': return (Math.sqrt(2)/3)*Math.pow(edge,3);
+            case 'cube': return Math.pow(edge,3);
+            case 'icosahedron': return (5/12)*(3+Math.sqrt(5))*Math.pow(edge,3);
+            case 'dodecahedron': return ((15+7*Math.sqrt(5))/4)*Math.pow(edge,3);
+            default: return 0;
+        }
+    }
+    function getHelmholtz(V, r_hole, vSound) {
+        const S = Math.PI * r_hole * r_hole;
+        const Leff = THROAT_LENGTH;
+        const freq = (vSound/(2*Math.PI)) * Math.sqrt(S/(V*Leff));
+        return parseFloat(freq.toFixed(1));
+    }
+    
+    
+    //Перетаскиваемый список
+    function renderDragDropList() {
+    const mantra = database[currentMantraKey];
+    if(!mantra || !mantra.calculatedFreqs) return;
+    
+    const syllables = mantra.text.split(/\s*-\s*/);
+    const medium = mediaConfig[document.getElementById('mediumSelect').value];
+    const material = materialConfig[document.getElementById('materialSelect').value];
+    
+    let html = `<span style="color:#c9d1d9;">🎵 ${medium.label} · 🏺 ${material.label}</span><br><br>`;
+    html += `<div id="dragList" style="display:flex; flex-direction:column; gap:8px;">`;
+    
+    // currentOrder определяет, какая стихия на какой позиции
+    for(let pos = 0; pos < currentOrder.length; pos++) {
+    const solidIdx = currentOrder[pos];
+    const solid = mantra.solidsSeq[solidIdx];
+    const freq = mantra.calculatedFreqs[solidIdx];
+    const dur = mantra.calculatedDurations[solidIdx];
+    const syl = syllables[pos] || "○";
+    
+    html += `
+    <div class="drag-item" draggable="true" data-pos="${pos}" data-solid-idx="${solidIdx}"
+    style="background:#0d1117; padding:8px 12px; border-radius:12px; border:1px solid #21262d; cursor:grab; display:flex; justify-content:space-between; align-items:center;">
+    <span><strong style="color:#f0883e;">${syl}</strong> → ${solid.display} : <strong>${freq} Гц</strong> (длит. ${dur}с)</span>
+    <span style="color:#58a6ff; font-size:12px;">⋮⋮</span>
+    </div>
+    `;
+    }
+    html += `</div>`;
+    document.getElementById('freqsDisplay').innerHTML = html;
+    
+    // Навесить обработчики после вставки
+    attachDragHandlers();
+    }
+    
+    //Обработчик drag&drop
+    function attachDragHandlers() {
+    const items = document.querySelectorAll('.drag-item');
+    items.forEach(item => {
+    item.addEventListener('dragstart', handleDragStart);
+    item.addEventListener('dragover', handleDragOver);
+    item.addEventListener('drop', handleDrop);
+    item.addEventListener('dragend', () => { isDragging = false; });
+    });
+    }
+    
+    let dragSourcePos = null;
+    
+    function handleDragStart(e) {
+    dragSourcePos = parseInt(e.target.closest('.drag-item').dataset.pos);
+    e.dataTransfer.effectAllowed = 'move';
+    e.target.closest('.drag-item').style.opacity = '0.5';
+    isDragging = true;
+    }
+    
+    function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    }
+    
+    function handleDrop(e) {
+    e.preventDefault();
+    const targetItem = e.target.closest('.drag-item');
+    if(!targetItem) return;
+    const targetPos = parseInt(targetItem.dataset.pos);
+    if(dragSourcePos === targetPos) return;
+    
+    // Переставляем элементы в массиве currentOrder
+    const newOrder = [...currentOrder];
+    const [moved] = newOrder.splice(dragSourcePos, 1);
+    newOrder.splice(targetPos, 0, moved);
+    currentOrder = newOrder;
+    
+    // Сохраняем
+    saveOrderForMantra(currentMantraKey, currentOrder);
+    
+    // Перерисовываем
+    renderDragDropList();
+    
+    // Если цикл играет — перезапускаем
+    if(isLoopPlaying) {
+    stopLoopAndClear().then(() => startLoop());
+    }
+    
+    document.querySelectorAll('.drag-item').forEach(i => i.style.opacity = '');
+    dragSourcePos = null;
+    isDragging = false;
+    }
+
+    // ---------- ГЕНЕРАЦИЯ СТЕРЕО 90° (точное планирование) ----------
+    // ---------- ГЕНЕРАЦИЯ СТЕРЕО 90° ----------
+    function scheduleStereoNotes(audioCtx, destination, freqs, durations, timbreMod, isPercussive, startTimeAbsolute, order) {
+    const compressor = audioCtx.createDynamicsCompressor();
+    compressor.threshold.value = -10;
+    compressor.ratio.value = 8;
+    compressor.attack.value = 0.005;
+    compressor.release.value = 0.2;
+    compressor.connect(destination);
+    
+    const merger = audioCtx.createChannelMerger(2);
+    merger.connect(compressor);
+    
+    for (let pos = 0; pos < order.length; pos++) {
+    const idx = order[pos];
+    const freq = freqs[idx];
+    let decay = Math.min(durations[idx], 20.0);
+    const noteStart = startTimeAbsolute + pos * TIME_STEP;  // pos, не idx!
+    const noteEnd = noteStart + decay;
+    const rightShift = 1 / (freq * 4);
+    const rightStart = noteStart + rightShift;
+    const rightEnd = noteEnd + rightShift;
+    
+    const attackTime = isPercussive ? 0.002 : 0.035;
+    // Левый канал
+    const oscL = audioCtx.createOscillator();
+    const gainL = audioCtx.createGain();
+    oscL.frequency.value = freq;
+    if(timbreMod > 0){
+    const mod = audioCtx.createOscillator();
+    const modGain = audioCtx.createGain();
+    mod.frequency.value = modulationFreq;
+    modGain.gain.value = freq * timbreMod;
+    mod.connect(modGain);
+    modGain.connect(oscL.frequency);
+    mod.start(noteStart);
+    mod.stop(noteEnd);
+    mod.onended = () => { mod.disconnect(); modGain.disconnect(); };
+    }
+    gainL.gain.setValueAtTime(0, noteStart);
+    gainL.gain.linearRampToValueAtTime(MAX_AMPLITUDE, noteStart + attackTime);
+    gainL.gain.exponentialRampToValueAtTime(0.001, noteEnd);
+    oscL.connect(gainL);
+    gainL.connect(merger, 0, 0);
+    oscL.start(noteStart);
+    oscL.stop(noteEnd);
+    
+    // Правый канал
+    const oscR = audioCtx.createOscillator();
+    const gainR = audioCtx.createGain();
+    oscR.frequency.value = freq;
+    if(timbreMod > 0){
+    const modR = audioCtx.createOscillator();
+    const modGainR = audioCtx.createGain();
+    modR.frequency.value = modulationFreq;
+    modGainR.gain.value = freq * timbreMod;
+    modR.connect(modGainR);
+    modGainR.connect(oscR.frequency);
+    modR.start(rightStart);
+    modR.stop(rightEnd);
+    modR.onended = () => { modR.disconnect(); modGainR.disconnect(); };
+    }
+    gainR.gain.setValueAtTime(0, rightStart);
+    gainR.gain.linearRampToValueAtTime(MAX_AMPLITUDE, rightStart + attackTime);
+    gainR.gain.exponentialRampToValueAtTime(0.001, rightEnd);
+    oscR.connect(gainR);
+    gainR.connect(merger, 0, 1);
+    oscR.start(rightStart);
+    oscR.stop(rightEnd);
+    
+    oscL.onended = () => { oscL.disconnect(); gainL.disconnect(); };
+    oscR.onended = () => { oscR.disconnect(); gainR.disconnect(); };
+    }
+    }
+    
+    // Исправленная calculatePhysics (удалить дублирование)
+    function calculatePhysics() {
+    const mantra = database[currentMantraKey];
+    if(!mantra) return;
+    const medium = mediaConfig[document.getElementById('mediumSelect').value];
+    const material = materialConfig[document.getElementById('materialSelect').value];
+    const volumeType = document.getElementById('volumeTypeSelect').value;
+    const baseEdge = mantra.edge;
+    const r_hole = mantra.hole;
+    const solidsSeq = [
+    { name:'cube', display:'🌍 Куб (Земля)' },
+    { name:'icosahedron', display:'💧 Икосаэдр (Вода)' },
+    { name:'tetrahedron', display:'🔥 Тетраэдр (Огонь)' },
+    { name:'octahedron', display:'💨 Октаэдр (Воздух)' },
+    { name:'dodecahedron', display:'✨ Додекаэдр (Эфир)' }
+    ];
+    const freqs = [], durations = [];
+    solidsSeq.forEach(solid => {
+    const edgeSolid = getEdgeForSolid(solid.name, baseEdge, volumeType);
+    const V = getVolumeByEdge(edgeSolid, solid.name);
+    const f = getHelmholtz(V, r_hole, medium.vSound);
+    const baseFactor = Math.pow(V / (Math.PI * r_hole * r_hole * medium.vSound), 0.4);
+    const rhoMedium = 1.2 * medium.densityFactor; 
+    const impedanceMismatch = Math.sqrt(material.density / rhoMedium);
+    let decay = baseFactor * (material.qInternal / 100) * impedanceMismatch * 0.05;
+    if(material.isPercussive) decay = Math.min(decay, (material.qInternal / 40) * 1.5);
+    decay = parseFloat(Math.max(decay, 0.04).toFixed(3));                 
+    decay = Math.min(decay, 30.0);
+    freqs.push(f);
+    durations.push(decay);
+    });
+    mantra.calculatedFreqs = freqs;
+    mantra.calculatedDurations = durations;
+    mantra.timbreMod = material.timbreMod;
+    mantra.isPercussive = material.isPercussive;
+    mantra.solidsSeq = solidsSeq;
+    currentOrder = loadOrderForMantra(currentMantraKey);
+    renderDragDropList();
+    document.getElementById('status').innerHTML = "Матрица рассчитана. Затухание до 20 с.";
+    }
+
+    // ---------- ЦИКЛИЧЕСКОЕ ВОСПРОИЗВЕДЕНИЕ (пауза 3×интервал от начала до начала) ----------
+    async function startLoop() {
+        if(isLoopPlaying) {
+            stopLoopAndClear();
+            return;
+        }
+        if(activeLoopCtx) await activeLoopCtx.close();
+        const mantra = database[currentMantraKey];
+        if(!mantra || !mantra.calculatedFreqs) {
+            document.getElementById('status').innerHTML = "Дождитесь расчёта физики";
+            return;
+        }
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtxClass();
+        activeLoopCtx = ctx;
+        await ctx.resume();
+        isLoopPlaying = true;
+        const playBtn = document.getElementById('playLoopBtn');
+        playBtn.innerHTML = "⏹️ Остановить";
+        playBtn.classList.remove("secondary");
+        playBtn.classList.add("warning");
+        document.getElementById('status').innerHTML = `🌀 Цикл активен: пауза между циклами ${(PAUSE_MULTIPLIER + 1) * TIME_STEP}с`;
+
+        const freqs = mantra.calculatedFreqs;
+        const durs = mantra.calculatedDurations;
+        const timbreMod = mantra.timbreMod;
+        const isPerc = mantra.isPercussive;
+        const cycleDuration = (freqs.length * TIME_STEP) + (PAUSE_MULTIPLIER * TIME_STEP);
+        let cycleStartTime = ctx.currentTime;
+
+        function scheduleNextCycle() {
+            if(!isLoopPlaying || !activeLoopCtx || activeLoopCtx.state === 'closed') return;
+            scheduleStereoNotes(activeLoopCtx, activeLoopCtx.destination, 
+            mantra.calculatedFreqs, mantra.calculatedDurations, 
+            timbreMod, isPerc, cycleStartTime, currentOrder);
+            cycleStartTime += cycleDuration;
+            const now = activeLoopCtx.currentTime;
+            const wait = Math.max(0, cycleStartTime - now);
+            currentLoopTimeout = setTimeout(() => scheduleNextCycle(), wait * 1000);
+        }
+        scheduleNextCycle();
+    }
+
+    async function stopLoopAndClear() {
+        if(currentLoopTimeout) clearTimeout(currentLoopTimeout);
+        isLoopPlaying = false;
+        if(activeLoopCtx) await activeLoopCtx.close();
+        activeLoopCtx = null;
+        const playBtn = document.getElementById('playLoopBtn');
+        playBtn.innerHTML = "🔁 Играть";
+        playBtn.classList.add("secondary");
+        playBtn.classList.remove("warning");
+        document.getElementById('status').innerHTML = "Цикл остановлен.";
+    }
+
+    // ---------- ЭКСПОРТ WAV (1411 кбит/с, циклы с паузой 3×интервал, имя AUR-...) ----------
+    async function exportHighQualityWav() {
+        const mantra = database[currentMantraKey];
+        if(!mantra || !mantra.calculatedFreqs) {
+            document.getElementById('status').innerHTML = "Нет рассчитанной матрицы.";
+            return;
+        }
+        const cycles = parseInt(document.getElementById('recordCycles').value, 10);
+        if(isNaN(cycles) || cycles < 1) return alert("Циклов >=1");
+        let userSuffix = document.getElementById('userFileSuffix').value.trim();
+        if(userSuffix === "") userSuffix = "звук";
+        userSuffix = userSuffix.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_');
+        const matrixName = currentMantraKey.replace(/[^a-zA-Zа-яА-Я0-9]/g, '_');
+        const fileName = `AUR-${matrixName}_${userSuffix}.wav`;
+
+        const freqs = mantra.calculatedFreqs;
+        const durs = mantra.calculatedDurations;
+        const timbreMod = mantra.timbreMod;
+        const isPerc = mantra.isPercussive;
+        const cycleDuration = (freqs.length * TIME_STEP) + (PAUSE_MULTIPLIER * TIME_STEP);
+        const totalDuration = cycles * cycleDuration + 1.0;
+        
+        const offlineCtx = new OfflineAudioContext({ numberOfChannels: 2, length: totalDuration * SAMPLE_RATE, sampleRate: SAMPLE_RATE });
+        for(let c = 0; c < cycles; c++) {
+            const startTime = c * cycleDuration;
+            scheduleStereoNotes(offlineCtx, offlineCtx.destination, 
+            freqs, durs, timbreMod, isPerc, startTime, currentOrder);
+        }
+        document.getElementById('status').innerHTML = `⏳ Рендеринг WAV (${cycles} циклов, затухание до 20с)...`;
+        const audioBuffer = await offlineCtx.startRendering();
+        const wavBlob = audioBufferToWav(audioBuffer);
+        const url = URL.createObjectURL(wavBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById('status').innerHTML = `✅ ${fileName} (${cycles} циклов, пауза ${(PAUSE_MULTIPLIER + 1) * TIME_STEP}, 1411 кбит/с)`;
+    }
+
+    function audioBufferToWav(buffer) {
+        const numChannels = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const bitDepth = 16;
+        const samples = buffer.length;
+        const dataLength = samples * numChannels * (bitDepth / 8);
+        const bufferLength = 44 + dataLength;
+        const arrayBuffer = new ArrayBuffer(bufferLength);
+        const view = new DataView(arrayBuffer);
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, bufferLength - 8, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * numChannels * (bitDepth/8), true);
+        view.setUint16(32, numChannels * (bitDepth/8), true);
+        view.setUint16(34, bitDepth, true);
+        writeString(view, 36, 'data');
+        view.setUint32(40, dataLength, true);
+        let offset = 44;
+        for (let i = 0; i < samples; i++) {
+            for (let ch = 0; ch < numChannels; ch++) {
+                let sample = buffer.getChannelData(ch)[i];
+                sample = Math.max(-1, Math.min(1, sample));
+                const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+                view.setInt16(offset, intSample, true);
+                offset += 2;
+            }
+        }
+        return new Blob([view], { type: 'audio/wav' });
+    }
+    function writeString(view, offset, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    }
+
+    // UI helpers
+    function updateEdgeSizeLabel() {
+        const type = document.getElementById('volumeTypeSelect').value;
+        const lbl = document.getElementById('edgeSizeLabel');
+        if(type === 'equal_edge') lbl.innerText = 'Ребро (a), м:';
+        else if(type === 'inscribed_sphere') lbl.innerText = 'Вписан. радиус (r), м:';
+        else lbl.innerText = 'Описан. радиус (R), м:';
+    }
+    function populateSelect() {
+        const sel = document.getElementById('mantraSelect');
+        const old = sel.value;
+        sel.innerHTML = '';
+        for(let k in database) {
+            let opt = document.createElement('option');
+            opt.value = k;
+            opt.innerText = k;
+            sel.appendChild(opt);
+        }
+        if(old && database[old]) sel.value = old;
+        else if(Object.keys(database).length) sel.value = Object.keys(database)[0];
+        currentMantraKey = sel.value;
+        document.getElementById('formulaDisplay').innerText = database[currentMantraKey]?.text || '';
+        calculatePhysics();
+    }
+    function addNewMatrixHandler() {
+        const title = document.getElementById('newTitle').value.trim();
+        const syll = document.getElementById('newSyllables').value.trim();
+        const edge = parseFloat(document.getElementById('edgeSize').value);
+        const hole = parseFloat(document.getElementById('holeRadius').value);
+        if(!title || !syll || isNaN(edge) || edge<=0 || isNaN(hole) || hole<=0) return alert("Заполните корректно");
+        const parts = syll.split(/\s*-\s*/);
+        if(parts.length !== 5) return alert("Нужно ровно 5 слогов через дефис");
+        if(builtInDatabase[title]) return alert("Встроенную матрицу нельзя перезаписать");
+        addMatrix(title, { text: parts.map(s=>s.toUpperCase()).join(' - '), edge, hole });
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newSyllables').value = '';
+        populateSelect();
+    }
+    
+    // Модальное окно с полным содержимым info.html
+    function loadInfoModalContent() {
+    // Полное содержимое info.html (без сокращений)
+    const infoHtml = `<!DOCTYPE html>
+    <html lang="ru">
+    <head>
+    <meta charset="UTF-8">
+    <title>Архитектура Звука и Геометрии</title>
+    <style>
+    :root {
+    --bg-color: #0f172a;
+    --text-color: #e2e8f0;
+    --accent-color: #38bdf8;
+    --card-bg: #1e293b;
+    --border-color: #334155;
+    }
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); line-height: 1.4; margin: 0; padding: 0; }
+    .containermod { max-width: 900px; margin: 0 auto; padding: 0px; border-radius: 16px; }
+    h1 { color: var(--accent-color); font-size: 1.5rem; }
+    h2 { color: #f1f5f9; border-left: 4px solid var(--accent-color); padding-left: 15px; font-size: 1.2rem;}
+    .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin: 15px 0; }
+    .icon svg { width: 60px; height: 60px; }
+    table { width: 100%; border-collapse: collapse; background: var(--card-bg); }
+    th, td { border: 1px solid var(--border-color); padding: 8px; }
+    .highlight { color: var(--accent-color); font-weight: bold; }
+    </style>
+    </head>
+    <body>
+    <div class="containermod">
+    <h1>Архитектура Звука и Геометрии</h1>
+    <p style="font-style: italic;">Исследование синергии аюрведических стихий, платоновых тел, звуковых кодов мантр и волновой физики</p>
+    <h2>Введение: Вибрационная матрица Вселенной</h2>
+    <p>На стыке древней восточной метафизики и классической западной акустики лежит фундаментальный закон: Вселенная соткана из первоэлементов, где геометрическая форма является пространственным выражением энергии, а звуковая мантра — ее частотным эквивалентом. Тантрические и герметические традиции веками использовали звуковые коды не просто как религиозные тексты, а как динамические алгоритмы для структурирования пространства и биологических сред человека.</p>
+    
+    <h2>1. Синергия Аюрведы, Стихий и Платоновых тел</h2>
+    <p>В философии Аюрведы вся проявленная материя состоит из пяти первоэлементов (<span class="highlight">Панча Махабхута</span>), которые представляют собой последовательные стадии уплотнения чистой энергии от тончайшего пространства до твердой материи. Сакральная геометрия сопоставляет каждому из этих элементов строго определенное Платоново тело — правильный многогранник, кодирующий кинематику и физику соответствующей стихии:</p>
+    <div class="card"><h3>Земля (Притхиви) — Гексаэдр / Куб</h3><p>Символ стабильности, инерции, жесткой структуры и опоры. Активируется биджа-мантрой <span class="highlight">ЛАМ</span> в районе копчика (Муладхара).</p></div>
+    <div class="card"><h3>Вода (Джала) — Икосаэдр</h3><p>Максимальное число граней обеспечивает сглаженность, текучесть и способность к адаптации. Активируется мантрой <span class="highlight">ВАМ</span> в крестце (Свадхистхана).</p></div>
+    <div class="card"><h3>Огонь (Агни) — Тетраэдр</h3><p>Самая жесткая, остроугольная и направленная фигура, олицетворяющая волю и метаболизм. Активируется мантрой <span class="highlight">РАМ</span> в солнечном сплетении (Манипура).</p></div>
+    <div class="card"><h3>Воздух (Вайю) — Октаэдр</h3><p>Симметрия двух сбалансированных пирамид, отражающая легкость, подвижность и векторы дыхания. Активируется мантрой <span class="highlight">ЯМ</span> в сердце (Анахата).</p></div>
+    <div class="card"><h3>Эфир (Акаша) — Додекаэдр</h3><p>Всеобъемлющая форма, стремящаяся к сфере — символу космического пространства и покоя. Активируется звуками <span class="highlight">ХУМ / ОМ</span> в верхних чакрах.</p></div>
+    
+    <h2>2. Комбинаторика звуковых кодов и геометрические парадоксы</h2>
+    <p>Мантры и сакральные формулы представляют собой комбинаторный конструктор. Изменение порядка слогов эквивалентно перетасовке пространственных многогранников для решения конкретных энергоинформационных задач. Если линейный подъем по чакрам (ЛАМ — ВАМ — РАМ — ЯМ — ХУМ) последовательно разворачивает элементы от плотного к тонкому, то рунические вокальные формулы западного герметизма (например, АР — ЭХ — ИС — ОС — УР) или солнечно-космические синкретические мантры выстраивают вокруг оператора защитные и материализующие сферы воли и кристаллизации.</p>
+    <p>Частотная характеристика этих процессов напрямую зависит от выбранной геометрической модели. В зависимости от условий равенства параметров Платоновых тел, распределение их внутренних объемов, а значит и резонансных частот, кардинально меняется:</p>
+    <table><thead><tr><th>Платоново тело</th><th>Равные ребра</th><th>Вписанный шар</th><th>Описанный шар</th></tr></thead><tbody><tr><td>Тетраэдр (Огонь)</td><td>Макс. частота</td><td>Мин. частота</td><td>Макс. частота</td></tr><tr><td>Куб (Земля)</td><td>Средняя</td><td>Низкая</td><td>Средняя</td></tr><tr><td>Икосаэдр (Вода)</td><td>Низкая</td><td>Макс. частота</td><td>Низкая</td></tr><tr><td>Додекаэдр (Эфир)</td><td>Мин. частота</td><td>Средняя</td><td>Мин. частота</td></tr></tbody></table>
+    
+    <h2>3. Физика резонанса Гельмгольца: Среда и Материал</h2>
+    <p>Если рассматривать полые Платоновы тела как физические резонаторы Гельмгольца, их частотный отклик подчиняется законам волновой физики. Ключевые факторы: скорость звука в заполняющей среде и отражающая способность материала стенок. В жидких средах (тело человека) скорость звука возрастает в 4,5 раза, что резко повышает резонансные частоты и запускает межклеточный резонанс. Материал стенок определяет добротность: костная ткань даёт длительный чистый резонанс, мягкие ткани — механические микроколебания и расслабление.</p>
+    
+    <h2>4. Пространственные эффекты и Квадратура Фазы (90°)</h2>
+    <p>Перевод звуковых формул в стереофонический режим со сдвигом фазы на 90° создаёт акустический вихрь и круговую поляризацию. Мозг воспринимает это как звуковую спираль, синхронизирующую полушария и индуцирующую глубокие тета-состояния. В физическом пространстве возникает механический крутящий момент — акустический торнадо, превращающий стоячие волны в динамические вихревые структуры, гармонизирующие биологические среды и электромагнитное поле.</p>
+    <h2>Итог синергетической концепции</h2>
+    <p>Человеческий организм — живой резонатор Гельмгольца. Сочетание выверенных последовательностей звуковых кодов, мысленной проекции Платоновых тел и фазового сдвига 90° трансформирует плоские стоячие волны в вихревые структуры, создавая единый резонансный контур природного порядка.</p>
+    </div>
+    </body>
+    </html>`;
+    document.getElementById('infoContent').innerHTML = infoHtml;
+    }
+
+    // -------- СОБЫТИЯ ----------
+    document.addEventListener('DOMContentLoaded', () => {
+        initDatabase();
+        populateSelect();
+        document.getElementById('playLoopBtn').addEventListener('click', startLoop);
+        document.getElementById('exportWavBtn').addEventListener('click', exportHighQualityWav);
+        document.getElementById('volumeTypeSelect').addEventListener('change', () => { updateEdgeSizeLabel(); calculatePhysics(); });
+        document.getElementById('mantraSelect').addEventListener('change', (e) => { 
+        	currentMantraKey = e.target.value; 
+        	document.getElementById('formulaDisplay').innerText = database[currentMantraKey].text; 
+        	currentOrder = loadOrderForMantra(currentMantraKey);
+        	renderDragDropList();
+        	calculatePhysics(); 
+        });
+        document.getElementById('materialSelect').addEventListener('change', calculatePhysics);
+        document.getElementById('mediumSelect').addEventListener('change', calculatePhysics);
+        document.getElementById('addBtn').addEventListener('click', addNewMatrixHandler);
+        document.getElementById('resetDbBtn').addEventListener('click', resetUser);
+        const slider = document.getElementById('timeStepSlider');
+        const valSpan = document.getElementById('timeStepValue');
+        slider.addEventListener('input', () => {
+            TIME_STEP = parseFloat(slider.value);
+            valSpan.innerText = TIME_STEP.toFixed(2);
+        });
+        TIME_STEP = parseFloat(slider.value);
+        updateEdgeSizeLabel();
+        
+        const pauseSelect = document.getElementById('pauseMultiplierSelect');
+        PAUSE_MULTIPLIER = parseInt(pauseSelect.value, 10);
+        pauseSelect.addEventListener('change', (e) => {
+        	PAUSE_MULTIPLIER = parseInt(e.target.value, 10);
+        	document.getElementById('status').innerHTML = `Множитель паузы изменён на ${PAUSE_MULTIPLIER}`;
+        });
+        
+        // Модальное окно
+        const modal = document.getElementById('infoModal');
+        const infoBtn = document.getElementById('infoBtn');
+        const closeSpan = document.querySelector('.close-modal');
+        loadInfoModalContent();
+        infoBtn.onclick = () => { modal.style.display = 'block'; };
+        closeSpan.onclick = () => { modal.style.display = 'none'; };
+        window.onclick = (event) => { if (event.target == modal) modal.style.display = 'none'; };
+        
+        window.addEventListener('beforeunload', () => { if(activeLoopCtx) activeLoopCtx.close(); });
+    });
+</script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>

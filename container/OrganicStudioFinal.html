@@ -254,7 +254,7 @@ body {
       .title-row {
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-end;
         gap: 6px;
         margin-bottom: 4px;
       }
@@ -309,47 +309,16 @@ body {
         font-size: 18px;
         cursor: pointer;
       }
-      .back-btn {
-        background: #5d2f92;
-        border: 2px solid #8855c2;
-        color: #ebd4a2;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        font-size: 14px;
-        font-weight: bold;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 2px 0 #31184d;
-        padding: 0;
-        touch-action: manipulation;
-      }
-
-      .back-btn:hover {
-        background-color: #8855c2;
-        border: 2px solid #55c255;
-      }
     </style>
-  </head>
+      <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
   <body>
     <div class="container">
       <div class="panel">
         <div class="title-row">
-          <h2 style="color: var(--accent); margin: 0; font-size: 16px">
-            OrganicStudio
-          </h2>
           <button id="infoModalBtn" class="info-btn">i</button>
-          <button
-            class="back-btn"
-            onclick="
-              window.location.href = './index.html'
-            "
-          >
-            &#11013;
-          </button>
-        </div>
+          </div>
         <div class="controls">
           <div>
             <label class="label-small">Атака</label
@@ -876,8 +845,8 @@ body {
         const c = document.getElementById("accContent");
         c.style.display = c.style.display === "block" ? "none" : "block";
       }
-      function saveNewPreset() {
-        const name = prompt("Название пресета:");
+      async function saveNewPreset() {
+        const name = await MW.prompt("Название пресета:");
         if (!name) return;
         const d = {
           att: document.getElementById("attack").value,
@@ -933,8 +902,8 @@ body {
         updateFrequencies(); // Пересчитываем данные на кнопках
       };
 
-      window.deletePreset = (n) => {
-        if (confirm("Удалить?")) {
+      window.deletePreset = async (n) => {
+        if (await MW.confirm("Удалить?")) {
           let ps = JSON.parse(localStorage.getItem("organicPresets"));
           delete ps[n];
           localStorage.setItem("organicPresets", JSON.stringify(ps));
@@ -969,8 +938,8 @@ body {
           saveWav();
         }
       };
-      function saveWav() {
-        const baseName = prompt("Имя файла:", "Organic_Session");
+      async function saveWav() {
+        const baseName = await MW.prompt("Имя файла:", "Organic_Session");
         if (!baseName) return;
         const name = isBiMode ? baseName + "_BI" : baseName;
         
@@ -1066,8 +1035,8 @@ body {
 };
 
 
-      function exportPresets() {
-        if (!confirm("Экспортировать все пресеты в файл?")) return;
+      async function exportPresets() {
+        if (!await MW.confirm("Экспортировать все пресеты в файл?")) return;
         
         const ps = JSON.parse(localStorage.getItem("organicPresets") || "{}");
         if (Object.keys(ps).length === 0) return alert("Нет пресетов для экспорта");
@@ -1094,8 +1063,8 @@ body {
         document.body.removeChild(link);
       }
       
-      function importPresets() {
-        if (!confirm("Импортировать пресеты из файла? Текущие пресеты останутся, дубликаты будут перезаписаны.")) return;
+      async function importPresets() {
+        if (!await MW.confirm("Импортировать пресеты из файла? Текущие пресеты останутся, дубликаты будут перезаписаны.")) return;
       
         const input = document.createElement('input');
         input.type = 'file';
@@ -1227,5 +1196,8 @@ body {
       modal.querySelector(".close-btn").onclick = () =>
         (modal.style.display = "none");
     </script>
-  </body>
+      <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
 </html>

@@ -40,7 +40,7 @@
         }
         
         body {
-            background: linear-gradient(135deg, #1a1b3e, #2d0a4c);
+            background: var(--bg);
             color: #e0e0ff;
             padding: 8px;
             min-height: 100vh;
@@ -54,7 +54,7 @@
         }
         
         header {
-            text-align: center;
+            text-align: right;
             margin-bottom: 10px;
             padding: 8px;
             position: relative;
@@ -97,7 +97,7 @@
         }
         
         .modal-content {
-            background: linear-gradient(135deg, #2c1a4d, #1a1b3e);
+            background: var(--panel);
             max-width: 800px;
             margin: 20px auto;
             padding: 15px;
@@ -128,14 +128,14 @@
         label {
             font-size: 0.8rem;
             margin-bottom: 3px;
-            color: #81d4fa;
+            color: var(--muted);
         }
         
         input, textarea {
             padding: 6px 8px;
             border-radius: 5px;
-            border: 1px solid #5a4b9d;
-            background: rgba(10, 10, 30, 0.7);
+            border: 1px solid var(--line-2);
+            background: var(--field);
             color: white;
             font-size: 0.8rem;
         }
@@ -189,7 +189,7 @@
         }
         
         .tuning-box {
-            background: linear-gradient(135deg, #3f2b63, #2c1a4d);
+            background: var(--panel-2);
             border-radius: 5px;
             padding: 6px;
             text-align: center;
@@ -215,7 +215,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            background: rgba(30, 30, 70, 0.6);
+            background: var(--panel);
             border-radius: 5px;
             overflow: hidden;
             margin: 8px 0;
@@ -262,7 +262,7 @@
         .octave-group {
             margin-bottom: 10px;
             padding-bottom: 6px;
-            border-bottom: 1px solid #5a4b9d;
+            border-bottom: 1px solid var(--line-2);
         }
         
         .octave-title {
@@ -423,11 +423,12 @@
         color: #76ff03;
         }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Анализатор музыкальных строев с оптимизацией</h1>
             <div class="info-button" id="info-button">i</div>
         </header>
         
@@ -577,15 +578,9 @@
         	<button id="play-btn" class="secondary">▶ Ра</button>
         </div>
 
-        <div class="optimization-container">
-        	<hr>
-        	<p style="text-align: center;">
-        		<a style="color: lightblue;" href="https://meweryk.github.io/midi/kolokol0018.html">Генератор колокольного звона</a><br>
-        		<a style="color: lightblue;" href="https://meweryk.github.io/midi/index.html">Генератор частот</a><br>
-        		<a style="color: lightblue;" href="https://meweryk.github.io/Wave-of-land/index.html">Ещё проекты</a></p>
-        </div>
+        
         <div>
-        	<p style="text-align: center;">© Автор</p>
+        	<p style="text-align: center;">© meweryk</p>
         </div>
     </div>
     
@@ -1624,5 +1619,8 @@
     });
     </script>
 
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

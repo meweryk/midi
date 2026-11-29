@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Свет + Звук стимулятор</title>
+    <style>
+        * {
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            background: #000;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            background: #000;
+        }
+        
+        #fullControls {
+            position: fixed;
+            top: calc(var(--mw-bar) + 5px);
+            left: 5px;
+            right: 5px;
+            width: auto;
+            background: rgba(45, 20, 77, 0.96);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+            max-height: calc(100vh - var(--mw-bar) - 10px);
+            overflow-y: auto;
+            backdrop-filter: blur(2px);
+            font-size: 13px;
+            transition: opacity 0.2s ease;
+            box-sizing: border-box;
+    color: var(--text);
+}
+        
+        #topBar {
+            position: fixed;
+            top: var(--mw-bar);
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            color: white;
+            padding: 10px 20px;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            gap: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        
+        #topBar.hidden {
+            display: none;
+        }
+        
+        .stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            row-gap: 8px;
+            align-items: baseline;
+        }
+        
+        .stat-item {
+            background: rgba(0,0,0,0.6);
+            padding: 5px 12px;
+            border-radius: 40px;
+            letter-spacing: 0.5px;
+            font-size: 13px;
+            border-left: 3px solid #ffaa44;
+        }
+        
+        .stop-btn {
+            background: #d9534f;
+            color: white;
+            border: none;
+            padding: 8px 22px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .stop-btn:hover {
+            background: #c9302c;
+            transform: scale(1.02);
+        }
+        
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 6px;
+            border: 1px solid var(--line-2);
+            transition: all 0.15s ease;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        button:hover {
+            transform: scale(1.01);
+            filter: brightness(0.97);
+        }
+        button:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+        
+        .start-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .round-start {
+            background: var(--line-2);
+            color: white;
+            border: none;
+            font-size: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+        .round-start:hover {
+            background: #7d3cb0;
+            transform: scale(1.02);
+        }
+        .round-start:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .info-btn {
+            background: var(--line-2);
+            color: white;
+            border: none;
+            font-size: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+        .info-btn:hover {
+            background: #7d3cb0;
+            transform: scale(1.02);
+        }
+        .freq-control {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        .freq-input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border-radius: 40px;
+            border: 1px solid var(--line-2);
+            font-family: monospace;
+            font-weight: bold;
+            text-align: center;
+            background: var(--field);
+    color: var(--accent);
+}
+        .freq-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(223,160,255,0.25);
+        }
+        .freq-input:disabled {
+            background: var(--panel-2);
+            color: var(--muted);
+        }
+        
+        .volume-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 40px;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .volume-btn:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.05);
+        }
+        
+        .param-group {
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 12px;
+        }
+        .fw-bold { font-weight: bold; }
+        .small { font-size: 12px; }
+        .mb-1 { margin-bottom: 4px; }
+        .mb-2 { margin-bottom: 8px; }
+        .w-100 { width: 100%; }
+        
+        .import-mode-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .mode-option {
+            flex: 1;
+            text-align: center;
+            padding: 6px;
+            border-radius: 30px;
+            cursor: pointer;
+            background: var(--panel-2);
+            transition: all 0.1s;
+        }
+        .mode-option.active {
+            background: var(--line-2);
+            color: white;
+        }
+        
+        .color-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 6px;
+            background: var(--panel-2);
+            border-radius: 8px;
+        }
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--panel);
+            padding: 4px 6px;
+            border-radius: 20px;
+            border: 1px solid var(--line-2);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            cursor: pointer;
+        }
+        .color-item:hover {
+            background: var(--line);
+        }
+        .color-preview {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #888;
+        }
+        .remove-btn {
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            font-size: 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .add-btn {
+            background: var(--line-2);
+            color: white;
+            width: 100%;
+            border: none;
+            padding: 8px;
+            border-radius: 30px;
+        }
+        .import-btn {
+            background: var(--line-2);
+            color: white;
+            border: none;
+        }
+        .preset-save-btn {
+            background: var(--ok);
+            color: white;
+            border: none;
+            font-size: 14px;
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 30px;
+            width: 100%;
+        }
+        .reset-btn {
+            background: none;
+            border: none;
+            color: #c0392b;
+            text-align: center;
+            font-size: 12px;
+            width: 100%;
+            padding: 6px;
+            text-decoration: underline;
+        }
+        .wav-btn {
+            background: #8e44ad;
+            color: white;
+            border: none;
+            font-size: 14px;
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 30px;
+            width: 100%;
+        }
+        .import-input {
+            font-size: 13px;
+            width: calc(100% - 16px);
+            padding: 8px;
+            border: 1px solid var(--line-2);
+            border-radius: 20px;
+            margin-bottom: 8px;
+            font-family: monospace;
+    background: var(--field);
+    color: var(--text);
+}
+        .info-text {
+            font-size: 12px;
+            background: var(--panel-2);
+            padding: 10px;
+            border-radius: 12px;
+            line-height: 1.5;
+            border-left: 4px solid var(--accent);
+        }
+        .save-status {
+            font-size: 11px;
+            color: #9fd8b0;
+            font-weight: bold;
+            display: none;
+            margin-top: 8px;
+            text-align: center;
+            background: var(--panel-2);
+            padding: 4px;
+            border-radius: 20px;
+        }
+        .warning-note {
+            font-size: 10px;
+            color: #ff9a9a;
+            margin-top: 8px;
+            text-align: center;
+        }
+        
+        /* Аккордеон для пресетів */
+        .presets-accordion {
+            margin-top: 10px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel-2);
+        }
+        .presets-header {
+            background: var(--panel-2);
+            padding: 10px 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            user-select: none;
+        }
+        .presets-header:hover {
+            background: var(--line);
+        }
+        .presets-content {
+            padding: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            border-top: 1px solid var(--line);
+        }
+        .presets-content.collapsed {
+            display: none;
+        }
+        .preset-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel);
+            margin: 6px 0;
+            padding: 8px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--line-2);
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .preset-item:hover {
+            background: var(--line);
+        }
+        .preset-name {
+            flex: 1;
+            font-weight: bold;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .delete-preset {
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .delete-preset:hover {
+            background: #cc0000;
+        }
+        
+        /* Модальне вікно вибору кольору (HSL) */
+        .color-modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .color-modal .modal-content {
+            background: var(--panel);
+            border-radius: 20px;
+            width: 280px;
+            padding: 20px;
+            text-align: center;
+    color: var(--text);
+}
+        .color-modal .slider-container {
+            margin: 15px 0;
+            text-align: left;
+        }
+        .color-modal label {
+            display: inline-block;
+            width: 90px;
+            font-weight: bold;
+        }
+        .color-modal input {
+            width: 150px;
+        }
+        .color-preview-box {
+            width: 60px;
+            height: 60px;
+            margin: 10px auto;
+            border: 2px solid #aaa;
+            border-radius: 12px;
+        }
+        .color-modal button {
+            margin: 5px;
+            padding: 8px 16px;
+        }
+        
+        /* Модальне вікно опису */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: var(--panel);
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .modal-content h2 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--accent);
+        }
+        .modal-content h3 {
+            margin-top: 1em;
+            color: var(--muted);
+        }
+        .modal-content p, .modal-content li {
+            margin: 8px 0;
+        }
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .close-modal:hover {
+            color: var(--accent);
+        }
+        .modal-content button.close-btn {
+            display: block;
+            margin: 20px auto 0;
+            background: var(--line-2);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 16px;
+        }
+        
+        @media (max-width: 600px) {
+            .start-row { gap: 6px; }
+            .round-start, .info-btn { width: 35px; height: 35px; font-size: 18px; }
+            .freq-input { font-size: 12px; padding: 8px; }
+            .volume-btn { font-size: 24px; }
+            .stats-row { gap: 8px; }
+            .stat-item { font-size: 10px; padding: 3px 8px; }
+            .stop-btn { padding: 5px 16px; font-size: 16px; }
+            #fullControls { padding: 10px; }
+            .modal-content { width: 95%; padding: 15px; }
+        }
+    
+#fullControls label, #fullControls .small { color: var(--text); }
+</style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="fullControls">
+    <div class="start-row">
+        <button id="startMainBtn" class="round-start" title="Старт">▶️</button>
+        <button id="infoBtn" class="info-btn" title="О программе">ℹ️</button>
+        <div class="freq-control">
+            <input type="number" id="freqInput" class="freq-input" step="0.01" min="0.10" max="100.00" value="8.47" placeholder="Частота Гц">
+        </div>
+        <button id="volumeBtn" class="volume-btn" title="Вкл/Выкл звук">🔈</button>
+    </div>
+
+    <div class="param-group">
+        <label class="fw-bold small mb-1">📥 Імпорт (довжини хвиль АБО частота):</label>
+        
+        <div class="import-mode-select">
+            <div id="modeNm" class="mode-option active">🌊 Довжини хвиль (нм)</div>
+            <div id="ModeHz" class="mode-option">🎵 Частота звуку (Гц)</div>
+        </div>
+        
+        <input type="text" id="importField" class="import-input" placeholder="наприклад: 630,45;570;530,80">
+        <button id="importBtn" class="import-btn w-100">➕ Додати в кінець послідовності</button>
+        <div class="small" style="margin-top: 6px; color: #555;" id="importHint">
+            🌊 Формат: значення[,гучність%]; значення[,гучність%]; ...<br>
+            📌 Приклад: 630,45;570;530,80
+        </div>
+    </div>
+
+    <div class="param-group">
+        <label class="fw-bold small mb-1">🎨 Редактор послідовності кольорів:</label>
+        <div id="colorList" class="color-list"></div>
+        <button id="addBtn" class="add-btn">➕ Додати колір (білий)</button>
+        <button id="savePresetBtn" class="preset-save-btn w-100 fw-bold">💾 Зберегти поточний як пресет</button>
+        <button id="wavExportBtn" class="wav-btn w-100 fw-bold">🎵 Експорт WAV (1 хвилина)</button>
+        <button id="resetBtn" class="reset-btn">🔄 Скинути до базових кольорів</button>
+        <div id="saveStatus" class="save-status">✓ Збережено!</div>
+    </div>
+
+    <div class="param-group">
+        <div class="presets-accordion">
+            <div class="presets-header" id="presetsHeader">
+                <span>📂 Мої пресети</span>
+                <span id="accordionArrow">▼</span>
+            </div>
+            <div id="presetsList" class="presets-content"></div>
+        </div>
+    </div>
+
+    <div class="info-text">
+        🔹 Елементів: <b><span id="infoCount">10</span></b><br>
+        🔹 Частота: <b><span id="displayFreq">8.47</span> Гц</b><br>
+        🔹 Тривалість кольору: <b><span id="infoStep">11.81</span> мс</b><br>
+        🔹 Тривалість звуку: <b><span id="soundDuration">8.8</span> мс</b><br>
+        🔹 Цикл: <b><span id="infoCycle">118.1</span> мс</b><br>
+        🔹 FPS: <b><span id="realFps">0</span></b><br>
+        🔹 Залишилось: <b><span id="infoTimer">5:00</span></b><br>
+        🔹 Звук: <b><span id="soundStatus">🔈 увімкнено</span></b><br>
+        🔹 Фазовий зсув: <b>90°</b>
+    </div>
+    <div class="warning-note">
+        ⚠️ Обережно: для людей з епілепсією, мігренню, серцевими порушеннями — протипоказано.
+    </div>
+</div>
+
+<div id="topBar" class="hidden">
+    <div class="stats-row">
+        <div class="stat-item">Елементів: <b id="topCount">10</b></div>
+        <div class="stat-item">Частота: <b id="topFreqDisplay">8.47</b> Гц</div>
+        <div class="stat-item">Крок: <b id="topStep">11.81</b> мс</div>
+        <div class="stat-item">Цикл: <b id="topCycle">118.1</b> мс</div>
+        <div class="stat-item">FPS: <b id="topFps">0</b></div>
+        <div class="stat-item">Час: <b id="topTimer">5:00</b></div>
+    </div>
+    <button id="stopTopBtn" class="stop-btn">⏹️ СТОП</button>
+</div>
+
+<!-- Модальне вікно опису програми -->
+<div id="infoModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h2>🧠 Світло + Звук стимулятор</h2>
+        <p><strong>Октавне перетворення між світлом і звуком</strong></p>
+        <p>Програма створює синхронну аудіовізуальну стимуляцію, де кожен колір супроводжується звуком визначеної частоти, а частота мерехтіння задається користувачем (0.1–100 Гц).</p>
+        <h3>✨ Основні принципи</h3>
+        <ul>
+            <li><strong>Світло → Звук:</strong> для хроматичного кольору обчислюється домінуюча довжина хвилі (380–780 нм), потім за формулою <code>f_звуку = c / (λ * 2^40)</code> отримується базова частота, яка зсувається по октавах залежно від яскравості кольору (від –3 до +4 октав). Гучність пропорційна насиченості.</li>
+            <li><strong>Звук → Колір:</strong> частота нормалізується до діапазону 370–740 Гц, потім переводиться в довжину хвилі, яка коригується множенням/діленням на 2, щоб потрапити у видимий спектр. Яскравість залежить від октавного зсуву, насиченість – від близькості до ультразвуку (високі частоти стають білястими).</li>
+            <li><strong>Ахроматичні кольори</strong> (сірий, білий, чорний) відображаються в частоту за логарифмічною шкалою 1–20000 Гц, але звук для них не відтворюється (гучність 0).</li>
+            <li><strong>Імпорт послідовності:</strong> підтримуються довжини хвиль (нм) або частоти (Гц) з можливістю вказати гучність у відсотках (за замовчуванням 80%). Всі вказані гучності нормалізуються до максимуму, і для кожного елемента встановлюється насиченість кольору, пропорційна нормалізованій гучності.</li>
+        </ul>
+        <h3>🎛️ Керування</h3>
+        <ul>
+            <li><strong>Старт / Стоп</strong> – запуск/зупинка мерехтіння (таймер 5 хвилин).</li>
+            <li><strong>Частота мерехтіння</strong> – задає цикл зміни кольорів (Гц). Кожен колір відображається однаковий час.</li>
+            <li><strong>Редактор кольорів</strong> – клік на кольорі відкриває модальне вікно з повзунками відтінку, насиченості та яскравості. Після зміни коліру автоматично перераховується частота звуку та гучність.</li>
+            <li><strong>Імпорт</strong> – додає нові кольори в кінець списку. Розділювач — крапка з комою. Кожен елемент: <code>значення,гучність%</code> (гучність опціональна). Максимальна гучність серед введених стає 100% і нормалізує інші.</li>
+            <li><strong>Пресети</strong> – збережіть поточну конфігурацію (частоту, послідовність кольорів) під будь-яким ім'ям. Завантажуйте одним кліком, видаляйте непотрібні.</li>
+            <li><strong>Експорт WAV</strong> – генерує 60-секундний стереофайл (44100 Гц) з точним повторенням мерехтіння і фазовим зсувом 90°.</li>
+        </ul>
+        <h3>🔊 Звуковий движок</h3>
+        <ul>
+            <li>Синусоїдальний тон з частотою, що відповідає поточному кольору.</li>
+            <li>Стереофазовий зсув 90° (лівий канал без затримки, правий – із затримкою на чверть періоду).</li>
+            <li>Огинаюча attack/release для м'якого початку і кінця.</li>
+            <li>Максимальна гучність обмежена 0.8 від системної.</li>
+            <li>Звук можна вимкнути кнопкою 🔈/🔇.</li>
+        </ul>
+        <h3>⚠️ Попередження</h3>
+        <p>Програма може викликати фотосенситивні напади у людей з епілепсією, мігренню або серцевими порушеннями. Не рекомендується використовувати при схильності до запаморочень. Перед застосуванням проконсультуйтеся з лікарем.</p>
+        <p style="font-size:12px; text-align:center;">© Ведична частота | науково-дослідний прототип</p>
+        <button class="close-btn">Закрити</button>
+    </div>
+</div>
+
+<!-- Модальне вікно вибору кольору з повзунками HSL -->
+<div id="colorPickerModal" class="color-modal">
+    <div class="modal-content">
+        <h3>Обрати колір</h3>
+        <div class="slider-container">
+            <label>Тон (0–360):</label>
+            <input type="range" id="hueSlider" min="0" max="360" step="1" value="0">
+            <span id="hueValue">0</span>
+        </div>
+        <div class="slider-container">
+            <label>Насиченість (%):</label>
+            <input type="range" id="satSlider" min="0" max="100" step="1" value="100">
+            <span id="satValue">100</span>
+        </div>
+        <div class="slider-container">
+            <label>Яскравість (%):</label>
+            <input type="range" id="lightSlider" min="0" max="100" step="1" value="50">
+            <span id="lightValue">50</span>
+        </div>
+        <div class="color-preview-box" id="colorPreview" style="background-color: #ff0000;"></div>
+        <div>
+            <button id="applyColorBtn">✅ Свій варіант</button>
+            <button id="cancelColorBtn">❌ Скасувати</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== НАУКОВО-ТОЧНІ КОНСТАНТИ ==========
+    const C = 299792458;
+    const OCTAVE_DIVIDER = Math.pow(2, 40);
+    const MIN_VISIBLE_NM = 380;
+    const MAX_VISIBLE_NM = 780;
+    const MIN_AUDIO_FREQ = 1;
+    const MAX_AUDIO_FREQ = 20000;
+    const DEFAULT_VOLUME = 0.8;
+    const SOUND_DURATION_OFFSET_MS = 3;
+    const TOTAL_RUN_TIME_SEC = 300;
+    const MIN_FLICKER_FREQ = 0.10;
+    const MAX_FLICKER_FREQ = 100.00;
+    const DEFAULT_FLICKER_FREQ = 8.47;
+    
+    // ========== ОСНОВНІ ФУНКЦІЇ ПЕРЕТВОРЕННЯ ==========
+    function audioFreqToWavelength(audioHz) {
+        const opticalFreq = audioHz * OCTAVE_DIVIDER;
+        const lambdaM = C / opticalFreq;
+        return lambdaM * 1e9;
+    }
+    function wavelengthToAudioFreq(wavelengthNm) {
+        const lambdaM = wavelengthNm / 1e9;
+        const opticalFreq = C / lambdaM;
+        return opticalFreq / OCTAVE_DIVIDER;
+    }
+    function wavelengthToRgb(wavelengthNm) {
+        let w = wavelengthNm;
+        let r = 0, g = 0, b = 0;
+        if (w < MIN_VISIBLE_NM) return { r: 255, g: 255, b: 255 };
+        if (w > MAX_VISIBLE_NM) return { r: 0, g: 0, b: 0 };
+        if (w >= 380 && w < 440) { r = (440 - w) / 60; g = 0; b = 1; }
+        else if (w >= 440 && w < 490) { r = 0; g = (w - 440) / 50; b = 1; }
+        else if (w >= 490 && w < 510) { r = 0; g = 1; b = (510 - w) / 20; }
+        else if (w >= 510 && w < 580) { r = (w - 510) / 70; g = 1; b = 0; }
+        else if (w >= 580 && w < 645) { r = 1; g = (645 - w) / 65; b = 0; }
+        else if (w >= 645 && w <= 780) { r = 1; g = 0; b = 0; }
+        let factor = 1.0;
+        if (w < 420) factor = 0.3 + 0.7 * (w - 380) / 40;
+        else if (w > 700) factor = 0.3 + 0.7 * (780 - w) / 80;
+        const gamma = 0.8;
+        let rVal = Math.min(255, Math.round(r > 0 ? 255 * Math.pow(r * factor, gamma) : 0));
+        let gVal = Math.min(255, Math.round(g > 0 ? 255 * Math.pow(g * factor, gamma) : 0));
+        let bVal = Math.min(255, Math.round(b > 0 ? 255 * Math.pow(b * factor, gamma) : 0));
+        return { r: rVal, g: gVal, b: bVal };
+    }
+    function hexToRgb(hex) {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        return result ? { r: parseInt(result[1],16), g: parseInt(result[2],16), b: parseInt(result[3],16) } : { r:255,g:255,b:255 };
+    }
+    function rgbToHex(r,g,b) {
+        return `#${((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(b)).toString(16).slice(1)}`;
+    }
+    function rgbToHue(r,g,b) {
+        r/=255; g/=255; b/=255;
+        let max = Math.max(r,g,b), min = Math.min(r,g,b);
+        if(max===min) return 0;
+        let hue;
+        if(max===r) hue = (g-b)/(max-min);
+        else if(max===g) hue = 2+(b-r)/(max-min);
+        else hue = 4+(r-g)/(max-min);
+        hue *= 60;
+        if(hue<0) hue+=360;
+        return hue;
+    }
+    function rgbToSaturation(r,g,b) {
+        r/=255; g/=255; b/=255;
+        let max = Math.max(r,g,b), min = Math.min(r,g,b);
+        if(max===0) return 0;
+        return (max-min)/max;
+    }
+    function rgbToBrightness(r,g,b) { return Math.max(r,g,b)/255; }
+    function isAchromatic(r,g,b) { return Math.max(Math.abs(r-g),Math.abs(g-b),Math.abs(b-r)) < 10; }
+    function rgbToWavelength(r,g,b) {
+        let hue = rgbToHue(r,g,b);
+        if(hue<=120) return 780 - (hue/120)*(780-550);
+        else if(hue<=240) return 550 - ((hue-120)/120)*(550-450);
+        else return 450 + ((hue-240)/120)*(780-450);
+    }
+    function getVolumeFromSaturation(sat) { return sat * DEFAULT_VOLUME; }
+    function freqToBrightness(freqHz) {
+        let f = Math.max(MIN_AUDIO_FREQ, Math.min(MAX_AUDIO_FREQ, freqHz));
+        let logMin = Math.log10(MIN_AUDIO_FREQ), logMax = Math.log10(MAX_AUDIO_FREQ);
+        return (Math.log10(f)-logMin)/(logMax-logMin);
+    }
+    function brightnessToFreq(brightness) {
+        let norm = Math.max(0,Math.min(1,brightness));
+        let logMin = Math.log10(MIN_AUDIO_FREQ), logMax = Math.log10(MAX_AUDIO_FREQ);
+        return Math.pow(10, logMin + norm*(logMax-logMin));
+    }
+    function hslToRgb(h,s,l) {
+        h = (h%360)/360; s/=100; l/=100;
+        let r,g,b;
+        if(s===0) r=g=b=l;
+        else {
+            const hue2rgb = (p,q,t) => {
+                if(t<0) t+=1; if(t>1) t-=1;
+                if(t<1/6) return p+(q-p)*6*t;
+                if(t<1/2) return q;
+                if(t<2/3) return p+(q-p)*(2/3-t)*6;
+                return p;
+            };
+            let q = l<0.5 ? l*(1+s) : l+s-l*s;
+            let p = 2*l-q;
+            r = hue2rgb(p,q,h+1/3);
+            g = hue2rgb(p,q,h);
+            b = hue2rgb(p,q,h-1/3);
+        }
+        return { r:Math.round(r*255), g:Math.round(g*255), b:Math.round(b*255) };
+    }
+    function rgbToHsl(r,g,b) {
+        r/=255; g/=255; b/=255;
+        let max=Math.max(r,g,b), min=Math.min(r,g,b);
+        let h,s,l = (max+min)/2;
+        if(max===min) h=s=0;
+        else {
+            let d = max-min;
+            s = l>0.5 ? d/(2-max-min) : d/(max+min);
+            if(max===r) h = (g-b)/d + (g<b ? 6 : 0);
+            else if(max===g) h = (b-r)/d + 2;
+            else h = (r-g)/d + 4;
+            h *= 60;
+        }
+        return { h, s:s*100, l:l*100 };
+    }
+    function adjustSaturation(hex, newSaturation) {
+        let rgb = hexToRgb(hex);
+        let hsl = rgbToHsl(rgb.r,rgb.g,rgb.b);
+        let newRgb = hslToRgb(hsl.h, newSaturation*100, hsl.l);
+        return rgbToHex(newRgb.r, newRgb.g, newRgb.b);
+    }
+    function colorToAudioFreq(hexColor) {
+        const rgb = hexToRgb(hexColor);
+        const brightness = rgbToBrightness(rgb.r,rgb.g,rgb.b);
+        const saturation = rgbToSaturation(rgb.r,rgb.g,rgb.b);
+        if(isAchromatic(rgb.r,rgb.g,rgb.b) || saturation<0.05) {
+            return { freq: brightnessToFreq(brightness), saturation:0, brightness, volume:0 };
+        }
+        const wavelength = rgbToWavelength(rgb.r,rgb.g,rgb.b);
+        let audioFreq = wavelengthToAudioFreq(wavelength);
+        let octaveShift = 0;
+        if(brightness<0.125) octaveShift=-3;
+        else if(brightness<0.25) octaveShift=-2;
+        else if(brightness<0.5) octaveShift=-1;
+        else if(brightness<0.6) octaveShift=0;
+        else if(brightness<0.7) octaveShift=1;
+        else if(brightness<0.8) octaveShift=2;
+        else if(brightness<0.9) octaveShift=3;
+        else octaveShift=4;
+        audioFreq *= Math.pow(2, octaveShift);
+        return { freq: audioFreq, wavelength, saturation, brightness, volume: getVolumeFromSaturation(saturation) };
+    }
+    function audioFreqToColor(freqHz) {
+        const BASE_OCTAVE_LOW=370, BASE_OCTAVE_HIGH=740;
+        let norm = freqHz, oct=0;
+        while(norm>BASE_OCTAVE_HIGH && oct<10) { norm/=2; oct++; }
+        while(norm<BASE_OCTAVE_LOW && oct>-10) { norm*=2; oct--; }
+        let wl = audioFreqToWavelength(norm);
+        let corrWl = wl, corrOct = oct;
+        if(wl<MIN_VISIBLE_NM) { corrWl = wl*2; corrOct = oct-1; }
+        else if(wl>MAX_VISIBLE_NM) { corrWl = wl/2; corrOct = oct+1; }
+        let brightness;
+        switch(corrOct) {
+            case -3: brightness=0.125; break;
+            case -2: brightness=0.25; break;
+            case -1: brightness=0.5; break;
+            case 0: brightness=0.6; break;
+            case 1: brightness=0.7; break;
+            case 2: brightness=0.8; break;
+            case 3: brightness=0.9; break;
+            default: brightness=Math.min(1,Math.max(0,0.6+corrOct*0.1));
+        }
+        let saturation=1.0;
+        if(freqHz<20) { brightness=0; saturation=0; }
+        else if(freqHz>15000) { saturation=Math.max(0,1-(freqHz-15000)/5000); brightness=1.0; }
+        let rgb = wavelengthToRgb(corrWl);
+        let r=rgb.r, g=rgb.g, b=rgb.b;
+        if(saturation<1) {
+            let gray = (r+g+b)/3;
+            r = r*saturation + gray*(1-saturation);
+            g = g*saturation + gray*(1-saturation);
+            b = b*saturation + gray*(1-saturation);
+        }
+        r*=brightness; g*=brightness; b*=brightness;
+        return { hex:rgbToHex(r,g,b), freq:freqHz, saturation, brightness, volume:saturation*DEFAULT_VOLUME };
+    }
+    
+    // Базові кольори
+    const defaultColorsData = [
+        { name:"Чорний", hex:"#000000", freq:1, volume:0.8 },
+        { name:"Білий", hex:"#FFFFFF", freq:20000, volume:0 },
+        { name:"Сірий", hex:"#808080", freq:432, volume:0.01 },
+        { name:"Червоний", hex:"#FF0000", freq:6415.62, volume:0.8 },
+        { name:"Зелений", hex:"#00FF00", freq:8448, volume:0.8 },
+        { name:"Блакитний", hex:"#00FFFF", freq:8903.17, volume:0.8 },
+        { name:"Жовтий", hex:"#FFFF00", freq:7521.65, volume:0.8 },
+        { name:"Синій", hex:"#0000FF", freq:10080, volume:0.8 },
+        { name:"Фіолетовий", hex:"#800080", freq:10387, volume:0.8 },
+        { name:"Оранжевий", hex:"#FFA500", freq:7271, volume:0.8 }
+    ];
+    let defaultColors = defaultColorsData.map(c=>c.hex);
+    let defaultFrequencies = defaultColorsData.map(c=>c.freq);
+    let defaultVolumes = defaultColorsData.map(c=>c.volume);
+    
+    // DOM елементи
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const fullControls = document.getElementById('fullControls');
+    const topBar = document.getElementById('topBar');
+    const startMainBtn = document.getElementById('startMainBtn');
+    const stopTopBtn = document.getElementById('stopTopBtn');
+    const infoBtn = document.getElementById('infoBtn');
+    const modalInfo = document.getElementById('infoModal');
+    const closeModalSpan = document.querySelector('.close-modal');
+    const closeModalBtn = document.querySelector('.close-btn');
+    const freqInput = document.getElementById('freqInput');
+    const displayFreqSpan = document.getElementById('displayFreq');
+    const topFreqDisplaySpan = document.getElementById('topFreqDisplay');
+    const volumeBtn = document.getElementById('volumeBtn');
+    const soundStatusSpan = document.getElementById('soundStatus');
+    const soundDurationSpan = document.getElementById('soundDuration');
+    const topCountSpan = document.getElementById('topCount');
+    const topStepSpan = document.getElementById('topStep');
+    const topCycleSpan = document.getElementById('topCycle');
+    const topFpsSpan = document.getElementById('topFps');
+    const topTimerSpan = document.getElementById('topTimer');
+    const addBtn = document.getElementById('addBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const savePresetBtn = document.getElementById('savePresetBtn');
+    const wavExportBtn = document.getElementById('wavExportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importField = document.getElementById('importField');
+    const colorListContainer = document.getElementById('colorList');
+    const infoCountSpan = document.getElementById('infoCount');
+    const infoStepSpan = document.getElementById('infoStep');
+    const infoCycleSpan = document.getElementById('infoCycle');
+    const infoTimerSpan = document.getElementById('infoTimer');
+    const realFpsSpan = document.getElementById('realFps');
+    const saveStatusDiv = document.getElementById('saveStatus');
+    const importHint = document.getElementById('importHint');
+    const modeNmDiv = document.getElementById('modeNm');
+    const modeHzDiv = document.getElementById('ModeHz');
+    const presetsContainer = document.getElementById('presetsList');
+    const presetsHeader = document.getElementById('presetsHeader');
+    const accordionArrow = document.getElementById('accordionArrow');
+    
+    // Елементи HSL-пікера
+    const colorPickerModal = document.getElementById('colorPickerModal');
+    const hueSlider = document.getElementById('hueSlider');
+    const satSlider = document.getElementById('satSlider');
+    const lightSlider = document.getElementById('lightSlider');
+    const hueValue = document.getElementById('hueValue');
+    const satValue = document.getElementById('satValue');
+    const lightValue = document.getElementById('lightValue');
+    const colorPreview = document.getElementById('colorPreview');
+    const applyColorBtn = document.getElementById('applyColorBtn');
+    const cancelColorBtn = document.getElementById('cancelColorBtn');
+    
+    let colors = [], frequencies = [], volumes = [];
+    let currentFreq = DEFAULT_FLICKER_FREQ;
+    let soundEnabled = true;
+    let importMode = "nm";
+    let currentSoundDurationMs = 0;
+    let audioCtx = null, isAudioInitialized = false;
+    let currentOsc = null, currentLeftGain = null, currentRightGain = null, currentDelayNode = null;
+    
+    // Змінні для роботи з пікером
+    let currentEditingIndex = null;
+    
+    // Завантаження збережень
+    const savedColors = localStorage.getItem('flicker_colors_seq');
+    if(savedColors) {
+        try { let p = JSON.parse(savedColors); if(p.length) colors=p; else colors=[...defaultColors]; } catch(e){ colors=[...defaultColors]; }
+    } else colors=[...defaultColors];
+    const savedFreqs = localStorage.getItem('flicker_frequencies_seq');
+    const savedVolumes = localStorage.getItem('flicker_volumes_seq');
+    if(savedFreqs) {
+        try { let pf=JSON.parse(savedFreqs); if(pf.length===colors.length) frequencies=pf; else frequencies=[...defaultFrequencies]; } catch(e){ frequencies=[...defaultFrequencies]; }
+    } else frequencies=[...defaultFrequencies];
+    if(savedVolumes) {
+        try { let pv=JSON.parse(savedVolumes); if(pv.length===colors.length) volumes=pv; else volumes=[...defaultVolumes]; } catch(e){ volumes=[...defaultVolumes]; }
+    } else volumes=[...defaultVolumes];
+    
+    const savedFlickerFreq = localStorage.getItem('flicker_frequency');
+    if(savedFlickerFreq) { let f=parseFloat(savedFlickerFreq); if(!isNaN(f) && f>=MIN_FLICKER_FREQ && f<=MAX_FLICKER_FREQ) currentFreq=f; }
+    freqInput.value = currentFreq.toFixed(2);
+    displayFreqSpan.innerText = currentFreq.toFixed(2);
+    topFreqDisplaySpan.innerText = currentFreq.toFixed(2);
+    
+    const savedSound = localStorage.getItem('flicker_sound_enabled');
+    if(savedSound!==null) soundEnabled = savedSound==='true';
+    updateVolumeButton();
+    
+    // ========== РОБОТА З ПРЕСЕТАМИ ==========
+    let presets = [];
+    function loadPresetsFromStorage() {
+        let stored = localStorage.getItem('flicker_presets');
+        if(stored) try { presets = JSON.parse(stored); } catch(e){ presets=[]; }
+        else presets=[];
+    }
+    function savePresetsToStorage() { localStorage.setItem('flicker_presets', JSON.stringify(presets)); }
+    function renderPresetsList() {
+        if(!presetsContainer) return;
+        if(presets.length===0) { presetsContainer.innerHTML='<div style="padding:8px;text-align:center;color:#777;">Немає збережених пресетів</div>'; return; }
+        let html='';
+        presets.forEach((p,idx)=>{
+            html+=`<div class="preset-item" data-preset-index="${idx}"><span class="preset-name">📀 ${escapeHtml(p.name)}</span><button class="delete-preset" data-idx="${idx}" title="Видалити пресет">✖</button></div>`;
+        });
+        presetsContainer.innerHTML=html;
+        document.querySelectorAll('.preset-item').forEach(el=>{
+            let idx=parseInt(el.getAttribute('data-preset-index'));
+            el.addEventListener('click',(e)=>{
+                if(e.target.classList.contains('delete-preset')) return;
+                loadPreset(presets[idx]);
+            });
+        });
+        document.querySelectorAll('.delete-preset').forEach(btn=>{
+            btn.addEventListener('click',async (e)=>{
+                e.stopPropagation();
+                let idx=parseInt(btn.getAttribute('data-idx'));
+                if(await MW.confirm(`Видалити пресет "${presets[idx].name}"?`)) { presets.splice(idx,1); savePresetsToStorage(); renderPresetsList(); }
+            });
+        });
+    }
+    function escapeHtml(str){ return str.replace(/[&<>]/g,function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    async function saveCurrentPreset() {
+        if(running){ alert("Зупиніть мерехтіння перед збереженням пресету!"); return; }
+        let name=await MW.prompt("Введіть назву пресету:","Мій пресет");
+        if(!name||name.trim()==="") return;
+        name=name.trim();
+        let existingIdx = presets.findIndex(p=>p.name===name);
+        if(existingIdx!==-1 && !await MW.confirm(`Пресет "${name}" вже існує. Перезаписати?`)) return;
+        if(existingIdx!==-1) presets.splice(existingIdx,1);
+        presets.push({ name, freq:currentFreq, colors:[...colors], frequencies:[...frequencies], volumes:[...volumes] });
+        savePresetsToStorage(); renderPresetsList();
+        saveStatusDiv.style.display="block"; setTimeout(()=>saveStatusDiv.style.display="none",1000);
+    }
+    function loadPreset(preset) {
+        if(running){ alert("Зупиніть мерехтіння перед завантаженням пресету!"); return; }
+        currentFreq=preset.freq; freqInput.value=currentFreq.toFixed(2); displayFreqSpan.innerText=currentFreq.toFixed(2); topFreqDisplaySpan.innerText=currentFreq.toFixed(2);
+        localStorage.setItem('flicker_frequency',currentFreq);
+        colors=[...preset.colors]; frequencies=[...preset.frequencies]; volumes=[...preset.volumes];
+        localStorage.setItem('flicker_colors_seq',JSON.stringify(colors));
+        localStorage.setItem('flicker_frequencies_seq',JSON.stringify(frequencies));
+        localStorage.setItem('flicker_volumes_seq',JSON.stringify(volumes));
+        renderColorEditor(); recalcTimings(); updateStartButtonState();
+        if(!running) applyColor(0);
+    }
+    
+    // ========== ІНШІ ФУНКЦІЇ (аудіо, імпорт, редактор) ==========
+    function initAudio() { if(isAudioInitialized) return; try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); isAudioInitialized=true; } catch(e){} }
+    function updateVolumeButton() { volumeBtn.innerHTML=soundEnabled?"🔈":"🔇"; if(soundStatusSpan) soundStatusSpan.innerHTML=soundEnabled?"🔈 увімкнено":"🔇 вимкнено"; }
+    function toggleSound(){ soundEnabled=!soundEnabled; localStorage.setItem('flicker_sound_enabled',soundEnabled); updateVolumeButton(); }
+    volumeBtn.addEventListener('click',toggleSound);
+    function stopSound(){ if(currentOsc){ try{ currentOsc.stop(); }catch(e){} try{ currentOsc.disconnect(); }catch(e){} currentOsc=null; } if(currentLeftGain){ try{ currentLeftGain.disconnect(); }catch(e){} currentLeftGain=null; } if(currentRightGain){ try{ currentRightGain.disconnect(); }catch(e){} currentRightGain=null; } if(currentDelayNode){ try{ currentDelayNode.disconnect(); }catch(e){} currentDelayNode=null; } }
+    function playSoundWithPhaseShift(freqHz,durationMs,volume=DEFAULT_VOLUME){
+        if(!soundEnabled||volume===0) return;
+        if(!isAudioInitialized||!audioCtx){ initAudio(); if(!audioCtx) return; }
+        if(audioCtx.state==='closed'){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); isAudioInitialized=true; }catch(e){ return; } }
+        if(audioCtx.state==='suspended'){ try{ audioCtx.resume(); }catch(e){} }
+        stopSound();
+        let actualFreq=Math.min(20000,Math.max(20,freqHz));
+        let actualVolume=Math.min(1,Math.max(0,volume));
+        let osc=audioCtx.createOscillator(); osc.type='sine'; osc.frequency.value=actualFreq;
+        let leftGain=audioCtx.createGain(); let rightGain=audioCtx.createGain();
+        let periodSec=1/actualFreq; let delaySec=periodSec/4;
+        let delayNode=audioCtx.createDelay(Math.max(0.001,delaySec*1.5)); delayNode.delayTime.value=delaySec;
+        osc.connect(leftGain); osc.connect(delayNode); delayNode.connect(rightGain);
+        leftGain.connect(audioCtx.destination); rightGain.connect(audioCtx.destination);
+        let now=audioCtx.currentTime; let attackMs=2; let releaseMs=Math.min(5,durationMs*0.2); let sustainMs=Math.max(0,durationMs-attackMs-releaseMs);
+        leftGain.gain.setValueAtTime(0,now); leftGain.gain.linearRampToValueAtTime(actualVolume,now+attackMs/1000); if(sustainMs>0) leftGain.gain.setValueAtTime(actualVolume,now+(attackMs+sustainMs)/1000); leftGain.gain.linearRampToValueAtTime(0,now+durationMs/1000);
+        rightGain.gain.setValueAtTime(0,now); rightGain.gain.linearRampToValueAtTime(actualVolume,now+attackMs/1000); if(sustainMs>0) rightGain.gain.setValueAtTime(actualVolume,now+(attackMs+sustainMs)/1000); rightGain.gain.linearRampToValueAtTime(0,now+durationMs/1000);
+        osc.start();
+        currentOsc=osc; currentLeftGain=leftGain; currentRightGain=rightGain; currentDelayNode=delayNode;
+        setTimeout(()=>{ if(currentOsc===osc){ try{ osc.stop(); }catch(e){} try{ osc.disconnect(); }catch(e){} try{ leftGain.disconnect(); }catch(e){} try{ rightGain.disconnect(); }catch(e){} try{ delayNode.disconnect(); }catch(e){} if(currentOsc===osc){ currentOsc=null; currentLeftGain=null; currentRightGain=null; currentDelayNode=null; } } },durationMs+20);
+    }
+    function validateAndSetFrequency(){ let val=parseFloat(freqInput.value); if(isNaN(val)) val=DEFAULT_FLICKER_FREQ; val=Math.max(MIN_FLICKER_FREQ,Math.min(MAX_FLICKER_FREQ,val)); currentFreq=val; freqInput.value=val.toFixed(2); displayFreqSpan.innerText=val.toFixed(2); topFreqDisplaySpan.innerText=val.toFixed(2); localStorage.setItem('flicker_frequency',currentFreq); recalcTimings(); return currentFreq; }
+    freqInput.addEventListener('change',validateAndSetFrequency);
+    function updateStartButtonState(){ startMainBtn.disabled=(colors.length===0); }
+    function recalcTimings(){
+        if(colors.length===0) return;
+        let cycleMs=1000/currentFreq, colorMs=cycleMs/colors.length, soundMs=Math.max(8,colorMs-SOUND_DURATION_OFFSET_MS);
+        currentSoundDurationMs=soundMs;
+        infoStepSpan.innerText=colorMs.toFixed(2); infoCycleSpan.innerText=cycleMs.toFixed(2); soundDurationSpan.innerText=soundMs.toFixed(1);
+        topStepSpan.innerText=colorMs.toFixed(2); topCycleSpan.innerText=cycleMs.toFixed(2);
+        infoCountSpan.innerText=colors.length; topCountSpan.innerText=colors.length;
+        displayFreqSpan.innerText=currentFreq.toFixed(2); topFreqDisplaySpan.innerText=currentFreq.toFixed(2);
+    }
+    function applyColor(idx){ if(!colors.length) return; let col=colors[idx%colors.length]; canvas.style.backgroundColor=col; if(ctx){ ctx.fillStyle=col; ctx.fillRect(0,0,canvas.width,canvas.height); } }
+    function saveColorsToStorage(){ localStorage.setItem('flicker_colors_seq',JSON.stringify(colors)); localStorage.setItem('flicker_frequencies_seq',JSON.stringify(frequencies)); localStorage.setItem('flicker_volumes_seq',JSON.stringify(volumes)); saveStatusDiv.style.display="block"; setTimeout(()=>saveStatusDiv.style.display="none",1000); }
+    function addColor(){ if(running) return; let white="#FFFFFF"; let res=colorToAudioFreq(white); colors.push(white); frequencies.push(res.freq); volumes.push(res.volume); saveColorsToStorage(); renderColorEditor(); updateStartButtonState(); if(!running && colors.length) applyColor(currentColorIndex); }
+    async function resetToDefault(){ if(running) return; if(await MW.confirm("Скинути до базових кольорів?")){ colors=[...defaultColors]; frequencies=[...defaultFrequencies]; volumes=[...defaultVolumes]; saveColorsToStorage(); renderColorEditor(); updateStartButtonState(); if(!running && colors.length) applyColor(0); } }
+    
+    // ========== ВІДКРИТТЯ HSL-ПІКЕРА ДЛЯ РЕДАГУВАННЯ КОЛЬОРУ ==========
+    function openColorPicker(index) {
+        if(running){ alert("Зупиніть мерехтіння перед редагуванням кольору!"); return; }
+        currentEditingIndex = index;
+        let hex = colors[index];
+        let rgb = hexToRgb(hex);
+        let hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        hueSlider.value = hsl.h;
+        satSlider.value = hsl.s;
+        lightSlider.value = hsl.l;
+        hueValue.innerText = Math.round(hsl.h);
+        satValue.innerText = Math.round(hsl.s);
+        lightValue.innerText = Math.round(hsl.l);
+        updatePreview();
+        colorPickerModal.style.display = 'flex';
+    }
+    function updatePreview() {
+        let h = parseFloat(hueSlider.value);
+        let s = parseFloat(satSlider.value);
+        let l = parseFloat(lightSlider.value);
+        let rgb = hslToRgb(h, s, l);
+        let hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+        colorPreview.style.backgroundColor = hex;
+        hueValue.innerText = Math.round(h);
+        satValue.innerText = Math.round(s);
+        lightValue.innerText = Math.round(l);
+    }
+    function applyColorFromPicker() {
+        if(currentEditingIndex === null) return;
+        let h = parseFloat(hueSlider.value);
+        let s = parseFloat(satSlider.value);
+        let l = parseFloat(lightSlider.value);
+        let rgb = hslToRgb(h, s, l);
+        let newHex = rgbToHex(rgb.r, rgb.g, rgb.b);
+        colors[currentEditingIndex] = newHex;
+        let result = colorToAudioFreq(newHex);
+        frequencies[currentEditingIndex] = result.freq;
+        volumes[currentEditingIndex] = result.volume;
+        saveColorsToStorage();
+        renderColorEditor();
+        if(!running && currentColorIndex === currentEditingIndex) applyColor(currentColorIndex);
+        colorPickerModal.style.display = 'none';
+        currentEditingIndex = null;
+    }
+    function closePicker() { colorPickerModal.style.display = 'none'; currentEditingIndex = null; }
+    hueSlider.addEventListener('input', updatePreview);
+    satSlider.addEventListener('input', updatePreview);
+    lightSlider.addEventListener('input', updatePreview);
+    applyColorBtn.addEventListener('click', applyColorFromPicker);
+    cancelColorBtn.addEventListener('click', closePicker);
+    window.addEventListener('click', (e) => { if(e.target === colorPickerModal) closePicker(); });
+    
+    // ========== РЕНДЕР РЕДАКТОРА КОЛЬОРІВ (з кастомним відкриттям) ==========
+    function renderColorEditor() {
+        colorListContainer.innerHTML = '';
+        colors.forEach((color, idx) => {
+            const div = document.createElement('div');
+            div.className = 'color-item';
+            div.innerHTML = `
+                <div class="color-preview" style="background-color: ${color};"></div>
+                <button class="remove-btn" data-index="${idx}">✖</button>
+                <span style="font-size:10px;">🎵${frequencies[idx]?.toFixed(1) || 0}Hz</span>
+                <span style="font-size:10px;">🔊${(volumes[idx] * 100).toFixed(0)}%</span>
+            `;
+            const previewDiv = div.querySelector('.color-preview');
+            const removeBtn = div.querySelector('.remove-btn');
+            previewDiv.addEventListener('click', (e) => { e.stopPropagation(); openColorPicker(idx); });
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if(running) return;
+                colors.splice(idx,1); frequencies.splice(idx,1); volumes.splice(idx,1);
+                if(currentColorIndex >= colors.length && colors.length>0) currentColorIndex=0;
+                saveColorsToStorage(); renderColorEditor(); recalcTimings(); updateStartButtonState();
+                if(!running){ if(colors.length) applyColor(currentColorIndex); else { canvas.style.backgroundColor="#000000"; ctx.fillStyle="#000000"; ctx.fillRect(0,0,canvas.width,canvas.height); } }
+            });
+            colorListContainer.appendChild(div);
+        });
+        recalcTimings();
+        infoCountSpan.innerText = colors.length;
+        topCountSpan.innerText = colors.length;
+        updateStartButtonState();
+    }
+    
+    // ========== ІМПОРТ ==========
+    function setImportMode(mode){
+        importMode=mode;
+        if(mode==="nm"){
+            modeNmDiv.classList.add("active"); modeHzDiv.classList.remove("active");
+            importField.placeholder="наприклад: 630,45;570;530,80";
+            importHint.innerHTML="🌊 Формат: значення[,гучність%]; ...<br>Приклад: 630,45;570;530,80";
+        } else {
+            modeNmDiv.classList.remove("active"); modeHzDiv.classList.add("active");
+            importField.placeholder="наприклад: 440,45;528,67;660;880,12";
+            importHint.innerHTML="🎵 Формат: частота[,гучність%]; ...<br>Приклад: 440,45;528,67;660;880,12";
+        }
+    }
+    modeNmDiv.addEventListener('click',()=>setImportMode("nm"));
+    modeHzDiv.addEventListener('click',()=>setImportMode("hz"));
+    setImportMode("nm");
+    function universalImport(){
+        if(running){ alert("Зупиніть мерехтіння перед імпортом!"); return; }
+        let raw=importField.value.trim(); if(!raw) return alert("Введіть значення!");
+        let parts=raw.split(';').map(p=>p.trim()).filter(p=>p);
+        let items=[];
+        for(let part of parts){
+            let comma=part.lastIndexOf(',');
+            let valStr, volStr;
+            if(comma!==-1){ valStr=part.substring(0,comma).trim(); volStr=part.substring(comma+1).trim(); }
+            else{ valStr=part; volStr=null; }
+            let val=parseFloat(valStr); if(isNaN(val)) continue;
+            let rawVol=80;
+            if(volStr!==null){ let v=parseFloat(volStr); if(!isNaN(v)){ if(v>100) v=100; if(v<0) v=0; rawVol=v; } }
+            items.push({value:val, rawVolume:rawVol});
+        }
+        if(items.length===0) return alert("Немає коректних значень!");
+        let maxVol=Math.max(...items.map(i=>i.rawVolume)); if(maxVol===0) maxVol=1;
+        let newColors=[], newFreqs=[], newVols=[];
+        for(let it of items){
+            let normVol=it.rawVolume/maxVol;
+            let hex, afreq, finalVol=normVol*DEFAULT_VOLUME;
+            if(importMode==="nm"){
+                let nm=Math.max(MIN_VISIBLE_NM,Math.min(MAX_VISIBLE_NM,it.value));
+                let rgb=wavelengthToRgb(nm); hex=rgbToHex(rgb.r,rgb.g,rgb.b);
+                hex=adjustSaturation(hex,normVol);
+                afreq=wavelengthToAudioFreq(nm);
+            } else {
+                let hz=Math.max(1,Math.min(20000,it.value));
+                let ci=audioFreqToColor(hz); hex=ci.hex;
+                hex=adjustSaturation(hex,normVol);
+                afreq=hz;
+            }
+            newColors.push(hex); newFreqs.push(afreq); newVols.push(finalVol);
+        }
+        for(let i=0;i<newColors.length;i++){ colors.push(newColors[i]); frequencies.push(newFreqs[i]); volumes.push(newVols[i]); }
+        saveColorsToStorage(); renderColorEditor(); recalcTimings(); updateStartButtonState();
+        if(!running) applyColor(0);
+        importField.value='';
+        alert(`Додано ${newColors.length} кольорів`);
+    }
+    importBtn.addEventListener('click', universalImport);
+    
+    // ========== АНІМАЦІЯ МЕРЕХТІННЯ ==========
+    let running=false, animationId=null, lastTimestamp=0, accumulator=0, currentColorIndex=0, startTimeSec=0, timerInterval=null, fpsFrameCount=0, fpsLastTime=0;
+    function animationLoop(nowMs){
+        if(!running) return;
+        requestAnimationFrame(animationLoop);
+        fpsFrameCount++;
+        if(nowMs-fpsLastTime>=1000){ let fps=Math.round((fpsFrameCount*1000)/(nowMs-fpsLastTime)); realFpsSpan.innerText=fps; topFpsSpan.innerText=fps; fpsFrameCount=0; fpsLastTime=nowMs; }
+        if(lastTimestamp===0){ lastTimestamp=nowMs; return; }
+        let delta=Math.min(100,nowMs-lastTimestamp); if(delta<=0){ lastTimestamp=nowMs; return; }
+        lastTimestamp=nowMs;
+        let cycleMs=1000/currentFreq, colorMs=cycleMs/colors.length; if(colorMs<=0) return;
+        accumulator+=delta;
+        while(accumulator>=colorMs && running){
+            accumulator-=colorMs;
+            currentColorIndex=(currentColorIndex+1)%colors.length;
+            applyColor(currentColorIndex);
+            if(frequencies.length && currentColorIndex<frequencies.length && frequencies[currentColorIndex]>0){
+                let sf=frequencies[currentColorIndex], vol=volumes[currentColorIndex]||DEFAULT_VOLUME;
+                if(sf>0 && sf<=20000) playSoundWithPhaseShift(sf, currentSoundDurationMs, vol);
+            }
+        }
+    }
+    function updateTimerDisplay(){
+        if(!running) return;
+        let elapsed=(Date.now()-startTimeSec)/1000;
+        let remaining=Math.max(0,TOTAL_RUN_TIME_SEC-elapsed);
+        let mins=Math.floor(remaining/60), secs=Math.floor(remaining%60);
+        let str=`${mins}:${secs<10?'0':''}${secs}`;
+        infoTimerSpan.innerText=str; topTimerSpan.innerText=str;
+        if(remaining<=0.01) stopFlicker();
+    }
+    function startFlicker(){
+        if(running) return;
+        if(colors.length===0) return alert("Додайте хоча б один колір!");
+        initAudio();
+        running=true;
+        fullControls.style.display='none';
+        topBar.classList.remove('hidden');
+        freqInput.disabled=true;
+        accumulator=0; lastTimestamp=0; currentColorIndex=0;
+        applyColor(0);
+        if(frequencies.length && frequencies[0]>0 && frequencies[0]<=20000) playSoundWithPhaseShift(frequencies[0], currentSoundDurationMs, volumes[0]||DEFAULT_VOLUME);
+        startTimeSec=Date.now();
+        if(timerInterval) clearInterval(timerInterval);
+        timerInterval=setInterval(updateTimerDisplay,200);
+        animationId=requestAnimationFrame(animationLoop);
+    }
+    function stopFlicker(){
+        if(!running) return;
+        running=false;
+        if(animationId){ cancelAnimationFrame(animationId); animationId=null; }
+        if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
+        stopSound();
+        fullControls.style.display='block';
+        topBar.classList.add('hidden');
+        freqInput.disabled=false;
+        recalcTimings();
+        realFpsSpan.innerText=topFpsSpan.innerText;
+        infoTimerSpan.innerText=topTimerSpan.innerText;
+    }
+    startMainBtn.addEventListener('click', startFlicker);
+    stopTopBtn.addEventListener('click', stopFlicker);
+    
+    // ========== ЕКСПОРТ WAV ==========
+    async function exportToWav(){
+        if(running) return alert("Зупиніть мерехтіння перед експортом WAV!");
+        if(colors.length===0) return alert("Немає кольорів!");
+        const durationSec=60, sampleRate=44100, totalSamples=sampleRate*durationSec;
+        const colorDurationSec=1/(currentFreq*colors.length);
+        const attackSec=0.002, releaseSec=0.005;
+        let left=new Float32Array(totalSamples), right=new Float32Array(totalSamples);
+        for(let i=0;i<totalSamples;i++){
+            let t=i/sampleRate;
+            let ci=Math.floor(t/colorDurationSec)%colors.length;
+            let freq=frequencies[ci]||0, vol=volumes[ci]||DEFAULT_VOLUME;
+            let localT=t-Math.floor(t/colorDurationSec)*colorDurationSec;
+            let envelope=0;
+            if(freq>0 && vol>0){
+                if(localT<attackSec) envelope=(localT/attackSec)*vol;
+                else if(localT>(colorDurationSec-releaseSec)) envelope=((colorDurationSec-localT)/releaseSec)*vol;
+                else envelope=vol;
+                envelope=Math.min(vol,Math.max(0,envelope));
+            }
+            let leftSample=0, rightSample=0;
+            if(freq>0 && envelope>0){
+                let angle=2*Math.PI*freq*localT;
+                leftSample=envelope*Math.sin(angle);
+                rightSample=envelope*Math.sin(angle+Math.PI/2);
+            }
+            left[i]=leftSample; right[i]=rightSample;
+        }
+        function floatTo16Bit(arr){ let out=new Int16Array(arr.length); for(let i=0;i<arr.length;i++){ let s=Math.max(-1,Math.min(1,arr[i])); out[i]=s<0?s*0x8000:s*0x7FFF; } return out; }
+        let leftInt=floatTo16Bit(left), rightInt=floatTo16Bit(right);
+        let interleaved=new Int16Array(leftInt.length*2);
+        for(let i=0;i<leftInt.length;i++){ interleaved[2*i]=leftInt[i]; interleaved[2*i+1]=rightInt[i]; }
+        let buffer=new ArrayBuffer(44+interleaved.length*2);
+        let view=new DataView(buffer);
+        function writeString(offset,str){ for(let i=0;i<str.length;i++) view.setUint8(offset+i,str.charCodeAt(i)); }
+        writeString(0,'RIFF'); view.setUint32(4,36+interleaved.length*2,true); writeString(8,'WAVE'); writeString(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,2,true); view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2*2,true); view.setUint16(32,2*2,true); view.setUint16(34,16,true); writeString(36,'data'); view.setUint32(40,interleaved.length*2,true);
+        let offset=44;
+        for(let i=0;i<interleaved.length;i++){ view.setInt16(offset,interleaved[i],true); offset+=2; }
+        let blob=new Blob([buffer],{type:'audio/wav'});
+        let url=URL.createObjectURL(blob);
+        let a=document.createElement('a'); a.href=url; a.download=`stimulation_${currentFreq.toFixed(2)}Hz_60sec.wav`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+    wavExportBtn.addEventListener('click', exportToWav);
+    
+    // ========== АККОРДЕОН ПРЕСЕТІВ ==========
+    let accordionCollapsed=false;
+    function toggleAccordion(){ accordionCollapsed=!accordionCollapsed; if(accordionCollapsed){ presetsContainer.classList.add('collapsed'); accordionArrow.innerHTML='▶'; } else { presetsContainer.classList.remove('collapsed'); accordionArrow.innerHTML='▼'; } }
+    if(presetsHeader) presetsHeader.addEventListener('click', toggleAccordion);
+    presetsContainer.classList.remove('collapsed'); accordionArrow.innerHTML='▼';
+    
+    // ========== МОДАЛЬНЕ ВІКНО ІНФОРМАЦІЇ ==========
+    function openModalInfo(){ modalInfo.style.display='flex'; }
+    function closeModalInfo(){ modalInfo.style.display='none'; }
+    infoBtn.addEventListener('click', openModalInfo);
+    if(closeModalSpan) closeModalSpan.addEventListener('click', closeModalInfo);
+    if(closeModalBtn) closeModalBtn.addEventListener('click', closeModalInfo);
+    window.addEventListener('click',(e)=>{ if(e.target===modalInfo) closeModalInfo(); });
+    
+    // ========== ІНІЦІАЛІЗАЦІЯ ==========
+    function init(){
+        loadPresetsFromStorage(); renderPresetsList();
+        renderColorEditor(); applyColor(0); recalcTimings(); updateStartButtonState();
+        function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; if(colors.length) applyColor(currentColorIndex); else{ ctx.fillStyle="#000000"; ctx.fillRect(0,0,canvas.width,canvas.height); } }
+        window.addEventListener('resize',resizeCanvas); resizeCanvas();
+        addBtn.addEventListener('click',addColor);
+        resetBtn.addEventListener('click',resetToDefault);
+        savePresetBtn.addEventListener('click',saveCurrentPreset);
+        fullControls.style.display='block'; topBar.classList.add('hidden');
+    }
+    init();
+</script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>

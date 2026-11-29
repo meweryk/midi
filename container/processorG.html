@@ -29,7 +29,7 @@
         }
         
         body {
-            background: #0f0f13;
+            background: var(--bg);
             color: white;
             min-height: 100vh;
             padding: 20px;
@@ -41,7 +41,7 @@
         .container {
             width: 100%;
             max-width: 500px;
-            background: #1a1a24;
+            background: var(--panel);
             border-radius: 16px;
             padding: 25px;
             margin-top: 20px;
@@ -56,13 +56,13 @@
         
         h1 {
             font-size: 24px;
-            color: #6a9eff;
+            color: var(--accent);
             font-weight: 500;
             letter-spacing: 1px;
         }
         
         .upload-area {
-            border: 2px dashed #3a3a4a;
+            border: 2px dashed var(--line);
             border-radius: 12px;
             padding: 30px 20px;
             text-align: center;
@@ -73,13 +73,13 @@
         }
         
         .upload-area:hover {
-            background: rgba(106, 158, 255, 0.05);
-            border-color: #6a9eff;
+            background: rgba(223, 160, 255, 0.05);
+            border-color: var(--accent);
         }
         
         .upload-area i {
             font-size: 28px;
-            color: #6a9eff;
+            color: var(--accent);
             margin-bottom: 15px;
             display: block;
         }
@@ -93,7 +93,7 @@
         
         .upload-area p {
             font-size: 14px;
-            color: #a0a0b0;
+            color: var(--muted);
         }
         
         .player-controls {
@@ -106,7 +106,7 @@
         }
         
         .control-btn {
-            background: #2a2a3a;
+            background: var(--panel-2);
             color: white;
             border: none;
             width: 50px;
@@ -129,23 +129,23 @@
         .control-btn.play-btn {
             width: 50px;
             height: 50px;
-            background: #6a9eff;
+            background: var(--accent);
             font-size: 18px;
         }
         
         .control-btn.play-btn:hover:not(:disabled) {
-            background: #5a8eff;
+            background: #7d3cb0;
             transform: scale(1.05);
         }
         
         .control-btn:hover:not(:disabled) {
-            background: #3a3a4a;
+            background: var(--line);
         }
         
         .secondary-btn {
             background: none;
-            color: #a0a0b0;
-            border: 1px solid #3a3a4a;
+            color: var(--muted);
+            border: 1px solid var(--line);
             padding: 10px 20px;
             border-radius: 50px;
             cursor: pointer;
@@ -154,9 +154,9 @@
         }
         
         .secondary-btn:hover:not(:disabled) {
-            background: rgba(106, 158, 255, 0.1);
-            color: #6a9eff;
-            border-color: #6a9eff;
+            background: rgba(223, 160, 255, 0.1);
+            color: var(--accent);
+            border-color: var(--accent);
         }
         
         .secondary-btn:disabled {
@@ -175,21 +175,21 @@
             display: flex;
             justify-content: space-between;
             font-size: 12px;
-            color: #a0a0b0;
+            color: var(--muted);
             margin-bottom: 5px;
         }
         
         .progress-bar-bg {
             width: 100%;
             height: 5px;
-            background: #2a2a3a;
+            background: var(--panel-2);
             border-radius: 3px;
             overflow: hidden;
         }
         
         .progress-bar {
             height: 100%;
-            background: #6a9eff;
+            background: var(--accent);
             width: 0%;
             border-radius: 3px;
             transition: width 0.1s;
@@ -199,9 +199,9 @@
             text-align: center;
             margin: 10px 0 20px;
             font-size: 14px;
-            color: #6a9eff;
+            color: var(--accent);
             padding: 8px 15px;
-            background: rgba(106, 158, 255, 0.1);
+            background: rgba(223, 160, 255, 0.1);
             border-radius: 50px;
             display: none;
         }
@@ -251,7 +251,7 @@
         }
         
         .info-label {
-            color: #a0a0b0;
+            color: var(--muted);
         }
         
         .info-value {
@@ -272,7 +272,7 @@
         }
         
         .modal-content {
-            background: #1a1a24;
+            background: var(--panel);
             border-radius: 16px;
             width: 90%;
             max-width: 500px;
@@ -280,7 +280,7 @@
             overflow-y: auto;
             padding: 30px;
             position: relative;
-            border: 1px solid #3a3a4a;
+            border: 1px solid var(--line);
         }
         
         .close-modal {
@@ -289,20 +289,20 @@
             right: 15px;
             background: none;
             border: none;
-            color: #a0a0b0;
+            color: var(--muted);
             font-size: 24px;
             cursor: pointer;
             transition: color 0.3s;
         }
         
         .close-modal:hover {
-            color: #6a9eff;
+            color: var(--accent);
         }
         
         .modal-title {
             text-align: center;
             margin-bottom: 20px;
-            color: #6a9eff;
+            color: var(--accent);
             font-size: 22px;
             font-weight: 500;
         }
@@ -326,7 +326,7 @@
         }
         
         .setting-label {
-            color: #e0e0e0;
+            color: var(--text);
             margin-bottom: 8px;
             font-size: 14px;
             display: flex;
@@ -334,7 +334,7 @@
         }
         
         .setting-value {
-            color: #6a9eff;
+            color: var(--accent);
             font-weight: bold;
         }
         
@@ -348,7 +348,7 @@
             flex: 1;
             height: 5px;
             border-radius: 3px;
-            background: #2a2a3a;
+            background: var(--panel-2);
             outline: none;
             -webkit-appearance: none;
         }
@@ -358,7 +358,7 @@
             width: 16px;
             height: 16px;
             border-radius: 50%;
-            background: #6a9eff;
+            background: var(--accent);
             cursor: pointer;
         }
         
@@ -366,7 +366,7 @@
             width: 70px;
             padding: 8px 10px;
             border-radius: 8px;
-            border: 1px solid #3a3a4a;
+            border: 1px solid var(--line);
             background: rgba(255, 255, 255, 0.05);
             color: white;
             text-align: center;
@@ -394,7 +394,7 @@
         }
         
         .section-title {
-            color: #6a9eff;
+            color: var(--accent);
             margin-bottom: 15px;
             font-size: 18px;
             font-weight: 500;
@@ -410,7 +410,7 @@
             background: rgba(255, 255, 255, 0.05);
             border-radius: 10px;
             padding: 15px;
-            border-left: 3px solid #6a9eff;
+            border-left: 3px solid var(--accent);
         }
         
         .param-header {
@@ -421,30 +421,30 @@
         
         .param-name {
             font-weight: bold;
-            color: #e0e0e0;
+            color: var(--text);
         }
         
         .param-value {
-            color: #6a9eff;
+            color: var(--accent);
             font-weight: bold;
         }
         
         .param-description {
-            color: #a0a0b0;
+            color: var(--muted);
             font-size: 14px;
             line-height: 1.5;
         }
         
         .recommendation {
-            background: rgba(106, 158, 255, 0.08);
+            background: rgba(223, 160, 255, 0.08);
             border-radius: 10px;
             padding: 15px;
             margin: 15px 0;
-            border-left: 3px solid #6a9eff;
+            border-left: 3px solid var(--accent);
         }
         
         .recommendation-title {
-            color: #6a9eff;
+            color: var(--accent);
             font-weight: bold;
             margin-bottom: 10px;
             }
@@ -455,7 +455,7 @@
         
         .recommendation li {
             margin-bottom: 8px;
-            color: #e0e0e0;
+            color: var(--text);
             font-size: 14px;
         }
         
@@ -464,18 +464,18 @@
             border-radius: 12px;
             padding: 20px;
             margin-top: 20px;
-            border: 1px solid rgba(106, 158, 255, 0.2);
+            border: 1px solid rgba(223, 160, 255, 0.2);
         }
         
         .vortex-title {
             text-align: center;
-            color: #6a9eff;
+            color: var(--accent);
             margin-bottom: 15px;
             font-size: 18px;
         }
         
         .vortex-text {
-            color: #e0e0e0;
+            color: var(--text);
             line-height: 1.6;
             text-align: justify;
             font-size: 14px;
@@ -502,7 +502,7 @@
         
         .playlist-title {
             font-size: 16px;
-            color: #6a9eff;
+            color: var(--accent);
         }
         
         .clear-playlist {
@@ -526,12 +526,12 @@
         }
         
         .playlist-item:hover {
-            background: rgba(106, 158, 255, 0.1);
+            background: rgba(223, 160, 255, 0.1);
         }
         
         .playlist-item.active {
-            background: rgba(106, 158, 255, 0.2);
-            border-left: 3px solid #6a9eff;
+            background: rgba(223, 160, 255, 0.2);
+            border-left: 3px solid var(--accent);
         }
         
         .playlist-item-info {
@@ -547,13 +547,13 @@
         
         .playlist-item-size {
             font-size: 12px;
-            color: #a0a0b0;
+            color: var(--muted);
         }
         
         .playlist-item-status {
             margin-left: 10px;
             font-size: 12px;
-            color: #6a9eff;
+            color: var(--accent);
         }
         
         .remove-btn {
@@ -566,7 +566,7 @@
         }
         
         .save-btn {
-            background: linear-gradient(45deg, #6a9eff, #8c6bff);
+            background: linear-gradient(45deg, var(--accent), #8c6bff);
             color: white;
             border: none;
             padding: 10px 20px;
@@ -578,21 +578,21 @@
         }
         
         .save-btn:hover:not(:disabled) {
-            background: linear-gradient(45deg, #5a8eff, #7c5bff);
+            background: linear-gradient(45deg, #7d3cb0, #7c5bff);
             transform: scale(1.05);
         }
         
         .save-btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
-            background: #3a3a4a;
+            background: var(--line);
         }
         
         .save-status {
             text-align: center;
             margin-top: 10px;
             font-size: 14px;
-            color: #6a9eff;
+            color: var(--accent);
             display: none;
         }
         
@@ -612,11 +612,11 @@
         .tune-message {
             text-align: center;
             font-size: 12px;
-            color: #6a9eff;
+            color: var(--accent);
             margin-top: 5px;
             margin-bottom: 5px;
             padding: 4px 8px;
-            background: rgba(106, 158, 255, 0.1);
+            background: rgba(223, 160, 255, 0.1);
             border-radius: 20px;
             display: inline-block;
         }
@@ -674,11 +674,11 @@
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            background: #1a1a24;
-            border: 1px solid #6a9eff;
+            background: var(--panel);
+            border: 1px solid var(--accent);
             border-radius: 50px;
             padding: 12px 24px;
-            color: #6a9eff;
+            color: var(--accent);
             font-size: 14px;
             font-weight: 500;
             z-index: 3000;
@@ -694,13 +694,16 @@
             85% { opacity: 1; transform: translateX(-50%) translateY(0); }
             100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
         }
+    
+        /* кнопка воспроизведения: светлый текст на фиолетовом */
+        .control-btn.play-btn { background: var(--line-2); color: #fff; }
+        .control-btn.play-btn:hover:not(:disabled) { background: #7d3cb0; }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <h1>Аудио Фазовращатель</h1>
-        </div>
         
         <div class="upload-area" id="uploadArea">
             <i>🎵</i>
@@ -716,9 +719,6 @@
             </button>
             <button id="saveBtn" class="save-btn" disabled>
                 <i class="fas fa-download"></i> WAV
-            </button>
-            <button id="backBtn" class="save-btn" onclick="window.location.href='./index.html'">
-                <i class="fas fa-arrow-left"></i>
             </button>
         </div>
         
@@ -2206,7 +2206,7 @@
                     const antiCacheToken = Date.now();
                     
                     // Добавляем параметр &v=... в конец ссылки
-                    const analyzerUrl = `./container/Spector_bin.html?file=${encodeURIComponent(tempFileUrl)}&v=${antiCacheToken}`;
+                    const analyzerUrl = `./Spector_bin.html?file=${encodeURIComponent(tempFileUrl)}&v=${antiCacheToken}`;
                     
                     // Создаем фрейм во весь экран поверх плейлиста
                     const iframe = document.createElement('iframe');
@@ -2231,5 +2231,8 @@
 }
 
     </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

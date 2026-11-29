@@ -1,7 +1,11 @@
-MIDI Processing Library
+Генератор частот и звуковые инструменты (проект «midi»)
 Copyright 2024 meweryk
 
-This product includes proprietary algorithms developed by meweryk.
-Contains innovative approaches to MIDI processing and real-time analysis.
+Этот продукт включает оригинальный код и алгоритмы, разработанные meweryk.
+Исходный код: https://github.com/meweryk/midi
 
-Source: https://github.com/meweryk/midi
+Сторонние компоненты (подгружаются с CDN, в репозиторий не входят):
+- Bootstrap 5.3 — MIT License — https://getbootstrap.com
+- Font Awesome Free 6.4 — значки CC BY 4.0, шрифты SIL OFL 1.1, код MIT — https://fontawesome.com/license/free
+- three.js r128 — MIT License — https://threejs.org
+- Шрифты Cinzel и Inter (Google Fonts) — SIL Open Font License 1.1

@@ -5,20 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Физический конвертер единиц</title>
     <style>
-        body { font-family: sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
-        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        body { font-family: sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; }
+        .card { background: var(--panel); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
         h2 { color: #2c3e50; text-align: center; margin-bottom: 1.5rem; }
         .group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; color: #34495e; font-size: 0.9rem; }
-        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--muted); font-size: 0.9rem; }
+        input, select { width: 100%; padding: 10px; border: 1px solid var(--line-2); border-radius: 6px; box-sizing: border-box; font-size: 1rem;
+    background: var(--field);
+    color: var(--accent);
+}
         .flex { display: flex; gap: 10px; }
-        .hint { font-size: 0.8rem; color: #7f8c8d; margin-top: 4px; }
+        .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 
 <div class="card">
-    <h2>Конвертер частот и волн</h2>
     
     <div class="group">
         <label>Ангстремы (Å)</label>
@@ -103,5 +107,8 @@
     inputs.unit.addEventListener('change', () => updateAll(inputs.freq));
 </script>
 
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

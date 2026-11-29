@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PHI VORTEX PRO v6.5 — Toroidal Vortex Edition</title>
     <style>
-        :root { --neon: #0f0; --bg: #292929; }
+        :root { --neon: var(--accent); }
         body { background: var(--bg); color: var(--neon); font-family: 'Courier New', monospace; margin: 0; display: flex; flex-direction: column; align-items: center; padding: 10px; box-sizing: border-box; }
-        .panel { border: 2px solid var(--neon); padding: 15px; background: #292929; width: 100%; max-width: 800px; box-sizing: border-box; }
+        .panel { border: 2px solid var(--neon); padding: 15px; background: var(--panel); width: 100%; max-width: 800px; box-sizing: border-box; }
         textarea { width: 100%; background: #111; color: var(--neon); border: 1px solid var(--neon); padding: 10px; height: 80px; font-size: 16px; box-sizing: border-box; margin-bottom: 10px; border-radius: 4px; }
         .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; width: 100%; }
         
@@ -16,11 +16,11 @@
         button:active { opacity: 0.7; }
         .btn-stop { background: #700; color: #fff; }
         .btn-wav { background: #00ccff; }
-        .btn-mode { background: #333; color: #0f0; border: 1px solid #0f0; }
+        .btn-mode { background: #333; color: var(--accent); border: 1px solid var(--accent); }
 
         /* Стили для переключателя пар (теперь они рядом с Save) */
-        .pair-btn { background: #111; color: #0f0; border: 1px solid #0f0; font-weight: bold; text-transform: uppercase; transition: 0.2s; display: flex; justify-content: center; align-items: center; font-size: 11px; padding: 6px 0; }
-        .pair-btn.active { background: #0f0; color: #000; }
+        .pair-btn { background: #111; color: var(--accent); border: 1px solid var(--accent); font-weight: bold; text-transform: uppercase; transition: 0.2s; display: flex; justify-content: center; align-items: center; font-size: 11px; padding: 6px 0; }
+        .pair-btn.active { background: var(--accent); color: #000; }
 
         /* Уменьшен шрифт надписей */
         .phase-controls { display: flex; gap: 15px; margin-top: 15px; align-items: center; width: 100%; background: #1a1a1a; padding: 12px; border-radius: 4px; border: 1px solid #333; box-sizing: border-box; }
@@ -29,8 +29,8 @@
         .phase-input-group input { width: 100%; background: #000; color: var(--neon); border: 1px solid var(--neon); padding: 8px; border-radius: 4px; box-sizing: border-box; font-family: 'Courier New', monospace; font-size: 14px; text-align: center; }
 
         .view-panel { display: flex; gap: 5px; margin-bottom: 5px; justify-content: flex-start; align-items: center; }
-        .view-btn { background: #111; color: #0f0; border: 1px solid #0f0; padding: 5px 12px; font-size: 10px; cursor: pointer; border-radius: 3px; font-weight: bold; }
-        .view-btn:hover { background: #0f0; color: #000; }
+        .view-btn { background: #111; color: var(--accent); border: 1px solid var(--accent); padding: 5px 12px; font-size: 10px; cursor: pointer; border-radius: 3px; font-weight: bold; }
+        .view-btn:hover { background: var(--accent); color: #000; }
 
         .canvas-container { width: 100%; max-width: 500px; aspect-ratio: 1/1; margin: 20px 0; border: 1px solid #2929; position: relative; touch-action: none; }
         canvas { width: 100%; height: 100%; display: block; background: #000; cursor: grab; }
@@ -39,11 +39,11 @@
         .preset-item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #111; font-size: 12px; align-items: center; }
         .status { font-size: 11px; color: #0cf; margin-top: 10px; word-break: break-all; border: 1px dotted #333; padding: 5px; border-radius: 4px; }
         .param-group { display: flex; gap: 5px; align-items: center; }
-        .param-group input, .param-group select { background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px; border-radius: 4px; font-size: 12px; }
+        .param-group input, .param-group select { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 8px; border-radius: 4px; font-size: 12px; }
         .param-group input { width: 60px; }
         .param-group select { width: 70px; cursor: pointer; }
         .harmonics-group { display: flex; gap: 5px; align-items: center; margin-top: 10px; width: 100%; }
-        .harmonics-group input { background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px; border-radius: 4px; font-size: 12px; flex: 1; }
+        .harmonics-group input { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 8px; border-radius: 4px; font-size: 12px; flex: 1; }
         .harmonics-group label { font-size: 9px; margin-bottom: 0; white-space: nowrap; }
         label { font-size: 9px; margin-bottom: 2px; display: block; }
         .disabled-input { opacity: 0.5; pointer-events: none; background: #1a1a1a !important; }
@@ -62,7 +62,7 @@
             z-index: 1000;
         }
         .wav-modal-content {
-            background: #292929;
+            background: var(--panel);
             border: 2px solid var(--neon);
             padding: 20px;
             border-radius: 8px;
@@ -89,7 +89,7 @@
             background-color: rgba(0,0,0,0.8);
         }
         .info-modal-content {
-            background-color: #292929;
+            background-color: var(--panel);
             margin: 10% 5%;
             padding: 15px;
             border-radius: 10px;
@@ -97,7 +97,7 @@
             max-width: 600px;
             max-height: 80vh;
             overflow-y: auto;
-            border: 1px solid #0f0;
+            border: 1px solid var(--accent);
             color: #F3FF9F;
             font-family: 'Courier New', monospace;
             font-size: 12px;
@@ -110,13 +110,15 @@
             cursor: pointer;
             background: none;
             border: none;
-            color: #0f0;
+            color: var(--accent);
             padding: 0 8px;
         }
         .info-modal-content .close:hover {
             color: #fff;
         }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 
@@ -124,8 +126,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
             <label style="margin-bottom: 0;">ЧАСТОТЫ (freq,amp; ...):</label>
         <div>
-            <button onclick="window.location.href='./index.html'" style="background: none; border: 1px solid #0f0; color: #0f0; padding: 2px 8px; margin-right: 5px; cursor: pointer;">←</button>
-            <button onclick="openInfoModal()" style="background: none; border: 1px solid #0f0; color: #0f0; padding: 2px 8px; cursor: pointer; font-weight: bold;">i</button>
+            <button onclick="openInfoModal()" style="background: none; border: 1px solid var(--accent); color: var(--accent); padding: 2px 8px; cursor: pointer; font-weight: bold;">i</button>
         </div>
     </div>
         <textarea id="freqInput">528,100; 264,60; 1056,20</textarea>
@@ -140,7 +141,7 @@
             </div>
             <div style="display:flex; flex-direction:column;">
                 <label style="font-size:9px">СЕЛЕКТОР PHI</label>
-                <select id="phiSelector" style="background:#000; color:#0f0; border:1px solid #0f0; padding:8px; border-radius:4px;">
+                <select id="phiSelector" style="background:#000; color:var(--accent); border:1px solid var(--accent); padding:8px; border-radius:4px;">
                     <option value="1.61803398875">φ (1.618)</option>
                     <option value="2">2</option>
                     <option value="3.14159265359">π (3.1416)</option>
@@ -187,7 +188,7 @@
 
     <!-- Панель фиксации вида для 3D-режима -->
     <div style="width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-        <label style="font-size: 9px; color: #0f0; margin-bottom: 0;">ФИКСАЦИЯ ВИДА:</label>
+        <label style="font-size: 9px; color: var(--accent); margin-bottom: 0;">ФИКСАЦИЯ ВИДА:</label>
         <div class="view-panel">
             <button class="view-btn" onclick="setView('Z')">ВИД Z (плоскость XY)</button>
             <button class="view-btn" onclick="setView('X')">ВИД X</button>
@@ -211,7 +212,7 @@
     
     <div style="margin: 15px 0;">
     <label>Битность:</label>
-    <select id="wavBitDepth" style="width: 100%; background:#000; color:#0f0; border:1px solid #0f0; padding: 8px;">
+    <select id="wavBitDepth" style="width: 100%; background:#000; color:var(--accent); border:1px solid var(--accent); padding: 8px;">
     <option value="24">24-bit PCM</option>
     <option value="32" selected>32-bit float</option>
     </select>
@@ -219,14 +220,14 @@
     
     <div style="margin: 15px 0;">
     <label>Частота дискретизации:</label>
-    <select id="wavSampleRate" style="width: 100%; background:#000; color:#0f0; border:1px solid #0f0; padding: 8px;">
+    <select id="wavSampleRate" style="width: 100%; background:#000; color:var(--accent); border:1px solid var(--accent); padding: 8px;">
     <option value="48000">48 кГц</option>
     </select>
     </div>
     
     <div style="display: flex; gap: 10px; margin-top: 20px;">
     <button onclick="closeWavSettingsModal()" style="flex:1; background:grey;">Отмена</button>
-    <button onclick="confirmWavSettings()" style="flex:1; background:#0f0; color:#000;">ОК</button>
+    <button onclick="confirmWavSettings()" style="flex:1; background:var(--accent); color:#000;">ОК</button>
     </div>
     </div>
     </div>
@@ -1056,7 +1057,7 @@ function stopVortex() {
     if (is3DMode) renderStaticFrame();
 }
 
-function savePreset() {
+async function savePreset() {
     const freqVal = document.getElementById('freqInput').value;
     const harmonicsVal = document.getElementById('harmonics').value;
     const stepVal = document.getElementById('step').value;
@@ -1076,7 +1077,7 @@ function savePreset() {
         return;
     }
     
-    const name = prompt("Имя пресета:");
+    const name = await MW.prompt("Имя пресета:");
     if(!name) return;
     
     let lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
@@ -1167,7 +1168,7 @@ async function exportWav() {
     const settings = await showWavSettingsModal();
     if (!settings) return;
     
-    const name = prompt("Название файла:", "vortex_session");
+    const name = await MW.prompt("Название файла:", "vortex_session");
     if(!name) return;
     
     const harmonicsStr = document.getElementById('harmonics').value;
@@ -1261,5 +1262,8 @@ window.onload = () => {
     renderStaticFrame();
 };
 </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

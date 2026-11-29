@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Акустическо-Оптический Синтезатор</title>
+  <style>
+    /* ===== vendor/tailwind.css (inlined) ===== */
+    *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e8e1ef}
+    html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+    body{margin:0;line-height:inherit}
+    h1,h2,h3,p,ul,ol{margin:0}
+    button,input,textarea{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;color:inherit;margin:0;padding:0}
+    button{background-color:transparent;background-image:none;cursor:pointer}
+    textarea{resize:vertical}
+    table{border-collapse:collapse;border-color:inherit;text-indent:0}
+    svg{display:block;vertical-align:middle}
+    img{display:block;max-width:100%;height:auto}
+    .container{width:100%}
+    @media(min-width:640px){.container{max-width:640px}}
+    @media(min-width:768px){.container{max-width:768px}}
+    @media(min-width:1024px){.container{max-width:1024px}}
+    @media(min-width:1280px){.container{max-width:1280px}}
+    .mx-auto{margin-left:auto;margin-right:auto}
+    .min-h-screen{min-height:100vh}
+    .max-w-2xl{max-width:42rem}
+    .max-w-5xl{max-width:64rem}
+    .max-w-md{max-width:28rem}
+    .w-full{width:100%}
+    .w-3{width:.75rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}
+    .h-2{height:.5rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}
+    .h-full{height:100%}
+    .min-w-\[16px\]{min-width:16px}
+    .p-0\.5{padding:.125rem}
+    .p-1\.5{padding:.375rem}
+    .p-2{padding:.5rem}
+    .p-2\.5{padding:.625rem}
+    .p-3{padding:.75rem}
+    .p-4{padding:1rem}
+    .p-6{padding:1.5rem}
+    .px-1{padding-left:.25rem;padding-right:.25rem}
+    .px-2\.5{padding-left:.625rem;padding-right:.625rem}
+    .px-3{padding-left:.75rem;padding-right:.75rem}
+    .px-4{padding-left:1rem;padding-right:1rem}
+    .px-5{padding-left:1.25rem;padding-right:1.25rem}
+    .px-8{padding-left:2rem;padding-right:2rem}
+    .py-1{padding-top:.25rem;padding-bottom:.25rem}
+    .py-2{padding-top:.5rem;padding-bottom:.5rem}
+    .py-2\.5{padding-top:.625rem;padding-bottom:.625rem}
+    .py-3{padding-top:.75rem;padding-bottom:.75rem}
+    .py-4{padding-top:1rem;padding-bottom:1rem}
+    .py-8{padding-top:2rem;padding-bottom:2rem}
+    .pb-2{padding-bottom:.5rem}
+    .pb-3{padding-bottom:.75rem}
+    .pr-1{padding-right:.25rem}
+    .pt-3{padding-top:.75rem}
+    .mb-0{margin-bottom:0}
+    .mb-1{margin-bottom:.25rem}
+    .mb-2{margin-bottom:.5rem}
+    .mb-3{margin-bottom:.75rem}
+    .mb-4{margin-bottom:1rem}
+    .mb-8{margin-bottom:2rem}
+    .mt-1{margin-top:.25rem}
+    .mt-2{margin-top:.5rem}
+    .mt-3{margin-top:.75rem}
+    .mx-4{margin-left:1rem;margin-right:1rem}
+    @media(min-width:768px){.md\:mx-6{margin-left:1.5rem;margin-right:1.5rem}}
+    .ml-auto{margin-left:auto}
+    .mr-auto{margin-right:auto}
+    .relative{position:relative}
+    .absolute{position:absolute}
+    .fixed{position:fixed}
+    .sticky{position:sticky}
+    .inset-0{inset:0}
+    .top-0{top:0}
+    .top-full{top:100%}
+    .\-top-1{top:-.25rem}
+    .\-right-1{right:-.25rem}
+    .left-4{left:1rem}
+    .right-4{right:1rem}
+    @media(min-width:768px){.md\:left-auto{left:auto}.md\:right-6{right:1.5rem}}
+    .z-10{z-index:10}
+    .z-20{z-index:20}
+    .z-30{z-index:30}
+    .z-50{z-index:50}
+    .-translate-y-4{transform:translateY(-1rem)}
+    .translate-y-0{transform:translateY(0)}
+    .transform{transform:var(--tw-transform)}
+    .block{display:block}
+    .inline-block{display:inline-block}
+    .flex{display:flex}
+    .hidden{display:none}
+    .flex-col{flex-direction:column}
+    .flex-row{flex-direction:row}
+    @media(min-width:768px){.md\:flex-row{flex-direction:row}}
+    .flex-1{flex:1 1 0%}
+    .flex-shrink-0{flex-shrink:0}
+    .flex-wrap{flex-wrap:wrap}
+    .items-center{align-items:center}
+    .items-start{align-items:flex-start}
+    .items-end{align-items:flex-end}
+    .justify-between{justify-content:space-between}
+    .justify-center{justify-content:center}
+    .gap-1{gap:.25rem}
+    .gap-2{gap:.5rem}
+    .gap-3{gap:.75rem}
+    @media(min-width:768px){.md\:gap-3{gap:.75rem}}
+    .overflow-hidden{overflow:hidden}
+    .overflow-x-auto{overflow-x:auto}
+    .overflow-y-auto{overflow-y:auto}
+    .max-h-52{max-height:13rem}
+    .max-h-72{max-height:18rem}
+    .max-h-96{max-height:24rem}
+    .font-cinzel{font-family:'Cinzel',serif}
+    .font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .text-xs{font-size:.75rem;line-height:1rem}
+    .text-sm{font-size:.875rem;line-height:1.25rem}
+    .text-base{font-size:1rem;line-height:1.5rem}
+    .text-lg{font-size:1.125rem;line-height:1.75rem}
+    .text-3xl{font-size:1.875rem;line-height:2.25rem}
+    .text-\[10px\]{font-size:10px}
+    @media(min-width:768px){
+      .md\:text-5xl{font-size:3rem;line-height:1}
+      .md\:text-sm{font-size:.875rem;line-height:1.25rem}
+    }
+    .font-medium{font-weight:500}
+    .font-semibold{font-weight:600}
+    .font-bold{font-weight:700}
+    .font-normal{font-weight:400}
+    .text-left{text-align:left}
+    .text-center{text-align:center}
+    .italic{font-style:italic}
+    .uppercase{text-transform:uppercase}
+    .normal-case{text-transform:none}
+    .tracking-wider{letter-spacing:.05em}
+    .tracking-widest{letter-spacing:.1em}
+    .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .whitespace-nowrap{white-space:nowrap}
+    .text-transparent{color:transparent}
+    .bg-clip-text{-webkit-background-clip:text;background-clip:text}
+    .text-white{color:#fff}
+    .text-slate-300{color:#d6c9e3}
+    .text-slate-400{color:var(--muted)}
+    .text-slate-500{color:#77549b}
+    .text-slate-950{color:#0c0514}
+    .text-amber-100{color:#f0c7fe}
+    .text-amber-200{color:#e08afd}
+    .text-amber-200\/90{color:rgba(224, 138, 253, .9)}
+    .text-amber-300{color:#d04dfc}
+    .text-amber-400{color:#c524fb}
+    .text-amber-400\/80{color:rgba(197, 36, 251, .8)}
+    .text-yellow-200{color:#e18afe}
+    .text-cyan-200{color:#a5f3fc}
+    .text-cyan-300{color:#67e8f9}
+    .text-purple-200{color:#e9d5ff}
+    .text-purple-300{color:#d8b4fe}
+    .text-emerald-300{color:#6ee7b7}
+    .text-emerald-400{color:#34d399}
+    .text-red-300{color:#fca5a5}
+    .text-red-400{color:#f87171}
+    .bg-transparent{background-color:transparent}
+    .bg-black\/40{background-color:rgba(0,0,0,.4)}
+    .bg-black\/90{background-color:rgba(0,0,0,.9)}
+    .bg-white\/10{background-color:rgba(255,255,255,.1)}
+    .bg-white\/20{background-color:rgba(255,255,255,.2)}
+    .bg-slate-800{background-color:var(--panel)}
+    .bg-slate-800\/40{background-color:rgba(44, 28, 61, .4)}
+    .bg-slate-900\/80{background-color:rgba(28, 13, 44, .8)}
+    .bg-slate-900\/95{background-color:rgba(28, 13, 44, .95)}
+    .bg-amber-500\/10{background-color:rgba(187, 11, 245, .1)}
+    .bg-amber-500\/20{background-color:rgba(187, 11, 245, .2)}
+    .bg-amber-500\/30{background-color:rgba(187, 11, 245, .3)}
+    .bg-yellow-500\/20{background-color:rgba(178, 8, 234, .2)}
+    .bg-yellow-500\/30{background-color:rgba(178, 8, 234, .3)}
+    .bg-cyan-500\/20{background-color:rgba(6,182,212,.2)}
+    .bg-cyan-500\/30{background-color:rgba(6,182,212,.3)}
+    .bg-purple-500\/20{background-color:rgba(168,85,247,.2)}
+    .bg-purple-500\/30{background-color:rgba(168,85,247,.3)}
+    .bg-red-500{background-color:#ef4444}
+    .bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}
+    .bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}
+    .bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--tw-gradient-stops))}
+    .from-amber-200{--tw-gradient-from:#e08afd;--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to,rgba(224, 138, 253, 0))}
+    .via-amber-400{--tw-gradient-stops:var(--tw-gradient-from),#c524fb,var(--tw-gradient-to,rgba(197, 36, 251, 0))}
+    .to-yellow-600{--tw-gradient-to:#9904ca}
+    .from-amber-500{--tw-gradient-from:#bb0bf5;--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to,rgba(187, 11, 245, 0))}
+    .to-yellow-500{--tw-gradient-to:#b208ea}
+    .from-black\/90{--tw-gradient-from:rgba(0,0,0,.9);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to,rgba(0,0,0,0))}
+    .via-black\/50{--tw-gradient-stops:var(--tw-gradient-from),rgba(0,0,0,.5),var(--tw-gradient-to,rgba(0,0,0,0))}
+    .to-transparent{--tw-gradient-to:transparent}
+    .border{border-width:1px}
+    .border-b{border-bottom-width:1px}
+    .border-t{border-top-width:1px}
+    .border-transparent{border-color:transparent}
+    .border-white\/10{border-color:rgba(255,255,255,.1)}
+    .border-white\/15{border-color:rgba(255,255,255,.15)}
+    .border-white\/20{border-color:rgba(255,255,255,.2)}
+    .border-white\/30{border-color:rgba(255,255,255,.3)}
+    .border-slate-700{border-color:var(--line)}
+    .border-slate-700\/60{border-color:rgba(68, 48, 88, .6)}
+    .border-slate-700\/80{border-color:rgba(68, 48, 88, .8)}
+    .border-amber-500\/20{border-color:rgba(187, 11, 245, .2)}
+    .border-amber-500\/30{border-color:rgba(187, 11, 245, .3)}
+    .border-amber-500\/40{border-color:rgba(187, 11, 245, .4)}
+    .border-yellow-500\/30{border-color:rgba(178, 8, 234, .3)}
+    .border-cyan-500\/30{border-color:rgba(6,182,212,.3)}
+    .border-purple-500\/30{border-color:rgba(168,85,247,.3)}
+    .border-red-500\/40{border-color:rgba(239,68,68,.4)}
+    .divide-y>:not([hidden])~:not([hidden]){border-top-width:1px}
+    .divide-slate-800\/60>:not([hidden])~:not([hidden]){border-color:rgba(44, 28, 61, .6)}
+    .rounded{border-radius:.25rem}
+    .rounded-md{border-radius:.375rem}
+    .rounded-lg{border-radius:.5rem}
+    .rounded-xl{border-radius:.75rem}
+    .rounded-2xl{border-radius:1rem}
+    .rounded-full{border-radius:9999px}
+    .shadow{box-shadow:0 1px 3px 0 rgb(0 0 0/.1),0 1px 2px -1px rgb(0 0 0/.1)}
+    .shadow-lg{box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}
+    .shadow-xl{box-shadow:0 20px 25px -5px rgb(0 0 0/.1),0 8px 10px -6px rgb(0 0 0/.1)}
+    .shadow-2xl{box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}
+    .shadow-inner{box-shadow:inset 0 2px 4px 0 rgb(0 0 0/.05)}
+    .shadow-amber-500\/20{--tw-shadow-color:rgba(187, 11, 245, .2);box-shadow:var(--tw-shadow)}
+    .opacity-0{opacity:0}
+    .opacity-100{opacity:1}
+    .cursor-pointer{cursor:pointer}
+    .accent-amber-400{accent-color:#c524fb}
+    .fill-current{fill:currentColor}
+    .object-cover{object-fit:cover}
+    .backdrop-blur{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .backdrop-blur-md{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-duration:.15s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+    .transition-all{transition-property:all;transition-duration:.15s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+    .transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-duration:.15s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+    .transition-opacity{transition-property:opacity;transition-duration:.15s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+    .duration-300{transition-duration:.3s}
+    .duration-500{transition-duration:.5s}
+    .hover\:bg-white\/10:hover{background-color:rgba(255,255,255,.1)}
+    .hover\:bg-white\/20:hover{background-color:rgba(255,255,255,.2)}
+    .hover\:bg-slate-700:hover{background-color:var(--line)}
+    .hover\:bg-slate-800\/40:hover{background-color:rgba(44, 28, 61, .4)}
+    .hover\:bg-amber-500\/30:hover{background-color:rgba(187, 11, 245, .3)}
+    .hover\:bg-yellow-500\/30:hover{background-color:rgba(178, 8, 234, .3)}
+    .hover\:bg-cyan-500\/30:hover{background-color:rgba(6,182,212,.3)}
+    .hover\:bg-purple-500\/30:hover{background-color:rgba(168,85,247,.3)}
+    .hover\:from-amber-400:hover{--tw-gradient-from:#c524fb;--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to,rgba(197, 36, 251, 0))}
+    .hover\:to-yellow-400:hover{--tw-gradient-to:#c115fa}
+    .hover\:text-red-300:hover{color:#fca5a5}
+    .hover\:border-red-400:hover{border-color:#f87171}
+    .hover\:scale-105:hover{transform:scale(1.05)}
+    .active\:scale-95:active{transform:scale(.95)}
+    .focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}
+    .focus\:border-amber-500:focus{border-color:#bb0bf5}
+    @keyframes pulse{50%{opacity:.5}}
+    .animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}
+    .pointer-events-none{pointer-events:none}
+    .pointer-events-auto{pointer-events:auto}
+    .transform{
+      transform:
+        translate(var(--tw-translate-x,0), var(--tw-translate-y,0))
+        rotate(var(--tw-rotate,0))
+        skewX(var(--tw-skew-x,0))
+        skewY(var(--tw-skew-y,0))
+        scaleX(var(--tw-scale-x,1))
+        scaleY(var(--tw-scale-y,1));
+    }
+    .-translate-y-4{--tw-translate-y:-1rem}
+    .translate-y-0{--tw-translate-y:0}
+    .hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05}
+    .active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}
+    .glass-panel{background:rgba(45,20,77,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1)}
+    .gold-glow{box-shadow:0 0 25px rgba(173, 55, 212, .2)}
+
+    /* ===== Original <style> block ===== */
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;600&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .glass-panel {
+      background: rgba(45, 20, 77, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .gold-glow { box-shadow: 0 0 25px rgba(173, 55, 212, 0.2); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 3px; }
+  
+        /* Верхняя панель меню не должна перекрывать кнопки на экране показа */
+        body.mw-has-bar #fullscreen-overlay > div:first-of-type { padding-top: var(--mw-bar); }
+        /* Выбор файлов плейлиста на первом экране */
+        .pick-row { display: flex; gap: 8px; align-items: stretch; }
+        .pick-row #btnPlay { flex: 1; }
+        .pick-btn { position: relative; display: flex; align-items: center; justify-content: center; min-width: 48px; padding: 0 14px;
+          border-radius: 12px; cursor: pointer; background: var(--field); color: var(--accent); border: 1px solid var(--line-2); }
+        .pick-btn:hover { background: var(--panel-2); }
+        .pick-btn svg { width: 22px; height: 22px; }
+        .pick-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+          background: #d33; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; box-sizing: border-box; }
+        .start-list { display: none; margin: 0 0 14px; font-size: 12px; color: var(--muted); align-items: center; justify-content: space-between; gap: 10px; }
+        .start-list.on { display: flex; }
+        .start-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .start-list button { flex: none; color: #ff9a9a; border: 1px solid rgba(255,154,154,.4); background: transparent; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+    </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- MAIN INTERFACE -->
+  <main id="app-interface" class="container mx-auto px-4 py-8 max-w-5xl transition-opacity duration-500">
+    <header class="text-center mb-8">
+      <div class="inline-block p-2 px-4 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs tracking-widest uppercase mb-3">
+        Физика &amp; Гармония
+      </div>
+      <p class="text-slate-400 text-xs md:text-sm max-w-2xl mx-auto">
+        Зависимость скорости движения и масштаба пятен от частоты • Стереозвук, микрофон и плейлист аудиофайлов.
+      </p>
+    </header>
+
+    <!-- Controls Card -->
+    <div class="glass-panel rounded-2xl p-6 mb-8 gold-glow relative overflow-hidden">
+      <label class="block text-xs font-medium text-amber-200/90 mb-2 uppercase tracking-wider">
+        Частоты в Герцах (разделитель « ; »)
+      </label>
+
+      <div class="flex flex-col md:flex-row gap-3 mb-4">
+        <textarea
+          id="freqInput"
+          rows="2"
+          placeholder="Например: 1558; 1788; 1880; 2058; 2272; 2423; 2726"
+          class="flex-1 bg-slate-900/80 border border-slate-700/60 rounded-xl p-3 text-amber-100 font-mono text-sm focus:outline-none focus:border-amber-500 transition-all resize-none"
+        >1558; 1788; 1880; 2058; 2272; 2423; 2726</textarea>
+
+        <div class="pick-row">
+          <button id="btnPickFiles" type="button" class="pick-btn" title="Выбрать аудиофайлы для плейлиста. Если файлы выбраны, «Показать и озвучить» запустит только плейлист" aria-label="Выбрать аудиофайлы для плейлиста">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span id="startPlaylistBadge" class="pick-badge" hidden>0</span>
+          </button>
+          <button
+          id="btnPlay"
+          class="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold px-8 py-3 rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer text-base whitespace-nowrap"
+        >
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Показать и озвучить
+        </button>
+        </div>
+      </div>
+        <div id="startPlaylistInfo" class="start-list"><span id="startPlaylistText"></span><button id="btnStartClear" type="button">Очистить</button></div>
+
+      <!-- Presets -->
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <span class="text-slate-500 w-full md:w-auto mb-1 md:mb-0">Пресеты:</span>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 transition" data-val="779; 894; 940; 1029; 1136; 1211.5; 1363">🌈 Радуга</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-200 border border-yellow-500/30 transition" data-val="887; 909; 932; 948; 965; 1773; 1864; 1930">✨ Золото (оттенки)</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/30 transition" data-val="1059; 1101; 1148; 1185; 1225; 1298; 2203; 2371">❄️ Серебро (оттенки)</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/30 transition" data-val="879; 1170; 1260;447; 457; 470; 488; 510; 554; 590; 610; 640; 665">🦪 Перламутр</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="147; 258; 369; 432; 528; 639; 741; 852; 963">Сольфеджио</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="364.5; 729; 1350.108; 1093.5; 1458">Колокол</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="261.63; 329.63; 392.00; 493.88">C maj7</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="220.00; 261.63; 329.63; 392.00">A min7</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="293.66; 349.23; 440.00">Dm</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="392.00; 493.88; 587.33">G мажор</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="329.63; 392.00; 493.88">Em</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="261.63; 329.63; 415.30">C aug (+)</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="261.63; 311.13; 369.99">C dim (°)</button>
+        <button class="preset-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" data-val="261.63; 392.00; 587.33">C квинта</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="glass-panel rounded-2xl p-6">
+      <h2 class="text-lg font-cinzel font-semibold text-amber-200 mb-4 flex items-center gap-2">
+        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        Таблица физических расчетов
+      </h2>
+
+      <div class="overflow-x-auto max-h-96">
+        <table class="w-full text-left text-xs">
+          <thead class="sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+            <tr class="border-b border-slate-700/80 text-amber-400/80 font-mono uppercase">
+              <th class="py-2.5 px-3">Частота (Гц)</th>
+              <th class="py-2.5 px-3">Длина волны ($c/f$)</th>
+              <th class="py-2.5 px-3">Октава ($2^n$)</th>
+              <th class="py-2.5 px-3">Спектр ($\lambda$)</th>
+              <th class="py-2.5 px-3">Цвет</th>
+              <th class="py-2.5 px-3">HEX</th>
+              <th class="py-2.5 px-3">Период</th>
+              <th class="py-2.5 px-3">Размер пятна</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTable" class="divide-y divide-slate-800/60 font-mono"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- FULLSCREEN DISPLAY OVERLAY -->
+  <div id="fullscreen-overlay" class="fixed inset-0 z-50 opacity-0 pointer-events-none transition-opacity duration-500 flex flex-col justify-between">
+    <canvas id="fluidCanvas" class="absolute inset-0 w-full h-full object-cover"></canvas>
+
+    <!-- TOP HEADER CONTAINER -->
+    <div class="relative z-20 w-full bg-gradient-to-b from-black/90 via-black/50 to-transparent">
+      <div class="p-4 md:p-6 flex justify-between items-start">
+        <div class="flex items-center gap-2 md:gap-3 flex-wrap">
+          <button
+            id="btnToggleInfo"
+            title="Информационная панель"
+            class="bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </button>
+
+          <button
+            id="btnToggleStars"
+            title="Реальное звёздное небо над Запорожьем"
+            class="hover:bg-white/20 active:scale-95 border p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+            style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.35);"
+          >
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l1.5 5.5L19 9l-5.5 1.5L12 16l-1.5-5.5L5 9l5.5-1.5L12 2zm6 14l.75 2.75L21.5 19l-2.75.75L18 22.5l-.75-2.75L14.5 19l2.75-.75L18 16zM5 14l.5 1.83L7.33 16.33 5.5 16.83 5 18.66l-.5-1.83L2.67 16.33 4.5 15.83 5 14z"/></svg>
+          </button>
+
+          <button
+            id="btnLoadAudio"
+            title="Загрузить один или несколько аудиофайлов (MP3, WAV, OGG, M4A…)"
+            class="bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+          </button>
+
+          <button
+            id="btnPlaylist"
+            title="Показать / скрыть плейлист"
+            class="bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer relative"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span id="playlistCount" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center font-bold">0</span>
+          </button>
+
+          <button
+            id="btnToggleMic"
+            title="Анализ входящего звука (Микрофон)"
+            class="bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+          >
+            <svg id="iconMicOff" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 016 0v6a3 3 0 01-3 3z"/></svg>
+            <svg id="iconMicOn" class="w-5 h-5 hidden text-red-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 016 0v6a3 3 0 01-3 3z"/></svg>
+          </button>
+
+          <button
+            id="btnToggleSound"
+            title="Включить / Выключить звук"
+            class="bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-500/40 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+          >
+            <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M17.95 6.05a8 8 0 010 11.314M6.5 9.5H3a1 1 0 00-1 1v3a1 1 0 001 1h3.5l4 4.5A1 1 0 0012 18V6a1 1 0 00-1.5-.866L6.5 9.5z"/></svg>
+            <svg id="iconSoundOff" class="w-5 h-5 hidden text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" stroke-dasharray="2 2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+          </button>
+
+          <button
+            id="btnStop"
+            title="Старт / Пауза"
+            class="bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-500/40 p-2.5 rounded-full backdrop-blur-md transition flex items-center justify-center cursor-pointer"
+          >
+            <svg id="iconPause" class="w-5 h-5 fill-current" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <svg id="iconPlayResume" class="w-5 h-5 fill-current hidden" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2 items-end">
+          <button
+            id="btnBack"
+            class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 px-5 py-2 rounded-full font-medium text-sm transition hover:scale-105 shadow-xl flex items-center justify-center gap-2 cursor-pointer w-full"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Вернуться
+          </button>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ ПЛЕЙЛИСТА -->
+      <div id="playlistPanel" class="hidden absolute top-full left-4 right-4 md:left-auto md:right-6 md:w-96 z-30 glass-panel rounded-2xl p-3 shadow-2xl mt-2">
+        <div class="flex items-center justify-between mb-2 pb-2 border-b border-white/10">
+          <span class="text-xs font-bold font-cinzel text-amber-200 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Плейлист <span id="playlistTotal" class="text-slate-400 font-normal normal-case">(0)</span>
+          </span>
+          <button id="btnClearPlaylist" class="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded border border-red-500/40 hover:border-red-400 transition flex items-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/></svg>
+            Очистить
+          </button>
+        </div>
+        <div id="playlistItems" class="flex flex-col gap-1 max-h-72 overflow-y-auto pr-1">
+          <div class="text-xs text-slate-500 italic text-center py-3">Плейлист пуст. Загрузите файлы кнопкой 🎵</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Drawer -->
+    <div id="infoDrawer" class="relative z-20 mx-4 md:mx-6 max-w-md glass-panel rounded-2xl p-4 shadow-2xl transition-all duration-300 transform -translate-y-4 opacity-0 pointer-events-none">
+      <div class="mb-4 pb-3 border-b border-white/10">
+        <div class="flex justify-between items-center text-xs text-amber-200 mb-1">
+          <span class="font-semibold">Делитель скорости бликования</span>
+          <span id="glareSpeedLabel" class="font-mono text-cyan-300">2.4x (Коэффициент)</span>
+        </div>
+        <input
+          type="range"
+          id="glareMultiplier"
+          min="0.2"
+          max="5.0"
+          step="0.1"
+          value="2.4"
+          class="w-full accent-amber-400 bg-slate-800 rounded-lg h-2 cursor-pointer"
+        />
+        <p class="text-[10px] text-slate-400 mt-1">Чем больше коэффициент, тем быстрее движутся и пульсируют цветовые пятна.</p>
+      </div>
+
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs font-bold font-cinzel text-amber-200">Спектр, период и масштаб</span>
+        <span id="activeCount" class="text-xs text-slate-400 font-mono">0 частот</span>
+      </div>
+      <div id="activeSwatches" class="flex flex-col gap-2 max-h-52 overflow-y-auto pr-1"></div>
+    </div>
+
+    <div class="relative z-10 p-4"></div>
+  </div>
+
+  <!-- Скрытые элементы -->
+  <input type="file" id="audioFileInput" accept="audio/*" multiple style="display: none;">
+  <audio id="audioPlayer" crossorigin="anonymous"></audio>
+
+  <!-- ===== js/star.js (inlined) ===== -->
+  <script>
+  /* ============================================================
+     star.js — реальное звёздное небо над Запорожьем
+     Наблюдатель: 47.8381° N, 35.1392° E
+     Проекция: зенит в центре, горизонт по краю круга, север сверху.
+     ============================================================ */
+  (function (global) {
+    'use strict';
+
+    const LATITUDE  = 47.8381;
+    const LONGITUDE = 35.1392;
+
+    const STARS_RAW = [
+      [165.932,  61.751, 1.79, 'Dubhe'],
+      [165.460,  56.382, 2.37, 'Merak'],
+      [178.458,  53.694, 2.44, 'Phecda'],
+      [183.856,  57.033, 3.31, 'Megrez'],
+      [193.507,  55.960, 1.77, 'Alioth'],
+      [200.981,  54.925, 2.27, 'Mizar'],
+      [206.885,  49.313, 1.86, 'Alkaid'],
+      [37.954,   89.264, 1.98, 'Polaris'],
+      [222.676,  74.155, 2.08, 'Kochab'],
+      [230.182,  71.834, 3.00, 'Pherkad'],
+      [2.295,    59.150, 2.28, 'Caph'],
+      [10.127,   56.537, 2.24, 'Schedar'],
+      [14.177,   60.716, 2.15, 'Gamma Cas'],
+      [21.454,   60.235, 2.68, 'Ruchbah'],
+      [28.599,   63.670, 3.37, 'Segin'],
+      [88.793,    7.407, 0.45, 'Betelgeuse'],
+      [78.634,   -8.202, 0.18, 'Rigel'],
+      [81.283,    6.350, 1.64, 'Bellatrix'],
+      [83.002,   -0.299, 2.25, 'Mintaka'],
+      [84.053,   -1.202, 1.69, 'Alnilam'],
+      [85.190,   -1.943, 1.74, 'Alnitak'],
+      [86.939,   -9.670, 2.06, 'Saiph'],
+      [68.980,   16.509, 0.87, 'Aldebaran'],
+      [81.573,   28.608, 1.65, 'Elnath'],
+      [84.411,   21.143, 3.00, 'Zeta Tau'],
+      [79.172,   45.998, 0.08, 'Capella'],
+      [89.882,   44.947, 1.90, 'Menkalinan'],
+      [89.930,   37.213, 2.65, 'Theta Aur'],
+      [116.329,  28.026, 1.16, 'Pollux'],
+      [113.650,  31.888, 1.58, 'Castor'],
+      [99.428,   16.399, 1.93, 'Alhena'],
+      [101.287, -16.716, -1.46, 'Sirius'],
+      [104.656, -28.972, 1.50, 'Adhara'],
+      [107.098, -26.393, 1.83, 'Wezen'],
+      [95.674,  -17.956, 1.98, 'Mirzam'],
+      [114.825,   5.225, 0.34, 'Procyon'],
+      [152.093,  11.967, 1.36, 'Regulus'],
+      [177.265,  14.572, 2.56, 'Denebola'],
+      [154.993,  19.842, 2.08, 'Algieba'],
+      [168.527,  20.524, 2.56, 'Zosma'],
+      [201.298, -11.161, 0.98, 'Spica'],
+      [190.415,  -1.449, 2.74, 'Porrima'],
+      [195.544,  10.959, 2.83, 'Vindemiatrix'],
+      [213.915,  19.182, -0.05, 'Arcturus'],
+      [221.247,  27.074, 2.37, 'Izar'],
+      [208.671,  18.398, 2.68, 'Muphrid'],
+      [247.352, -26.432, 0.96, 'Antares'],
+      [241.359, -19.805, 2.62, 'Graffias'],
+      [240.083, -22.622, 2.32, 'Dschubba'],
+      [264.330, -42.998, 1.86, 'Sargas'],
+      [263.402, -37.104, 1.62, 'Shaula'],
+      [279.234,  38.784, 0.03, 'Vega'],
+      [282.520,  33.363, 3.45, 'Sheliak'],
+      [284.736,  32.690, 3.24, 'Sulafat'],
+      [310.358,  45.280, 1.25, 'Deneb'],
+      [305.557,  40.257, 2.23, 'Sadr'],
+      [311.553,  33.970, 2.48, 'Gienah'],
+      [296.244,  45.131, 2.87, 'Delta Cyg'],
+      [292.680,  27.960, 3.09, 'Albireo'],
+      [297.696,   8.868, 0.76, 'Altair'],
+      [296.565,  10.613, 2.72, 'Tarazed'],
+      [298.828,   6.407, 3.71, 'Alshain'],
+      [269.152,  51.489, 2.23, 'Eltanin'],
+      [262.608,  52.301, 2.79, 'Rastaban'],
+      [211.097,  64.376, 3.65, 'Thuban'],
+      [231.232,  58.966, 3.29, 'Edasich'],
+      [346.190,  15.205, 2.49, 'Markab'],
+      [345.944,  28.083, 2.42, 'Scheat'],
+      [3.309,    15.184, 2.83, 'Algenib'],
+      [326.046,   9.875, 2.39, 'Enif'],
+      [340.366,  10.831, 3.40, 'Homam'],
+      [2.097,    29.090, 2.06, 'Alpheratz'],
+      [17.433,   35.621, 2.06, 'Mirach'],
+      [30.975,   42.330, 2.10, 'Almach'],
+      [51.081,   49.861, 1.79, 'Mirfak'],
+      [47.042,   40.956, 2.12, 'Algol'],
+      [58.533,   31.884, 2.85, 'Zeta Per'],
+      [319.645,  62.585, 2.44, 'Alderamin'],
+      [322.165,  70.561, 3.23, 'Alfirk'],
+      [276.043, -34.385, 1.79, 'Kaus Australis'],
+      [283.816, -26.297, 2.02, 'Nunki'],
+      [31.793,   23.462, 2.00, 'Hamal'],
+      [28.660,   20.808, 2.64, 'Sheratan'],
+      [22.871,   15.346, 3.62, 'Eta Psc'],
+      [322.890,  -5.571, 2.87, 'Sadalsuud']
+    ];
+
+    const CONSTELLATIONS = [
+      { name: 'Ursa Major',  ru: 'Большая Медведица', lines: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
+      { name: 'Ursa Minor',  ru: 'Малая Медведица',   lines: [[7,8],[8,9]] },
+      { name: 'Cassiopeia',  ru: 'Кассиопея',         lines: [[10,11],[11,12],[12,13],[13,14]] },
+      { name: 'Orion',       ru: 'Орион',             lines: [[15,17],[17,19],[15,20],[19,20],[19,16],[20,21],[16,21]] },
+      { name: 'Taurus',      ru: 'Телец',             lines: [[22,23],[22,24]] },
+      { name: 'Auriga',      ru: 'Возничий',          lines: [[25,26],[26,27],[27,25]] },
+      { name: 'Gemini',      ru: 'Близнецы',          lines: [[28,29],[28,30]] },
+      { name: 'Canis Major', ru: 'Большой Пёс',       lines: [[31,32],[31,33],[33,34]] },
+      { name: 'Leo',         ru: 'Лев',               lines: [[36,38],[38,39],[39,37]] },
+      { name: 'Virgo',       ru: 'Дева',              lines: [[40,41],[41,42]] },
+      { name: 'Bootes',      ru: 'Волопас',           lines: [[43,44],[43,45]] },
+      { name: 'Scorpius',    ru: 'Скорпион',          lines: [[46,47],[47,48],[48,49],[49,50]] },
+      { name: 'Lyra',        ru: 'Лира',              lines: [[51,52],[51,53],[52,53]] },
+      { name: 'Cygnus',      ru: 'Лебедь',            lines: [[54,55],[55,56],[55,58],[57,55]] },
+      { name: 'Aquila',      ru: 'Орёл',              lines: [[59,60],[59,61]] },
+      { name: 'Draco',       ru: 'Дракон',            lines: [[62,63],[63,64]] },
+      { name: 'Pegasus',     ru: 'Пегас',             lines: [[66,67],[66,68],[67,69],[68,69]] },
+      { name: 'Andromeda',   ru: 'Андромеда',         lines: [[70,71],[71,72]] },
+      { name: 'Perseus',     ru: 'Персей',            lines: [[73,74],[74,75]] },
+      { name: 'Cepheus',     ru: 'Цефей',             lines: [[76,77]] },
+      { name: 'Sagittarius', ru: 'Стрелец',           lines: [[78,79]] },
+      { name: 'Aries',       ru: 'Овен',              lines: [[80,81]] }
+    ];
+
+    const RA_NGP_DEG  = 192.85948;
+    const DEC_NGP_DEG = 27.12825;
+    const L_OMEGA_DEG = 32.93192;
+
+    function galacticToEquatorial(lDeg, bDeg) {
+      const raNGP  = RA_NGP_DEG  * Math.PI / 180;
+      const decNGP = DEC_NGP_DEG * Math.PI / 180;
+      const lOmega = L_OMEGA_DEG * Math.PI / 180;
+      const l = lDeg * Math.PI / 180;
+      const b = bDeg * Math.PI / 180;
+      const dl = l - lOmega;
+      const sinDec = Math.sin(b) * Math.sin(decNGP) + Math.cos(b) * Math.cos(decNGP) * Math.sin(dl);
+      const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+      const y = Math.cos(b) * Math.cos(dl);
+      const x = Math.sin(b) * Math.cos(decNGP) - Math.cos(b) * Math.sin(decNGP) * Math.sin(dl);
+      let ra = raNGP + Math.atan2(y, x);
+      ra = ((ra % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      return { ra: ra * 180 / Math.PI, dec: dec * 180 / Math.PI };
+    }
+
+    function generateMilkyWayStars(count) {
+      const N = count || 500;
+      const B_MAX = 19;
+      const stars = [];
+      for (let i = 0; i < N; i++) {
+        const l = Math.random() * 360;
+        const b = (Math.random() - Math.random()) * B_MAX;
+        const eq = galacticToEquatorial(l, b);
+        const mag = 3.9 + Math.pow(Math.random(), 0.7) * 2.3;
+        stars.push([eq.ra, eq.dec, mag, 'MW_' + i]);
+      }
+      return stars;
+    }
+
+    const MILKY_WAY_STARS = generateMilkyWayStars(800);
+    const STARS_ALL = STARS_RAW.concat(MILKY_WAY_STARS);
+
+    function getLocalSiderealTime(date, longitudeDeg) {
+      const jd = date.getTime() / 86400000 + 2440587.5;
+      const t  = (jd - 2451545.0) / 36525.0;
+      let gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0)
+               + 0.000387933 * t * t - t * t * t / 38710000.0;
+      gmst = ((gmst % 360) + 360) % 360;
+      let lst = gmst + longitudeDeg;
+      lst = ((lst % 360) + 360) % 360;
+      return lst / 15.0;
+    }
+
+    function raDecToAltAz(raDeg, decDeg, latDeg, lstHours) {
+      const ra  = raDeg * Math.PI / 180;
+      const dec = decDeg * Math.PI / 180;
+      const lat = latDeg * Math.PI / 180;
+      const H   = (lstHours * 15 - raDeg) * Math.PI / 180;
+      const sinAlt = Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(H);
+      const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+      const cosAz = (Math.sin(dec) - Math.sin(alt) * Math.sin(lat)) / (Math.cos(alt) * Math.cos(lat));
+      let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+      if (Math.sin(H) > 0) az = 2 * Math.PI - az;
+      return { altitude: alt * 180 / Math.PI, azimuth: az * 180 / Math.PI };
+    }
+
+    function getStarData(date) {
+      const d = date || new Date();
+      const lst = getLocalSiderealTime(d, LONGITUDE);
+      const visible = [];
+      const idxMap = {};
+      STARS_ALL.forEach(function (s, i) {
+        const raDeg = s[0], decDeg = s[1], mag = s[2], name = s[3];
+        const { altitude, azimuth } = raDecToAltAz(raDeg, decDeg, LATITUDE, lst);
+        if (altitude > 0) {
+          idxMap[i] = visible.length;
+          visible.push({ name, ra: raDeg, dec: decDeg, mag, altitude, azimuth });
+        }
+      });
+      const consts = [];
+      CONSTELLATIONS.forEach(function (c) {
+        const mapped = c.lines.map(function (p) {
+          const a = idxMap[p[0]], b = idxMap[p[1]];
+          return (a !== undefined && b !== undefined) ? [a, b] : null;
+        }).filter(function (p) { return p !== null; });
+        if (mapped.length > 0) consts.push({ name: c.name, ru: c.ru, lines: mapped });
+      });
+      return { date: d, latitude: LATITUDE, longitude: LONGITUDE, lst, stars: visible, constellations: consts };
+    }
+
+    global.StarData = {
+      getStarData,
+      getLocalSiderealTime,
+      raDecToAltAz,
+      galacticToEquatorial,
+      generateMilkyWayStars,
+      LATITUDE,
+      LONGITUDE
+    };
+  })(typeof window !== 'undefined' ? window : this);
+  </script>
+
+  <!-- ===== Main App Logic ===== -->
+  <script>
+    const SPEED_OF_LIGHT = 299792458;
+    const SAMPLE_RATE = 48000;
+
+    const freqInput = document.getElementById('freqInput');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnBack = document.getElementById('btnBack');
+    const btnStop = document.getElementById('btnStop');
+    const iconPause = document.getElementById('iconPause');
+    const iconPlayResume = document.getElementById('iconPlayResume');
+    const btnToggleSound = document.getElementById('btnToggleSound');
+    const btnToggleInfo = document.getElementById('btnToggleInfo');
+    const btnToggleMic = document.getElementById('btnToggleMic');
+    const btnToggleStars = document.getElementById('btnToggleStars');
+    const btnLoadAudio = document.getElementById('btnLoadAudio');
+    const btnPlaylist = document.getElementById('btnPlaylist');
+    const btnClearPlaylist = document.getElementById('btnClearPlaylist');
+    const playlistPanel = document.getElementById('playlistPanel');
+    const playlistItems = document.getElementById('playlistItems');
+    const playlistCount = document.getElementById('playlistCount');
+    const playlistTotal = document.getElementById('playlistTotal');
+    const audioFileInput = document.getElementById('audioFileInput');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const iconMicOn = document.getElementById('iconMicOn');
+    const iconMicOff = document.getElementById('iconMicOff');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+    const infoDrawer = document.getElementById('infoDrawer');
+    const activeSwatches = document.getElementById('activeSwatches');
+    const activeCount = document.getElementById('activeCount');
+    const resultsTable = document.getElementById('resultsTable');
+    const appInterface = document.getElementById('app-interface');
+    const fullscreenOverlay = document.getElementById('fullscreen-overlay');
+    const fluidCanvas = document.getElementById('fluidCanvas');
+    const glareMultiplier = document.getElementById('glareMultiplier');
+    const glareSpeedLabel = document.getElementById('glareSpeedLabel');
+    const ctx = fluidCanvas.getContext('2d');
+
+    let audioCtx = null;
+    let activeOscillators = [];
+    let activeDelays = [];
+    let activeMerger = null;
+    let activeGainNode = null;
+
+    let micStream = null;
+    let analyserNode = null;
+    let micSourceNode = null;
+    let isMicActive = false;
+    let micDataArray = null;
+
+    let audioSourceNode = null;
+    let fileAnalyserNode = null;
+    let isFileActive = false;
+    let fileDataArray = null;
+    let currentFileName = '';
+
+    let playlist = [];
+    let currentTrackIndex = -1;
+
+    let animationFrameId = null;
+    let colorNodes = [];
+    let particles = [];
+    let isMuted = false;
+    let isInfoOpen = false;
+    let isPlaying = false;
+
+    let vizMode = 'text';
+    let canvasW = 0;
+    let canvasH = 0;
+
+    let showRealStars = false;
+    let realStarData = null;
+    let lastRealStarsUpdate = 0;
+    const REAL_STARS_UPDATE_MS = 60000;
+    const starTwinkleMap = new Map();
+
+    const STAR_COLORS = {
+      'Rigel': [155, 195, 255], 'Spica': [160, 200, 255], 'Bellatrix': [170, 205, 255],
+      'Alnilam': [165, 200, 255], 'Regulus': [175, 210, 255], 'Deneb': [180, 210, 255],
+      'Adhara': [155, 195, 255], 'Wezen': [175, 210, 255], 'Mintaka': [165, 200, 255],
+      'Vega': [195, 215, 255], 'Sirius': [200, 220, 255], 'Castor': [190, 210, 255],
+      'Alpheratz': [190, 210, 255], 'Altair': [220, 235, 255],
+      'Procyon': [245, 245, 235], 'Polaris': [250, 245, 225], 'Sadr': [250, 245, 225],
+      'Capella': [255, 245, 200], 'Menkalinan': [250, 245, 210],
+      'Arcturus': [255, 215, 155], 'Pollux': [255, 220, 165], 'Aldebaran': [255, 200, 135],
+      'Dubhe': [255, 215, 160], 'Hamal': [255, 215, 160],
+      'Betelgeuse': [255, 150, 100], 'Antares': [255, 140, 90], 'Sargas': [255, 200, 160]
+    };
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function parseFrequencies() {
+      return freqInput.value
+        .split(';')
+        .map(v => parseFloat(v.trim().replace(',', '.')))
+        .filter(v => !isNaN(v) && v > 0);
+    }
+
+    function getFreqBasePeriod(freq) {
+      const step = Math.floor(freq / 1000);
+      return Math.max(0.25, 5.25 - step * 0.25);
+    }
+
+    function getFreqSizeCoeff(freq) {
+      if (freq >= 3000) return 0.5;
+      return 1.5 - (freq / 3000.0);
+    }
+
+    function getSilverColor(freq, index) {
+      const base = 192;
+      const metallicShifts = [0, -15, 12, -8, 18, -12, 24, -20];
+      const idx = index >= 0 ? index : Math.abs(Math.floor(freq)) % metallicShifts.length;
+      const shift = metallicShifts[idx % metallicShifts.length];
+      const val = Math.min(240, Math.max(150, base + shift));
+      const r = val, g = val, b = Math.min(245, val + 2);
+      const hex = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+      return { r, g, b, hex, rgbStr: `rgb(${r}, ${g}, ${b})` };
+    }
+
+    function getGoldColor(freq, index) {
+      const goldShades = [
+        { r: 212, g: 175, b: 55 }, { r: 230, g: 202, b: 101 }, { r: 255, g: 215, b: 0 },
+        { r: 205, g: 149, b: 12 }, { r: 238, g: 201, b: 0 }, { r: 240, g: 216, b: 120 },
+        { r: 218, g: 165, b: 32 }, { r: 225, g: 190, b: 80 }
+      ];
+      const idx = index >= 0 ? index : Math.abs(Math.floor(freq)) % goldShades.length;
+      const c = goldShades[idx % goldShades.length];
+      const hex = "#" + ((1 << 24) + (c.r << 16) + (c.g << 8) + c.b).toString(16).slice(1).toUpperCase();
+      return { r: c.r, g: c.g, b: c.b, hex, rgbStr: `rgb(${c.r}, ${c.g}, ${c.b})` };
+    }
+
+    function calculateSpectrum(freq) {
+      const origLambdaMeters = SPEED_OF_LIGHT / freq;
+      let lambdaNm = origLambdaMeters * 1e9;
+      let octavePower = 0;
+      if (lambdaNm > 780) {
+        while (lambdaNm > 780) { lambdaNm /= 2; octavePower--; }
+      } else if (lambdaNm < 380) {
+        while (lambdaNm < 380) { lambdaNm *= 2; octavePower++; }
+      }
+      const silverList = [1059, 1101, 1148, 1185, 1225, 1298, 2203, 2371];
+      const goldList = [887, 909, 932, 948, 965, 1773, 1864, 1930];
+      const roundedF = Math.round(freq);
+      let colorData;
+      if (silverList.includes(roundedF)) colorData = getSilverColor(freq, silverList.indexOf(roundedF));
+      else if (goldList.includes(roundedF)) colorData = getGoldColor(freq, goldList.indexOf(roundedF));
+      else colorData = wavelengthToRGBContinuous(lambdaNm);
+      const basePeriod = getFreqBasePeriod(freq);
+      const sizeCoeff = getFreqSizeCoeff(freq);
+      return { freq, origLambdaMeters, octavePower, visibleLambdaNm: lambdaNm, color: colorData, basePeriod, sizeCoeff };
+    }
+
+    function wavelengthToRGBContinuous(wl) {
+      let R = 0, G = 0, B = 0;
+      if (wl >= 380 && wl < 440) { R = -(wl - 440) / (440 - 380); G = 0; B = 1; }
+      else if (wl >= 440 && wl < 490) { R = 0; G = (wl - 440) / (490 - 440); B = 1; }
+      else if (wl >= 490 && wl < 510) { R = 0; G = 1; B = -(wl - 510) / (510 - 490); }
+      else if (wl >= 510 && wl < 580) { R = (wl - 510) / (580 - 510); G = 1; B = 0; }
+      else if (wl >= 580 && wl < 645) { R = 1; G = -(wl - 645) / (645 - 580); B = 0; }
+      else if (wl >= 645 && wl <= 780) {
+        R = 1.0 - 0.6 * Math.pow((wl - 645) / (780 - 645), 1.5);
+        G = 0; B = 0.15 * Math.sin(((wl - 645) / (780 - 645)) * Math.PI);
+      }
+      let factor = 1.0;
+      if (wl >= 380 && wl < 420) factor = 0.3 + 0.7 * (wl - 380) / (420 - 380);
+      else if (wl >= 680 && wl <= 780) factor = 0.3 + 0.7 * (780 - wl) / (780 - 680);
+      const gamma = 0.8;
+      const r = Math.min(255, Math.max(0, Math.round(Math.pow(R * factor, gamma) * 255)));
+      const g = Math.min(255, Math.max(0, Math.round(Math.pow(G * factor, gamma) * 255)));
+      const b = Math.min(255, Math.max(0, Math.round(Math.pow(B * factor, gamma) * 255)));
+      const hex = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+      return { r, g, b, hex, rgbStr: `rgb(${r}, ${g}, ${b})` };
+    }
+
+    function formatMeters(m) {
+      if (m > 1000 || m < 0.001) return m.toExponential(3) + ' м';
+      return m.toFixed(2) + ' м';
+    }
+
+    function updateTable() {
+      const freqs = parseFrequencies();
+      resultsTable.innerHTML = '';
+      if (freqs.length === 0) {
+        resultsTable.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-slate-500">Введите частоты через ";"</td></tr>`;
+        return;
+      }
+      freqs.forEach(f => {
+        const data = calculateSpectrum(f);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition-colors';
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-semibold text-amber-200">${data.freq} Гц</td>
+          <td class="py-2 px-3 text-slate-400">${formatMeters(data.origLambdaMeters)}</td>
+          <td class="py-2 px-3 text-amber-400">${data.octavePower > 0 ? '+' : ''}${data.octavePower} oct</td>
+          <td class="py-2 px-3 text-cyan-300 font-bold">${data.visibleLambdaNm.toFixed(1)} нм</td>
+          <td class="py-2 px-3"><div class="w-6 h-6 rounded-md border border-white/20 shadow-inner" style="background-color: ${data.color.hex}"></div></td>
+          <td class="py-2 px-3 text-slate-300">${data.color.hex}</td>
+          <td class="py-2 px-3 text-emerald-400 font-bold">${data.basePeriod.toFixed(2)} с</td>
+          <td class="py-2 px-3 text-purple-300 font-bold">${data.sizeCoeff.toFixed(2)}x</td>
+        `;
+        resultsTable.appendChild(tr);
+      });
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvasW = window.innerWidth;
+      canvasH = window.innerHeight;
+      fluidCanvas.width = Math.floor(canvasW * dpr);
+      fluidCanvas.height = Math.floor(canvasH * dpr);
+      fluidCanvas.style.width = canvasW + 'px';
+      fluidCanvas.style.height = canvasH + 'px';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateRealStars(force) {
+      if (!window.StarData) return;
+      const now = performance.now();
+      if (!force && now - lastRealStarsUpdate < REAL_STARS_UPDATE_MS) return;
+      try {
+        realStarData = window.StarData.getStarData(new Date());
+        lastRealStarsUpdate = now;
+      } catch (e) {
+        console.warn('StarData.getStarData error:', e);
+        realStarData = null;
+      }
+    }
+
+    function drawRealStars() {
+      if (!showRealStars || !realStarData) return;
+      const w = canvasW, h = canvasH;
+      const time = performance.now() / 1000;
+      const cx = w * 0.50, cy = h * 0.56;
+      const rx = w * 0.52, ry = h * 0.50;
+      function project(az, alt) {
+        const distFromZenith = Math.max(0, (90 - alt) / 90);
+        const r = Math.pow(distFromZenith, 0.7);
+        const azRad = az * Math.PI / 180;
+        return { x: cx + rx * r * Math.sin(azRad), y: cy - ry * r * Math.cos(azRad) };
+      }
+      realStarData.stars.forEach(function (s) {
+        const p = project(s.azimuth, s.altitude);
+        const size = Math.max(0.55, 2.0 - s.mag * 0.38);
+        const baseAlpha = Math.max(0.28, Math.min(0.85, 0.85 - s.mag * 0.13));
+        let tw = starTwinkleMap.get(s.name);
+        if (!tw) {
+          tw = { phase: Math.random() * Math.PI * 2, speed: 1.5 + Math.random() * 2.5, amp: 0.10 + Math.random() * 0.18 };
+          starTwinkleMap.set(s.name, tw);
+        }
+        const flicker = Math.sin(time * tw.speed + tw.phase) * tw.amp;
+        const alpha = Math.max(0.12, Math.min(1, baseAlpha + flicker));
+        let col = STAR_COLORS[s.name];
+        if (!col) {
+          let tint = starTwinkleMap.get(s.name + '_tint');
+          if (!tint) {
+            const palette = [[200, 215, 255], [225, 230, 250], [245, 240, 230], [255, 245, 215]];
+            tint = palette[Math.floor(Math.random() * palette.length)];
+            starTwinkleMap.set(s.name + '_tint', tint);
+          }
+          col = tint;
+        }
+        const cr = col[0], cg = col[1], cb = col[2];
+        if (s.mag < 1.0) {
+          const haloR = size * 3;
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
+          grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${alpha * 0.45})`);
+          grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function initColorNodes(calculatedData) {
+      resizeCanvas();
+      colorNodes = [];
+      particles = [];
+      const w = canvasW, h = canvasH;
+      calculatedData.forEach((item) => {
+        const freqSpeedFactor = 5.25 / item.basePeriod;
+        for (let k = 0; k < 2; k++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spotRadius = Math.min(w, h) * 0.45 * item.sizeCoeff;
+          colorNodes.push({
+            freq: item.freq,
+            r: item.color.r, g: item.color.g, b: item.color.b,
+            targetR: item.color.r, targetG: item.color.g, targetB: item.color.b,
+            x: Math.random() * w, y: Math.random() * h,
+            baseRadius: spotRadius, targetBaseRadius: spotRadius,
+            vx: Math.cos(angle) * (0.4 + Math.random() * 0.4) * freqSpeedFactor,
+            vy: Math.sin(angle) * (0.4 + Math.random() * 0.4) * freqSpeedFactor,
+            phase: Math.random() * Math.PI * 2,
+            pulseSpeed: 0.02 * freqSpeedFactor
+          });
+        }
+      });
+      for (let i = 0; i < 15; i++) {
+        particles.push({
+          x: Math.random() * w, y: Math.random() * h,
+          size: Math.random() * 2.0 + 1.0,
+          alpha: Math.random(),
+          speed: Math.random() * 0.02 + 0.005
+        });
+      }
+    }
+
+    function renderTextSwatches(calculatedData, countText) {
+      activeSwatches.innerHTML = '';
+      activeCount.textContent = countText;
+      calculatedData.forEach(item => {
+        const badge = document.createElement('div');
+        badge.className = 'flex items-center justify-between text-xs font-mono p-1.5 rounded-lg bg-black/40 border border-white/10';
+        badge.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shadow" style="background-color: ${item.color.hex}"></span>
+            <span class="text-amber-200 font-bold">${item.freq} Гц</span>
+          </div>
+          <span class="text-cyan-300">${item.visibleLambdaNm.toFixed(0)} нм</span>
+          <span class="text-emerald-400 font-semibold">${item.basePeriod.toFixed(2)}с</span>
+          <span class="text-purple-300 font-semibold">${item.sizeCoeff.toFixed(2)}x</span>
+        `;
+        activeSwatches.appendChild(badge);
+      });
+    }
+
+    function updateMicSwatches(calculatedData, label) {
+      activeSwatches.innerHTML = '';
+      activeCount.textContent = `${calculatedData.length} частот (${label})`;
+      calculatedData.forEach(item => {
+        const badge = document.createElement('div');
+        badge.className = 'flex items-center justify-between text-xs font-mono p-1.5 rounded-lg bg-black/40 border border-amber-500/30';
+        badge.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shadow" style="background-color: ${item.color.hex}"></span>
+            <span class="text-amber-200 font-bold">${item.freq} Гц</span>
+          </div>
+          <span class="text-cyan-300">${item.visibleLambdaNm.toFixed(0)} нм</span>
+        `;
+        activeSwatches.appendChild(badge);
+      });
+    }
+
+    function updateStartPlaylistInfo() {
+      const box = document.getElementById('startPlaylistInfo');
+      const badge = document.getElementById('startPlaylistBadge');
+      const text = document.getElementById('startPlaylistText');
+      if (!box || !badge || !text) return;
+      const n = playlist.length;
+      box.classList.toggle('on', n > 0);
+      badge.hidden = n === 0;
+      badge.textContent = n;
+      if (n > 0) {
+        const names = playlist.slice(0, 2).map(tr => tr.name).join(', ');
+        text.textContent = '🎵 ' + names + (n > 2 ? ' и ещё ' + (n - 2) : '') + ' — запустится только плейлист';
+      }
+    }
+
+    function updatePlaylistUI() {
+      updateStartPlaylistInfo();
+      if (!playlistItems) return;
+      if (playlist.length === 0) {
+        playlistCount.classList.add('hidden');
+        playlistTotal.textContent = '(0)';
+        playlistItems.innerHTML = '<div class="text-xs text-slate-500 italic text-center py-3">Плейлист пуст. Загрузите файлы кнопкой 🎵</div>';
+        return;
+      }
+      playlistCount.textContent = playlist.length;
+      playlistCount.classList.remove('hidden');
+      playlistTotal.textContent = `(${playlist.length})`;
+      playlistItems.innerHTML = playlist.map((track, i) => {
+        const isActive = (i === currentTrackIndex);
+        return `
+          <div class="playlist-item flex items-center gap-2 p-2 rounded-lg cursor-pointer transition ${isActive ? 'bg-amber-500/20 border border-amber-500/40' : 'hover:bg-white/10 border border-transparent'}" data-index="${i}">
+            <span class="text-xs font-mono ${isActive ? 'text-amber-300' : 'text-slate-500'} w-5 flex-shrink-0">${isActive ? '▶' : (i + 1) + '.'}</span>
+            <span class="flex-1 text-xs truncate ${isActive ? 'text-amber-200 font-bold' : 'text-slate-300'}">${escapeHtml(track.name)}</span>
+            <button class="playlist-remove text-red-400 hover:text-red-300 p-0.5 flex-shrink-0" data-index="${i}" title="Удалить из плейлиста">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+      playlistItems.querySelectorAll('.playlist-item').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.playlist-remove')) return;
+          const idx = parseInt(el.dataset.index);
+          playTrackFromPlaylist(idx);
+        });
+      });
+      playlistItems.querySelectorAll('.playlist-remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.index);
+          removeTrackFromPlaylist(idx);
+        });
+      });
+    }
+
+    function togglePlaylistPanel() {
+      playlistPanel.classList.toggle('hidden');
+    }
+
+    async function addFilesToPlaylist(files, opts) {
+      if (!files || files.length === 0) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx({ sampleRate: SAMPLE_RATE });
+        }
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        const wasPlayingFile = isFileActive;
+        const firstNewIndex = playlist.length;
+        for (const file of files) {
+          playlist.push({ name: file.name, url: URL.createObjectURL(file) });
+        }
+        updatePlaylistUI();
+        if (!wasPlayingFile && !(opts && opts.autoplay === false)) await playTrackFromPlaylist(firstNewIndex);
+      } catch (err) {
+        console.error(err);
+        alert('Не удалось загрузить файлы: ' + err.message);
+      }
+    }
+
+    async function playTrackFromPlaylist(index) {
+      if (index < 0 || index >= playlist.length) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx({ sampleRate: SAMPLE_RATE });
+        }
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        stopAudio();
+        stopMicrophone();
+        currentTrackIndex = index;
+        const track = playlist[index];
+        currentFileName = track.name;
+        audioPlayer.src = track.url;
+        audioPlayer.loop = (playlist.length === 1);
+        audioPlayer.muted = isMuted;
+        if (!audioSourceNode) audioSourceNode = audioCtx.createMediaElementSource(audioPlayer);
+        if (!fileAnalyserNode) {
+          fileAnalyserNode = audioCtx.createAnalyser();
+          fileAnalyserNode.fftSize = 2048;
+          fileAnalyserNode.smoothingTimeConstant = 0.85;
+        }
+        try { audioSourceNode.disconnect(); } catch(e) {}
+        try { fileAnalyserNode.disconnect(); } catch(e) {}
+        audioSourceNode.connect(fileAnalyserNode);
+        fileAnalyserNode.connect(audioCtx.destination);
+        await audioPlayer.play();
+        isFileActive = true;
+        vizMode = 'file';
+        if (!isPlaying) {
+          launchShow('file');
+        } else {
+          colorNodes = [];
+          particles = [];
+          activeSwatches.innerHTML = '<div class="text-xs text-slate-500 italic">Анализ аудиофайла…</div>';
+          activeCount.textContent = 'аудиофайл';
+          if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+          renderFluid();
+        }
+        updatePlaylistUI();
+      } catch (err) {
+        console.error(err);
+        alert('Ошибка воспроизведения: ' + err.message);
+      }
+    }
+
+    function removeTrackFromPlaylist(index) {
+      if (index < 0 || index >= playlist.length) return;
+      const wasCurrent = (index === currentTrackIndex);
+      const track = playlist[index];
+      try { URL.revokeObjectURL(track.url); } catch(e) {}
+      playlist.splice(index, 1);
+      if (wasCurrent) {
+        try { audioPlayer.pause(); } catch(e) {}
+        try { audioPlayer.removeAttribute('src'); } catch(e) {}
+        isFileActive = false;
+        currentTrackIndex = -1;
+        if (playlist.length > 0) {
+          const nextIndex = Math.min(index, playlist.length - 1);
+          playTrackFromPlaylist(nextIndex);
+        } else if (!isMicActive && isPlaying) {
+          switchVizToText();
+        }
+      } else if (index < currentTrackIndex) {
+        currentTrackIndex--;
+      }
+      updatePlaylistUI();
+    }
+
+    function clearPlaylist() {
+      if (playlist.length === 0) return;
+      const wasPlaying = isFileActive;
+      try { audioPlayer.pause(); } catch(e) {}
+      try { audioPlayer.removeAttribute('src'); } catch(e) {}
+      isFileActive = false;
+      currentTrackIndex = -1;
+      currentFileName = '';
+      playlist.forEach(t => { try { URL.revokeObjectURL(t.url); } catch(e) {} });
+      playlist = [];
+      if (wasPlaying && isPlaying && !isMicActive) switchVizToText();
+      updatePlaylistUI();
+    }
+
+    function switchVizToText() {
+      const freqs = parseFrequencies();
+      const calcFreqs = (freqs.length > 0 ? freqs : [440, 880]);
+      const calculatedData = calcFreqs.map(f => calculateSpectrum(f));
+      initColorNodes(calculatedData);
+      renderTextSwatches(calculatedData, `${freqs.length} частот`);
+      vizMode = 'text';
+    }
+
+    function extractPeakFrequencies(analyser, setter, getter) {
+      if (!analyser || !audioCtx) return [];
+      const bufferLength = analyser.frequencyBinCount;
+      let buf = getter();
+      if (!buf || buf.length !== bufferLength) {
+        buf = new Uint8Array(bufferLength);
+        setter(buf);
+      }
+      analyser.getByteFrequencyData(buf);
+      const sampleRate = audioCtx.sampleRate;
+      const binWidth = (sampleRate / 2) / bufferLength;
+      const maxBin3000 = Math.min(bufferLength, Math.floor(3000 / binWidth));
+      const peaks = [];
+      for (let i = 2; i < maxBin3000 - 2; i++) {
+        const val = buf[i];
+        if (val > 65 && val > buf[i - 1] && val > buf[i + 1]) {
+          peaks.push({ freq: Math.round(i * binWidth), amp: val });
+        }
+      }
+      peaks.sort((a, b) => b.amp - a.amp);
+      return peaks.slice(0, 6);
+    }
+
+    function updateVizFromPeaks(calculatedData, sourceLabel) {
+      if (calculatedData.length === 0) {
+        colorNodes.forEach(n => { n.targetR = 20; n.targetG = 25; n.targetB = 35; });
+        return;
+      }
+      updateMicSwatches(calculatedData, sourceLabel);
+      if (colorNodes.length === 0) {
+        initColorNodes(calculatedData);
+      } else {
+        const requiredNodes = calculatedData.length * 2;
+        if (colorNodes.length > requiredNodes) colorNodes.length = requiredNodes;
+        calculatedData.forEach((item, idx) => {
+          const n1 = colorNodes[idx * 2];
+          const n2 = colorNodes[idx * 2 + 1];
+          const spotRadius = Math.min(canvasW, canvasH) * 0.45 * item.sizeCoeff;
+          if (n1) {
+            n1.targetR = item.color.r;
+            n1.targetG = item.color.g;
+            n1.targetB = item.color.b;
+            n1.targetBaseRadius = spotRadius;
+          }
+          if (n2) {
+            n2.targetR = item.color.r;
+            n2.targetG = item.color.g;
+            n2.targetB = item.color.b;
+            n2.targetBaseRadius = spotRadius;
+          }
+        });
+      }
+    }
+
+    function renderFluid() {
+      if (!isPlaying) return;
+      if (isMicActive && analyserNode) {
+        const peaks = extractPeakFrequencies(analyserNode, v => { micDataArray = v; }, () => micDataArray);
+        const calc = peaks.map(p => calculateSpectrum(p.freq));
+        updateVizFromPeaks(calc, 'микрофон');
+      } else if (isFileActive && fileAnalyserNode) {
+        const peaks = extractPeakFrequencies(fileAnalyserNode, v => { fileDataArray = v; }, () => fileDataArray);
+        const calc = peaks.map(p => calculateSpectrum(p.freq));
+        updateVizFromPeaks(calc, 'файл');
+      }
+      const w = canvasW, h = canvasH;
+      const sliderCoeff = parseFloat(glareMultiplier.value) || 2.4;
+      ctx.fillStyle = '#050608';
+      ctx.fillRect(0, 0, w, h);
+      if (showRealStars) {
+        updateRealStars();
+        drawRealStars();
+      }
+      ctx.globalCompositeOperation = 'screen';
+      colorNodes.forEach(node => {
+        node.r += (node.targetR - node.r) * 0.06;
+        node.g += (node.targetG - node.g) * 0.06;
+        node.b += (node.targetB - node.b) * 0.06;
+        node.baseRadius += (node.targetBaseRadius - node.baseRadius) * 0.05;
+        node.phase += node.pulseSpeed * sliderCoeff;
+        node.x += (node.vx * sliderCoeff) + Math.sin(node.phase) * 0.5 * sliderCoeff;
+        node.y += (node.vy * sliderCoeff) + Math.cos(node.phase) * 0.5 * sliderCoeff;
+        if (node.x < -200) node.x = w + 200;
+        if (node.x > w + 200) node.x = -200;
+        if (node.y < -200) node.y = h + 200;
+        if (node.y > h + 200) node.y = -200;
+        const currentRadius = Math.max(60, node.baseRadius * 2 * (0.85 + 0.3 * Math.sin(node.phase)));
+        const currentAlpha = 0.55 + 0.35 * Math.cos(node.phase * 1.3);
+        const rInt = Math.round(node.r);
+        const gInt = Math.round(node.g);
+        const bInt = Math.round(node.b);
+        const grad = ctx.createRadialGradient(node.x, node.y, 10, node.x, node.y, currentRadius);
+        grad.addColorStop(0, `rgba(${rInt}, ${gInt}, ${bInt}, ${currentAlpha})`);
+        grad.addColorStop(0.5, `rgba(${rInt}, ${gInt}, ${bInt}, ${currentAlpha * 0.3})`);
+        grad.addColorStop(1, `rgba(${rInt}, ${gInt}, ${bInt}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, currentRadius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      if (!showRealStars) {
+        ctx.globalCompositeOperation = 'lighter';
+        particles.forEach(p => {
+          p.alpha += p.speed * sliderCoeff;
+          const currentAlpha = (Math.sin(p.alpha) + 1) / 2;
+          ctx.fillStyle = `rgba(255, 255, 255, ${currentAlpha * 0.7})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      animationFrameId = requestAnimationFrame(renderFluid);
+    }
+
+    async function toggleMicrophone() {
+      if (isMicActive) { stopMicrophone(); return; }
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx({ sampleRate: SAMPLE_RATE });
+        }
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        stopAudio();
+        if (isFileActive) { try { audioPlayer.pause(); } catch(e) {} }
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          video: false
+        });
+        micSourceNode = audioCtx.createMediaStreamSource(micStream);
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 2048;
+        analyserNode.smoothingTimeConstant = 0.88;
+        micSourceNode.connect(analyserNode);
+        isMicActive = true;
+        iconMicOff.classList.add('hidden');
+        iconMicOn.classList.remove('hidden');
+        if (!isPlaying) {
+          launchShow('mic');
+        } else {
+          colorNodes = [];
+          particles = [];
+          vizMode = 'mic';
+          activeSwatches.innerHTML = '<div class="text-xs text-slate-500 italic">Ожидание звука с микрофона…</div>';
+          activeCount.textContent = 'микрофон (живой анализ)';
+        }
+      } catch (err) {
+        alert('Не удалось получить доступ к микрофону: ' + err.message);
+      }
+    }
+
+    function stopMicrophone() {
+      const wasMic = isMicActive;
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+      if (micSourceNode) { try { micSourceNode.disconnect(); } catch(e) {} micSourceNode = null; }
+      if (analyserNode) { try { analyserNode.disconnect(); } catch(e) {} analyserNode = null; }
+      micDataArray = null;
+      isMicActive = false;
+      iconMicOff.classList.remove('hidden');
+      iconMicOn.classList.add('hidden');
+      if (wasMic && isPlaying && vizMode === 'mic') {
+        if (isFileActive) {
+          try { audioPlayer.play(); } catch(e) {}
+          vizMode = 'file';
+        } else {
+          switchVizToText();
+        }
+      }
+    }
+
+    function updateGlareSpeedLabel() {
+      const mult = parseFloat(glareMultiplier.value) || 2.4;
+      glareSpeedLabel.textContent = `${mult.toFixed(1)}x (Коэффициент)`;
+    }
+
+    function stopAudio() {
+      activeOscillators.forEach(osc => { try { osc.stop(); osc.disconnect(); } catch(e) {} });
+      activeOscillators = [];
+      activeDelays.forEach(d => { try { d.disconnect(); } catch(e) {} });
+      activeDelays = [];
+      if (activeMerger) { try { activeMerger.disconnect(); } catch(e) {} activeMerger = null; }
+      if (activeGainNode) { try { activeGainNode.disconnect(); } catch(e) {} activeGainNode = null; }
+    }
+
+    function startAudio(freqs) {
+      stopAudio();
+      if (!freqs || freqs.length === 0 || isMicActive || isFileActive) return;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx({ sampleRate: SAMPLE_RATE });
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const masterVol = isMuted ? 0 : (0.25 / Math.sqrt(freqs.length));
+      activeGainNode = audioCtx.createGain();
+      activeGainNode.gain.setValueAtTime(masterVol, audioCtx.currentTime);
+      activeGainNode.connect(audioCtx.destination);
+      activeMerger = audioCtx.createChannelMerger(2);
+      activeMerger.connect(activeGainNode);
+      activeOscillators = [];
+      activeDelays = [];
+      freqs.forEach(f => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+        osc.connect(activeMerger, 0, 1);
+        const delayL = audioCtx.createDelay(1.0);
+        const quarterPeriod = 1 / (4 * f);
+        delayL.delayTime.value = Math.max(quarterPeriod, 1 / SAMPLE_RATE);
+        osc.connect(delayL);
+        delayL.connect(activeMerger, 0, 0);
+        osc.start();
+        activeOscillators.push(osc);
+        activeDelays.push(delayL);
+      });
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) {
+        isPlaying = false;
+        stopAudio();
+        if (isMicActive) stopMicrophone();
+        if (isFileActive) { try { audioPlayer.pause(); } catch(e) {} }
+        if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+        iconPause.classList.add('hidden');
+        iconPlayResume.classList.remove('hidden');
+        btnStop.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+        btnStop.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/40');
+      } else {
+        isPlaying = true;
+        iconPlayResume.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        btnStop.classList.remove('bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+        btnStop.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/40');
+        if (isFileActive) {
+          try { audioPlayer.play(); } catch(e) {}
+        } else if (isMicActive) {
+          // продолжаем
+        } else {
+          const freqs = parseFrequencies();
+          if (freqs.length === 0) { isPlaying = false; return; }
+          startAudio(freqs);
+          if (vizMode !== 'text' || colorNodes.length === 0) switchVizToText();
+        }
+        if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+        renderFluid();
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      if (isMuted) {
+        iconSoundOn.classList.add('hidden');
+        iconSoundOff.classList.remove('hidden');
+        if (activeGainNode && audioCtx) activeGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+        if (audioPlayer) audioPlayer.muted = true;
+      } else {
+        iconSoundOn.classList.remove('hidden');
+        iconSoundOff.classList.add('hidden');
+        const freqs = parseFrequencies();
+        const masterVol = 0.25 / Math.sqrt(freqs.length || 1);
+        if (activeGainNode && audioCtx) activeGainNode.gain.setValueAtTime(masterVol, audioCtx.currentTime);
+        if (audioPlayer) audioPlayer.muted = false;
+      }
+    }
+
+    function toggleInfoDrawer() {
+      isInfoOpen = !isInfoOpen;
+      if (isInfoOpen) {
+        infoDrawer.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-4');
+        infoDrawer.classList.add('opacity-100', 'translate-y-0');
+      } else {
+        infoDrawer.classList.add('opacity-0', 'pointer-events-none', '-translate-y-4');
+        infoDrawer.classList.remove('opacity-100', 'translate-y-0');
+      }
+    }
+
+    function launchShow(mode) {
+      if (mode === undefined) mode = 'text';
+      const freqs = parseFrequencies();
+      if (mode === 'text' && (isMicActive || isFileActive)) {
+        if (isMicActive) stopMicrophone();
+        if (isFileActive) {
+          try { audioPlayer.pause(); } catch(e) {}
+          isFileActive = false;
+          currentTrackIndex = -1;
+        }
+        mode = 'text';
+      }
+      const isSpecialMode = (mode === 'mic' || mode === 'file');
+      if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+      if (isSpecialMode) {
+        colorNodes = [];
+        particles = [];
+        vizMode = mode;
+        activeSwatches.innerHTML = '<div class="text-xs text-slate-500 italic">Ожидание сигнала…</div>';
+        activeCount.textContent = (mode === 'mic') ? 'микрофон (живой анализ)' : 'аудиофайл';
+      } else {
+        switchVizToText();
+      }
+      fullscreenOverlay.classList.remove('opacity-0', 'pointer-events-none');
+      appInterface.classList.add('opacity-0');
+      isPlaying = true;
+      iconPlayResume.classList.add('hidden');
+      iconPause.classList.remove('hidden');
+      renderFluid();
+      if (mode === 'text' && freqs.length > 0) startAudio(freqs);
+    }
+
+    function exitShow() {
+      fullscreenOverlay.classList.add('opacity-0', 'pointer-events-none');
+      appInterface.classList.remove('opacity-0');
+      isPlaying = false;
+      if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+      stopAudio();
+      stopMicrophone();
+      if (isFileActive) {
+        try { audioPlayer.pause(); } catch(e) {}
+        isFileActive = false;
+        currentTrackIndex = -1;
+      }
+      if (isInfoOpen) toggleInfoDrawer();
+      playlistPanel.classList.add('hidden');
+    }
+
+    freqInput.addEventListener('input', updateTable);
+    glareMultiplier.addEventListener('input', updateGlareSpeedLabel);
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        freqInput.value = btn.getAttribute('data-val');
+        updateTable();
+      });
+    });
+
+    function updateStarsButton() {
+      if (showRealStars) {
+        btnToggleStars.style.background = 'rgba(245, 158, 11, 0.25)';
+        btnToggleStars.style.borderColor = 'rgba(245, 158, 11, 0.5)';
+        btnToggleStars.style.color = '#fcd34d';
+      } else {
+        btnToggleStars.style.background = 'rgba(255, 255, 255, 0.05)';
+        btnToggleStars.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+        btnToggleStars.style.color = 'rgba(255, 255, 255, 0.35)';
+      }
+    }
+
+    btnToggleStars.addEventListener('click', () => {
+      showRealStars = !showRealStars;
+      if (showRealStars) updateRealStars(true);
+      updateStarsButton();
+    });
+
+    btnLoadAudio.addEventListener('click', () => audioFileInput.click());
+
+    audioFileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) addFilesToPlaylist(files, { autoplay: !fullscreenOverlay.classList.contains('opacity-0') });
+      e.target.value = '';
+    });
+
+    btnPlaylist.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePlaylistPanel();
+    });
+
+    btnClearPlaylist.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (playlist.length === 0) return;
+      if (await MW.confirm('Очистить плейлист и остановить воспроизведение?')) clearPlaylist();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (playlistPanel.classList.contains('hidden')) return;
+      const inPanel = playlistPanel.contains(e.target);
+      const onBtn = btnPlaylist.contains(e.target);
+      if (!inPanel && !onBtn) playlistPanel.classList.add('hidden');
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      if (playlist.length > 1 && currentTrackIndex >= 0) {
+        const nextIndex = (currentTrackIndex + 1) % playlist.length;
+        playTrackFromPlaylist(nextIndex);
+      }
+    });
+
+    btnPlay.addEventListener('click', () => {
+        if (playlist.length > 0) playTrackFromPlaylist(0);   // есть файлы: только плейлист
+        else launchShow('text');                              // нет файлов: частоты
+      });
+      document.getElementById('btnPickFiles').addEventListener('click', () => audioFileInput.click());
+      document.getElementById('btnStartClear').addEventListener('click', clearPlaylist);
+    btnBack.addEventListener('click', exitShow);
+    btnStop.addEventListener('click', togglePlayPause);
+    btnToggleSound.addEventListener('click', toggleMute);
+    btnToggleInfo.addEventListener('click', toggleInfoDrawer);
+    btnToggleMic.addEventListener('click', toggleMicrophone);
+
+    updateTable();
+    updatePlaylistUI();
+    updateStarsButton();
+  </script>
+
+  <!-- ===== Автозапуск по URL-параметрам ===== -->
+  <script>
+    function goBackToAtlas() {
+      if (window.history.length > 1 && document.referrer) {
+        window.history.back();
+      } else if (document.referrer) {
+        window.location.href = document.referrer;
+      } else {
+        window.location.href = 'index.html';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const freqs = urlParams.get('freqs');
+      const autoPlay = urlParams.get('autoPlay');
+
+      if (freqs && autoPlay === '1') {
+        const cleanFreqs = decodeURIComponent(freqs);
+        const inputEl = document.getElementById('freqInput')
+          || document.querySelector('input[type="text"]')
+          || document.querySelector('textarea');
+        if (inputEl) {
+          inputEl.value = cleanFreqs;
+          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+          inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const playBtn = document.getElementById('btnPlay')
+          || document.getElementById('btnShowPlay')
+          || Array.from(document.querySelectorAll('button, input[type="button"]'))
+              .find(el => el.textContent.includes('Показать') || el.value?.includes('Показать'));
+        if (playBtn) setTimeout(() => playBtn.click(), 300);
+      }
+    });
+  </script>
+
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>

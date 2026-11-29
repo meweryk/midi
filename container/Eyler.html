@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Генератор Частотных Рядов</title>
     
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 
@@ -18,7 +20,7 @@
     	
     	body {
     	font-family: 'Segoe UI', Arial, sans-serif;
-    	background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    	background: var(--bg);
     	padding: 15px;
     	min-height: 100vh;
     	line-height: 1.4;
@@ -29,10 +31,10 @@
             font-family: Arial, sans-serif;
             margin: 10px;
             padding: 15px;
-            border: 1px solid #ccc;
+            border: 1px solid var(--line);
             border-radius: 8px;
             max-width: 400px;
-            background-color: #fff;
+            background-color: var(--panel);
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         #eyler h2 { margin-top: 0; font-size: 1.2em; }
@@ -41,7 +43,7 @@
             width: calc(100% - 10px);
             padding: 5px;
             margin-bottom: 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--line-2);
             border-radius: 3px;
         }
         #eyler .header {
@@ -50,7 +52,7 @@
             align-items: center;
         }
         #eyler .info-button {
-            background-color: #007bff;
+            background-color: var(--line-2);
             color: white;
             border: none;
             border-radius: 50%;
@@ -69,7 +71,7 @@
         }
         #eyler .mode-button {
             flex-grow: 1;
-            background-color: #4CAF50;
+            background-color: var(--ok);
             color: white;
             padding: 8px;
             border: none;
@@ -80,20 +82,20 @@
         }
         /* Свечение и выделение для активной кнопки */
         #eyler .mode-button.active {
-            background-color: #007bff;
-            box-shadow: 0 0 8px rgba(0, 123, 255, 0.8); 
+            background-color: var(--line-2);
+            box-shadow: 0 0 8px rgba(223, 160, 255, 0.6); 
         }
         #eyler .mode-button:not(.active):hover {
-            background-color: #45a049;
+            background-color: #2e5a40;
         }
         #eyler .toggle-fields {
             padding: 8px;
-            border: 1px dashed #ddd;
+            border: 1px dashed var(--line-2);
             margin-bottom: 10px;
-            background-color: #f9f9f9;
+            background-color: var(--panel-2);
         }
         #eyler button:not(.mode-button):not(.info-button) {
-            background-color: #ff9800;
+            background-color: var(--warn);
             color: white;
             padding: 8px;
             border: none;
@@ -104,18 +106,18 @@
         #eyler .results {
             margin-top: 10px;
             padding: 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--line-2);
             border-radius: 4px;
-            background-color: #e9ecef;
+            background-color: var(--panel-2);
             word-break: break-word;
             font-size: 0.85em;
         }
         /* Прокрутка модального окна */
         #eyler .modal-content {
-            background-color: #fefefe;
+            background-color: var(--panel);
             margin: 5% auto;
             padding: 20px;
-            border: 1px solid #888;
+            border: 1px solid var(--line-2);
             width: 90%;
             max-width: 350px;
             border-radius: 8px;
@@ -136,7 +138,7 @@
             padding-top: 60px;
         }
         #eyler .close-button {
-            color: #aaa;
+            color: var(--muted);
             float: right;
             font-size: 24px;
             font-weight: bold;
@@ -161,11 +163,11 @@
         footer p { 
         margin: 4px 0; 
         font-size: 0.8rem;
-        color: #a0a0c0;
+        color: var(--muted);
         }
         
         footer a {
-        color: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        color: var(--bg);
         text-decoration: none;
         transition: color 0.3s ease;
         }
@@ -177,14 +179,16 @@
         
         .author { 
         margin-top: 12px; 
-        color: #8888aa;
+        color: var(--muted);
         font-size: 0.75rem;
         }
         
-    </style>
+    
+  #eyler input[type="number"] { background: var(--field); color: var(--accent); }
+  #eyler .header { justify-content: flex-end; }
+  </style>
 
     <div class="header">
-        <h2>Генератор рядов F(i)</h2>
         <button class="info-button" onclick="showInfoModal()">i</button>
     </div>
 
@@ -265,12 +269,7 @@
     </div>
     
     <footer>
-    <p><a href="./index.html">Генератор частот</a></p>
-    <p><a href="./calc_music.html">Анализ музыкального строя</a></p>
-    <p><a href="./kolokol0018.html">Генератор колокольного звона</a></p>
-
-                        
-    <p class="author">Автор</p>
+    <p class="author">meweryk</p>
     </footer>
 </div>
 
@@ -489,5 +488,8 @@
     window.onload = () => setMode('rational');
 </script>
  
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

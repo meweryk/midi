@@ -30,7 +30,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./icon-192.png">
-    <meta name="theme-color" content="#3a4a58">
+    <meta name="theme-color" content="#2d144d">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <title>Генератор частот с FM модуляцией</title>
     <style>
@@ -93,7 +93,7 @@
         }
         .divider {
             height: 2px;
-            background: #999;
+            background: var(--line-2);
             margin: 10px 0;
             width: 100%;
         }
@@ -174,7 +174,7 @@
             font-size: 0.9em;
             border-radius: 4px;
             border: 1px solid var(--border-color);
-            background: white;
+            background: var(--field); color: var(--accent);
         }
         .phase-control {
             display: flex;
@@ -187,7 +187,7 @@
             width: 80px;
             border: 1px solid var(--border-color);
             border-radius: 4px;
-            background: white;
+            background: var(--field); color: var(--accent);
         }
         .wave-controls {
             margin-top: 8px;
@@ -213,9 +213,9 @@
             gap: 10px;
             flex-wrap: wrap;
             padding: 10px;
-            background: rgba(107, 185, 240, 0.1);
+            background: rgba(223, 160, 255, 0.10);
             border-radius: 8px;
-            border: 1px solid rgba(107, 185, 240, 0.3);
+            border: 1px solid rgba(223, 160, 255, 0.30);
         }
         .fm-label {
             font-weight: 600;
@@ -319,7 +319,7 @@
             border: 1px solid var(--border-color);
             padding: 10px;
             border-radius: 6px;
-            background: white;
+            background: var(--panel);
         }
         
         .saved-list-btn {
@@ -328,7 +328,7 @@
             margin: 3px 0;
             padding: 7px;
             text-align: left;
-            background: white;
+            background: var(--panel-2); color: var(--text);
             border: 1px solid var(--border-color);
             border-radius: 6px;
             cursor: pointer;
@@ -336,7 +336,7 @@
         }
         
         .saved-list-btn:hover {
-            background: #f0f4f8;
+            background: var(--line);
             border-color: var(--accent-color);
         }
         
@@ -406,7 +406,7 @@
             border: 1px solid var(--border-color);
             padding: 15px;
             border-radius: 6px;
-            background: white;
+            background: var(--panel);
         }
         
         .quick-preset-container {
@@ -419,7 +419,7 @@
             padding: 10px;
             border: 1px solid var(--border-color);
             border-radius: 6px;
-            background: white;
+            background: var(--field); color: var(--accent);
         }
         #quickSaveBtn {
             padding: 10px 16px;
@@ -490,7 +490,7 @@
             transition: all 0.2s ease;
         }
         .accordion-btn:hover {
-            background-color: #4c5e6f;
+            background-color: var(--line-2);
         }
         .accordion-btn::after {
             content: "▼";
@@ -505,7 +505,7 @@
             border: 1px solid var(--border-color);
             border-top: none;
             border-radius: 0 0 6px 6px;
-            background: white;
+            background: var(--panel);
         }
         @media (max-width: 600px) {
             .accordion-btn {
@@ -570,7 +570,7 @@
         .progress-container {
             margin: 15px 0;
             height: 20px;
-            background-color: #e0e0e0;
+            background-color: var(--line);
             border-radius: 10px;
             overflow: hidden;
         }
@@ -672,51 +672,9 @@
             font-weight: 500;
         }
     </style>
+    <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-    <!-- Шапка сайта (Header/Navbar) с кнопкой всплывающего меню -->
-    <nav class="navbar navbar-dark  navbar-custom fixed-top">
-        <div class="container-fluid">
-            <!-- Заголовок приложения -->
-            <span class="navbar-brand navbar-brand-custom me-auto ms-3 h1">Генератор частот</span>
-            
-            <!-- Кнопка всплывающего меню (Offcanvas Trigger) справа -->
-            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Открыть меню">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            
-            <!-- Всплывающее меню (Offcanvas) -->
-            <div class="offcanvas offcanvas-end offcanvas-custom" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
-                <div class="offcanvas-header">
-                    <h5 class="offcanvas-title navbar-brand-custom" id="offcanvasNavbarLabel">Навигация</h5>
-                    <!-- Кнопка закрытия для темного фона -->
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Закрыть"></button>
-                </div>
-                <div class="offcanvas-body">
-                    <!-- Ссылки пользователя в виде кнопок для удобства -->
-                    <div class="d-grid gap-2">
-                        <a href="./processorG.html" class="btn btn-outline-light">Аудиоплеер с осциллографом</a>
-                        <a href="./kolokol0018.html" class="btn btn-outline-light">Генератор колокольного звона</a>
-                        <a href="./OrganicStudioFinal.html" class="btn btn-outline-light">Pifagor Organic Studio</a>
-                        <a href="./Vortex-gen.html" class="btn btn-outline-light">Vortex генератор</a>
-                        <a href="./container/SWB Generator.html" class="btn btn-outline-light">Генератор бинауральных ритмов</a>
-                        <a href="./calc_music.html" class="btn btn-outline-light">Анализ музыкального строя</a>
-                        <hr class="text-white-50">
-                        <a href="./Raman-ir-uv.html" class="btn btn-outline-light">Конвертер спектров в звук</a>
-                        <a href="./converter-A.html" class="btn btn-outline-light">Конвертер длин волн</a>
-                        <a href="./sound_color_frequency.html" class="btn btn-outline-light">Конвертер частот и цветов спектра</a>
-                        <a href="./Eyler.html" class="btn btn-outline-light">Генератор гармоник</a>
-                        <a href="./container/Spector_bin.html" class="btn btn-outline-light">Спектры биений</a>
-                        <hr class="text-white-50">
-                        <a href="./LICENSE" class="btn btn-outline-light">Лицензионное соглашение</a>
-                        <a href="./README.html" class="btn btn-outline-light">О программе</a>
-                        <hr class="text-white-50">
-                        <a href="https://meweryk.github.io/Wave-of-land/index.html" class="btn btn-outline-light">Ещё проекты</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </nav>
 
 
     <div class="main-content">
@@ -969,7 +927,7 @@
             
             <div class="wav-param">
             <label for="wavBitDepth">Битность:</label>
-            <select id="wavBitDepth" style="width: 100%; background: white; border: 1px solid #d1d9e0; border-radius: 4px; padding: 5px; font-size: 0.9em; height: 31px; box-sizing: border-box;">
+            <select id="wavBitDepth" style="width: 100%; background: var(--field); color: var(--accent); border: 1px solid var(--line-2); border-radius: 4px; padding: 5px; font-size: 0.9em; height: 31px; box-sizing: border-box;">
             <option value="24">24-bit PCM</option>
             <option value="32" selected>32-bit float</option>
             </select>
@@ -979,7 +937,7 @@
             <div class="wav-row">
             <div class="wav-param">
             <label for="wavSampleRate">Частота дискретизации:</label>
-            <select id="wavSampleRate" style="width: 100%; background: white; border: 1px solid #d1d9e0; border-radius: 4px; padding: 5px; font-size: 0.9em; height: 31px; box-sizing: border-box;">
+            <select id="wavSampleRate" style="width: 100%; background: var(--field); color: var(--accent); border: 1px solid var(--line-2); border-radius: 4px; padding: 5px; font-size: 0.9em; height: 31px; box-sizing: border-box;">
             <option value="48000">48 кГц</option>
             </select>
             </div>
@@ -1000,10 +958,11 @@
 
     <!-- Подвал (Footer) - Теперь с fixed-bottom для полной ширины -->
     <footer class="footer-custom py-2 text-center fixed-bottom">
-        <p class="m-0 small">Автор</p>
+        <p class="m-0 small">meweryk</p>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="./pages.js"></script>
+    <script src="./menu.js" data-title="Генератор частот"></script>
   
     <script>
         let audioContext;
@@ -1148,8 +1107,8 @@
             });
         }
         
-        function deleteSavedList(name) {
-            if (confirm(`Вы уверены, что хотите удалить пресет "${name}"?`)) {
+        async function deleteSavedList(name) {
+            if (await MW.confirm(`Вы уверены, что хотите удалить пресет "${name}"?`)) {
                 const savedLists = getSavedFrequencyLists();
                 delete savedLists[name];
                 saveFrequencyLists(savedLists);
@@ -1893,8 +1852,8 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
             return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
         }
         
-        function exportPresets() {
-            const fileName = prompt('Введите название файла (без расширения)', 'frequency') || 'frequency';
+        async function exportPresets() {
+            const fileName = await MW.prompt('Введите название файла (без расширения)', 'frequency') || 'frequency';
             const fullFileName = `${fileName}.csv`;
             
             const savedLists = getSavedFrequencyLists();
@@ -1992,7 +1951,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
             content.style.display = content.style.display === 'block' ? 'none' : 'block';
         }
         
-        function savePresetFromString() {
+        async function savePresetFromString() {
             const input = document.getElementById('quickPresetInput').value.trim();
             if (!input) {
                 alert('Введите частоты');
@@ -2050,7 +2009,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
                 depth: 0
             };
 
-            const presetName = prompt('Введите название пресета для введённой последовательности частот:');
+            const presetName = await MW.prompt('Введите название пресета для введённой последовательности частот:');
             if (!presetName) return;
 
             const presetData = {
@@ -2114,7 +2073,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         document.getElementById('wavModal').style.display = 'block';
         }
         
-        function startWavGeneration() {
+        async function startWavGeneration() {
         console.log('=== DEBUG WAV GENERATION ===');
         console.log('currentPresetName:', currentPresetName);
         console.log('waveType:', currentWaveType);
@@ -2131,7 +2090,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         const maxAllowedFreq = selectedSampleRate / 2;
         
         if (maxSignalFreq > maxAllowedFreq) {
-        if (!confirm(`⚠️ Внимание! Максимальная частота сигнала ${maxSignalFreq} Гц превышает ${maxAllowedFreq} Гц (половина выбранной частоты дискретизации ${selectedSampleRate} Гц).\nЭто вызовет искажения (алиасинг). Продолжить?`)) {
+        if (!await MW.confirm(`⚠️ Внимание! Максимальная частота сигнала ${maxSignalFreq} Гц превышает ${maxAllowedFreq} Гц (половина выбранной частоты дискретизации ${selectedSampleRate} Гц).\nЭто вызовет искажения (алиасинг). Продолжить?`)) {
         return;
         }
         }
@@ -2721,7 +2680,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
     <script>
     if('serviceWorker' in navigator) {
         // Текущая версия (меняйте при каждом деплое)
-        const currentVersion = '16.0';
+        const currentVersion = '17.7';
         
         // Проверяем, показывали ли уже уведомление для этой версии
         const notificationShown = localStorage.getItem(`sw_notify_${currentVersion}`);
@@ -2739,7 +2698,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
             reg.addEventListener('updatefound', () => {
                 const newWorker = reg.installing;
                 
-                newWorker.addEventListener('statechange', () => {
+                newWorker.addEventListener('statechange', async () => {
                     // Когда новый SW установлен и готов к активации
                     if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                         
@@ -2749,7 +2708,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
                             localStorage.setItem(`sw_notify_${currentVersion}`, 'shown');
                             
                             // Спрашиваем пользователя
-                            if (confirm('🔄 Доступна новая версия приложения! Обновить сейчас?')) {
+                            if (await MW.confirm('🔄 Доступна новая версия приложения! Обновить сейчас?')) {
                                 // Отправляем команду на активацию
                                 newWorker.postMessage({ action: 'skipWaiting' });
                             }

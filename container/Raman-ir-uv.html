@@ -38,8 +38,8 @@
 
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            color: #e0e0e0;
+            background: var(--bg);
+            color: var(--text);
             padding: 15px;
             min-height: 100vh;
             line-height: 1.4;
@@ -48,13 +48,14 @@
         .container {
             max-width: 100%;
             margin: 0 auto;
-            background: rgba(47, 79, 79, 0.8);
+            background: var(--panel);
             backdrop-filter: blur(10px);
-            padding: 20px;
+            padding: 50px 20px 20px;
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.1);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
+    position: relative;
+}
 
         h1 {
             text-align: center;
@@ -73,25 +74,25 @@
             display: block;
             margin-bottom: 4px;
             font-weight: 500;
-            color: #a0a0c0;
+            color: var(--muted);
             font-size: 0.9rem;
         }
 
         input[type="text"] {
             width: 100%;
             padding: 10px;
-            background: rgba(30, 30, 45, 0.8);
-            border: 1px solid rgba(100, 100, 150, 0.3);
+            background: var(--field);
+            border: 1px solid var(--line-2);
             border-radius: 6px;
             font-size: 0.9rem;
-            color: #e0e0e0;
+            color: var(--text);
             transition: all 0.3s ease;
         }
 
         input[type="text"]:focus {
-            border-color: #64ffda;
+            border-color: var(--accent);
             outline: none;
-            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.2);
+            box-shadow: 0 0 0 2px rgba(223, 160, 255, 0.2);
         }
 
         /* Адаптивные текстовые поля для спектров */
@@ -99,11 +100,11 @@
             width: 100%;
             min-height: 45px;
             padding: 10px;
-            background: rgba(30, 30, 45, 0.8);
-            border: 1px solid rgba(100, 100, 150, 0.3);
+            background: var(--field);
+            border: 1px solid var(--line-2);
             border-radius: 6px;
             font-size: 0.9rem;
-            color: #e0e0e0;
+            color: var(--text);
             transition: all 0.3s ease;
             resize: vertical;
             overflow-y: auto;
@@ -112,15 +113,15 @@
         }
 
         .spectrum-input:focus {
-            border-color: #64ffda;
+            border-color: var(--accent);
             outline: none;
-            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.2);
+            box-shadow: 0 0 0 2px rgba(223, 160, 255, 0.2);
         }
 
         .btn {
             width: 100%;
             padding: 12px;
-            background: linear-gradient(135deg, #64ffda 0%, #00bcd4 100%);
+            background: linear-gradient(135deg, var(--accent) 0%, #b06be0 100%);
             color: #1a1a2e;
             border: none;
             border-radius: 6px;
@@ -134,7 +135,7 @@
 
         .btn:hover {
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
+            box-shadow: 0 4px 12px rgba(223, 160, 255, 0.3);
         }
 
         .btn:active {
@@ -142,12 +143,12 @@
         }
 
         .info-btn {
-            position: fixed;
-            top: 15px;
-            right: 15px;
+            position: absolute;
+            top: 10px;
+            right: 10px;
             width: 36px;
             height: 36px;
-            background: rgba(100, 255, 218, 0.9);
+            background: rgba(223, 160, 255, 0.9);
             color: #1a1a2e;
             border: none;
             border-radius: 50%;
@@ -164,19 +165,19 @@
 
         .info-btn:hover {
             transform: scale(1.1);
-            box-shadow: 0 6px 16px rgba(100, 255, 218, 0.4);
+            box-shadow: 0 6px 16px rgba(223, 160, 255, 0.4);
         }
 
         .result {
             margin-top: 20px;
             padding: 15px;
-            background: rgba(20, 30, 40, 0.6);
+            background: var(--panel-2);
             border-radius: 6px;
-            border-left: 3px solid #64ffda;
+            border-left: 3px solid var(--accent);
         }
 
         .result h3 {
-            color: #64ffda;
+            color: var(--accent);
             font-size: 0.95rem;
             margin-bottom: 8px;
             font-weight: 500;
@@ -186,25 +187,25 @@
             font-family: 'Consolas', 'Monaco', monospace;
             font-size: 0.85rem;
             line-height: 1.4;
-            background: rgba(10, 15, 25, 0.8);
+            background: var(--field);
             padding: 10px;
             border-radius: 4px;
-            border: 1px solid rgba(100, 255, 218, 0.2);
+            border: 1px solid rgba(223, 160, 255, 0.2);
             white-space: pre-wrap;
             word-wrap: break-word;
-            color: #64ffda;
+            color: var(--accent);
         }
 
         .database {
             margin-top: 25px;
             padding: 15px;
-            background: rgba(20, 30, 40, 0.6);
+            background: var(--panel-2);
             border-radius: 6px;
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
         .database h3 {
-            color: #64ffda;
+            color: var(--accent);
             font-size: 0.95rem;
             margin-bottom: 12px;
             font-weight: 500;
@@ -217,17 +218,17 @@
         .search-input {
             width: 100%;
             padding: 8px 10px;
-            background: rgba(20, 20, 35, 0.8);
-            border: 1px solid rgba(100, 100, 150, 0.3);
+            background: var(--field);
+            border: 1px solid var(--line-2);
             border-radius: 6px;
             font-size: 0.85rem;
-            color: #e0e0e0;
+            color: var(--text);
         }
 
         .search-input:focus {
-            border-color: #64ffda;
+            border-color: var(--accent);
             outline: none;
-            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.2);
+            box-shadow: 0 0 0 2px rgba(223, 160, 255, 0.2);
         }
 
         .substance-list {
@@ -251,12 +252,12 @@
         .substance-btn {
             flex: 1;
             padding: 8px 12px;
-            background: rgba(40, 45, 70, 0.8);
+            background: var(--panel-2);
             border: none;
             cursor: pointer;
             transition: all 0.3s ease;
             font-size: 0.85rem;
-            color: #e0e0e0;
+            color: var(--text);
             text-align: left;
             min-height: 35px;
             display: flex;
@@ -265,7 +266,7 @@
         }
 
         .substance-btn:hover {
-            background: rgba(60, 65, 90, 0.9);
+            background: var(--line);
             transform: translateY(-1px);
         }
 
@@ -306,19 +307,19 @@
         }
 
         .modal-content {
-            background: linear-gradient(135deg, #1e1e2e 0%, #252536 100%);
+            background: var(--panel);
             padding: 25px;
             border-radius: 12px;
             max-width: 500px;
             width: 90%;
             max-height: 80vh;
             overflow-y: auto;
-            border: 1px solid rgba(100, 255, 218, 0.2);
+            border: 1px solid rgba(223, 160, 255, 0.2);
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
         }
 
         .modal h2 {
-            color: #64ffda;
+            color: var(--accent);
             margin-bottom: 15px;
             font-size: 1.2rem;
             font-weight: 500;
@@ -328,7 +329,7 @@
             margin-bottom: 10px;
             line-height: 1.5;
             font-size: 0.9rem;
-            color: #c0c0d0;
+            color: var(--text);
         }
 
         .modal ul {
@@ -339,7 +340,7 @@
         .modal li {
             margin-bottom: 5px;
             font-size: 0.9rem;
-            color: #c0c0d0;
+            color: var(--text);
         }
 
         .close-btn {
@@ -369,17 +370,17 @@
         footer p { 
             margin: 4px 0; 
             font-size: 0.8rem;
-            color: #a0a0c0;
+            color: var(--muted);
         }
         
         footer a {
-            color: #64ffda;
+            color: var(--accent);
             text-decoration: none;
             transition: color 0.3s ease;
         }
         
         footer a:hover {
-            color: #00bcd4;
+            color: #b06be0;
             text-decoration: underline;
         }
         
@@ -400,12 +401,12 @@
         }
 
         ::-webkit-scrollbar-thumb {
-            background: rgba(100, 255, 218, 0.5);
+            background: rgba(223, 160, 255, 0.5);
             border-radius: 3px;
         }
 
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(100, 255, 218, 0.7);
+            background: rgba(223, 160, 255, 0.7);
         }
 
         @media (max-width: 480px) {
@@ -465,12 +466,13 @@
             }
         }
     </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
-    <button class="info-btn" onclick="showInfo()">i</button>
 
     <div class="container">
-        <h1>Конвертер спектров в звук</h1>
+        <button class="info-btn" onclick="showInfo()">i</button>
         
         <div class="form-group">
             <label for="substance">Вещество:</label>
@@ -539,9 +541,7 @@
     </div>
     
     <footer>
-    <p><a href="https://meweryk.github.io/midi/index.html">Генератор частот</a></p>
-    <p><a href="https://meweryk.github.io/midi/calc_music.html">Анализ музыкального строя</a></p>
-    <p class="author">Автор</p>
+    <p class="author">meweryk</p>
     </footer>
 
     <script>
@@ -657,8 +657,8 @@
         }
 
         // Функция для удаления вещества из localStorage
-        function deleteSubstance(substanceName) {
-            if (confirm(`Вы уверены, что хотите удалить вещество "${substanceName}"?`)) {
+        async function deleteSubstance(substanceName) {
+            if (await MW.confirm(`Вы уверены, что хотите удалить вещество "${substanceName}"?`)) {
                 let database = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
                 delete database[substanceName];
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
@@ -904,5 +904,8 @@
             document.getElementById('searchInput').addEventListener('input', filterSubstances);
         });
     </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

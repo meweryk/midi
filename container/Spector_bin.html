@@ -6,65 +6,65 @@
     <title>SPECTRO-BIN PWA — Анализ бинауральных ритмов</title>
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-        body { margin: 0; min-height: 100vh; background: #0a0a0a; font-family: system-ui, -apple-system, 'Segoe UI', monospace; padding: 12px; }
-        .app { max-width: 1400px; margin: 0 auto; background: #1a1a1a; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); overflow: hidden; }
-        .toolbar { padding: 12px 16px; background: #2d2d2d; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid #3a3a3a; position: relative; }
-        .file-label { background: #3a6ea5; color: white; padding: 8px 16px; border-radius: 40px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; max-width: 340px; white-space: nowrap; overflow: hidden; display: inline-flex; align-items: center; }
-        .file-label:hover { background: #2c5a8c; }
+        body { margin: 0; min-height: 100vh; background: var(--bg); font-family: system-ui, -apple-system, 'Segoe UI', monospace; padding: 12px; }
+        .app { max-width: 1400px; margin: 0 auto; background: var(--panel); border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); overflow: hidden; }
+        .toolbar { padding: 12px 16px; background: var(--panel-2); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--panel-2); position: relative; }
+        .file-label { background: var(--line-2); color: white; padding: 8px 16px; border-radius: 40px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; max-width: 340px; white-space: nowrap; overflow: hidden; display: inline-flex; align-items: center; }
+        .file-label:hover { background: #7d3cb0; }
         #fileLabelText { display: inline-block; overflow: hidden; text-overflow: ellipsis; }
-        .status { flex: 1; color: #ccc; font-size: 12px; font-family: monospace; background: #1a1a1a; padding: 6px 12px; border-radius: 20px; word-break: break-word; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .status { flex: 1; color: #ccc; font-size: 12px; font-family: monospace; background: var(--panel); padding: 6px 12px; border-radius: 20px; word-break: break-word; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .status-text { flex: 1; }
         .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-        .brightness { display: flex; align-items: center; gap: 8px; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
+        .brightness { display: flex; align-items: center; gap: 8px; background: var(--panel); padding: 4px 12px; border-radius: 32px; }
         .brightness span { color: #ddd; font-size: 12px; }
         input[type="range"] { width: 100px; cursor: pointer; }
-        .summary-btn { background: #1f9ea1; border: none; color: white; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold; transition: background 0.2s; }
-        .summary-btn:disabled { background: #444; color: #888; cursor: default; }
-        .summary-btn:not(:disabled):hover { background: #178284; }
-        .analysis-settings { display: flex; align-items: center; gap: 6px; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; font-size: 12px; color: #ddd; }
-        .analysis-settings input[type="number"] { width: 52px; background: #2a2a2a; color: white; border: 1px solid #444; border-radius: 4px; padding: 2px 4px; font-size: 12px; font-family: monospace; text-align: center; user-select: text; }
-        .analysis-settings button { background: #3a6ea5; border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
-        .analysis-settings button:disabled { background: #444; color: #888; cursor: default; }
-        .audio-controls { display: flex; gap: 6px; align-items: center; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
-        .audio-controls button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; min-width: 40px; }
-        .mode-buttons { display: flex; gap: 4px; background: #1a1a1a; padding: 4px 8px; border-radius: 32px; }
-        .mode-btn { background: #333; border: none; color: #aaa; padding: 4px 10px; border-radius: 20px; cursor: pointer; font-size: 11px; font-weight: bold; }
-        .mode-btn.active { background: #3a6ea5; color: white; }
-        .time-control { display: flex; gap: 8px; align-items: center; background: #1a1a1a; padding: 4px 12px; border-radius: 32px; }
-        .time-control button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+        .summary-btn { background: var(--ok); border: none; color: white; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold; transition: background 0.2s; }
+        .summary-btn:disabled { background: var(--line); color: var(--muted); cursor: default; }
+        .summary-btn:not(:disabled):hover { background: #2e5a40; }
+        .analysis-settings { display: flex; align-items: center; gap: 6px; background: var(--panel); padding: 4px 12px; border-radius: 32px; font-size: 12px; color: #ddd; }
+        .analysis-settings input[type="number"] { width: 52px; background: var(--panel-2); color: white; border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; font-size: 12px; font-family: monospace; text-align: center; user-select: text; }
+        .analysis-settings button { background: var(--line-2); border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+        .analysis-settings button:disabled { background: var(--line); color: var(--muted); cursor: default; }
+        .audio-controls { display: flex; gap: 6px; align-items: center; background: var(--panel); padding: 4px 12px; border-radius: 32px; }
+        .audio-controls button { background: var(--line-2); border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; min-width: 40px; }
+        .mode-buttons { display: flex; gap: 4px; background: var(--panel); padding: 4px 8px; border-radius: 32px; }
+        .mode-btn { background: var(--line); border: none; color: var(--muted); padding: 4px 10px; border-radius: 20px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .mode-btn.active { background: var(--line-2); color: white; }
+        .time-control { display: flex; gap: 8px; align-items: center; background: var(--panel); padding: 4px 12px; border-radius: 32px; }
+        .time-control button { background: var(--line-2); border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; }
         .time-control span { color: #ffaa44; font-family: monospace; font-size: 13px; }
         .canvas-container { position: relative; background: #000; touch-action: none; display: flex; justify-content: center; }
         canvas { display: block; background: #000; cursor: crosshair; }
-        .resonances { padding: 12px 16px; background: #0a0a0a; border-top: 1px solid #3a3a3a; font-family: monospace; font-size: 11px; }
+        .resonances { padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--panel-2); font-family: monospace; font-size: 11px; }
         .resonances-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
         .resonances-header h4 { margin: 0; color: #ffaa44; font-size: 12px; }
-        .resonances-controls { display: flex; gap: 8px; align-items: center; font-size: 11px; color: #aaa; flex-wrap: wrap; }
-        .resonances-controls select { background: #2a2a2a; color: white; border: 1px solid #3a6ea5; border-radius: 20px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
-        .csv-btn { background: #1f9ea1; border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 11px; font-weight: bold; transition: background 0.2s; margin-left: auto; }
-        .csv-btn:hover:not(:disabled) { background: #178284; }
-        .csv-btn:disabled { background: #444; color: #888; cursor: default; }
+        .resonances-controls { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+        .resonances-controls select { background: var(--panel-2); color: white; border: 1px solid var(--line-2); border-radius: 20px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+        .csv-btn { background: var(--ok); border: none; color: white; padding: 3px 10px; border-radius: 16px; cursor: pointer; font-size: 11px; font-weight: bold; transition: background 0.2s; margin-left: auto; }
+        .csv-btn:hover:not(:disabled) { background: #2e5a40; }
+        .csv-btn:disabled { background: var(--line); color: var(--muted); cursor: default; }
         #peaksCountLabel { color: #ffaa44; font-family: monospace; }
         .resonances-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-        .resonance-item { background: #1a1a1a; padding: 4px 10px; border-radius: 16px; color: #0f0; }
+        .resonance-item { background: var(--panel); padding: 4px 10px; border-radius: 16px; color: #0f0; }
         .peaks-pagination { display: flex; gap: 8px; margin-top: 8px; }
-        .peaks-pagination button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 16px; cursor: pointer; font-size: 11px; }
-        .peaks-pagination button:disabled { background: #444; color: #888; cursor: default; }
-        .legend { padding: 8px 16px; background: #2d2d2d; color: #aaa; font-size: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid #3a3a3a; }
+        .peaks-pagination button { background: var(--line-2); border: none; color: white; padding: 4px 12px; border-radius: 16px; cursor: pointer; font-size: 11px; }
+        .peaks-pagination button:disabled { background: var(--line); color: var(--muted); cursor: default; }
+        .legend { padding: 8px 16px; background: var(--panel-2); color: var(--muted); font-size: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--panel-2); }
         .legend kbd { background: #1e1e1e; padding: 2px 6px; border-radius: 6px; font-family: monospace; color: #ffaa66; }
-        .zoom-reset { background: #2a2a2a; padding: 4px 8px; border-radius: 32px; display: flex; gap: 6px; }
-        .zoom-reset button { background: #3a6ea5; border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; }
-        .info-btn { background: #2a2a2a; border: none; color: #6a9eff; font-size: 20px; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .info-btn:hover { background: #3a6ea5; color: white; }
-        progress { width: 100%; height: 3px; border: none; background: #2a2a2a; }
-        progress::-webkit-progress-bar { background: #2a2a2a; }
-        progress::-webkit-progress-value { background: #3a6ea5; }
-        .scroll-top-btn { position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border-radius: 50%; background: #3a6ea5; color: white; border: none; font-size: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.6); display: none; z-index: 500; align-items: center; justify-content: center; transition: background 0.2s, transform 0.15s; }
+        .zoom-reset { background: var(--panel-2); padding: 4px 8px; border-radius: 32px; display: flex; gap: 6px; }
+        .zoom-reset button { background: var(--line-2); border: none; color: white; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; }
+        .info-btn { background: var(--panel-2); border: none; color: #6a9eff; font-size: 20px; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .info-btn:hover { background: var(--line-2); color: white; }
+        progress { width: 100%; height: 3px; border: none; background: var(--panel-2); }
+        progress::-webkit-progress-bar { background: var(--panel-2); }
+        progress::-webkit-progress-value { background: var(--line-2); }
+        .scroll-top-btn { position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border-radius: 50%; background: var(--line-2); color: white; border: none; font-size: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.6); display: none; z-index: 500; align-items: center; justify-content: center; transition: background 0.2s, transform 0.15s; }
         .scroll-top-btn.visible { display: flex; }
-        .scroll-top-btn:hover { background: #2c5a8c; transform: scale(1.05); }
+        .scroll-top-btn:hover { background: #7d3cb0; transform: scale(1.05); }
         .toast-container { position: fixed; right: 20px; bottom: 80px; z-index: 4000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; max-width: min(420px, calc(100vw - 40px)); }
-        .toast { background: #1f9ea1; color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.65); font-family: monospace; font-size: 12px; border: 1px solid rgba(255,255,255,0.15); pointer-events: auto; cursor: pointer; animation: toastIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1); line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
-        .toast.toast-success { background: linear-gradient(135deg, #1f9ea1, #178284); }
-        .toast.toast-info    { background: linear-gradient(135deg, #3a6ea5, #2c5a8c); }
+        .toast { background: var(--ok); color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.65); font-family: monospace; font-size: 12px; border: 1px solid rgba(255,255,255,0.15); pointer-events: auto; cursor: pointer; animation: toastIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1); line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
+        .toast.toast-success { background: linear-gradient(135deg, var(--ok), #2e5a40); }
+        .toast.toast-info    { background: linear-gradient(135deg, var(--line-2), #7d3cb0); }
         .toast.toast-error   { background: linear-gradient(135deg, #dc3545, #b02a37); }
         .toast.toast-warning { background: linear-gradient(135deg, #fa8231, #e06c1a); }
         .toast .toast-title { font-weight: bold; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
@@ -74,15 +74,15 @@
         @keyframes toastIn { from { opacity: 0; transform: translateX(110%); } to { opacity: 1; transform: translateX(0); } }
         @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(110%); } }
         #summaryModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 3000; justify-content: center; align-items: center; padding: 20px; }
-        #summaryContent { background: #1a1a2a; border-radius: 24px; max-width: 600px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding: 20px; border: 1px solid #1f9ea1; font-family: monospace; }
+        #summaryContent { background: var(--panel); border-radius: 24px; max-width: 600px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--ok); font-family: monospace; }
         #summaryBody { flex: 1; overflow-y: auto; padding-right: 5px; }
         .summary-band-header { font-size: 14px; font-weight: bold; margin-top: 15px; margin-bottom: 8px; border-bottom: 2px solid; padding-bottom: 3px; }
         .summary-list { list-style: none; padding: 0; margin: 0 0 10px 0; font-size: 12px; line-height: 1.5; }
-        .summary-list li { margin-bottom: 6px; padding-left: 10px; border-left: 2px solid #444; }
+        .summary-list li { margin-bottom: 6px; padding-left: 10px; border-left: 2px solid var(--line); }
         .summary-empty { color: #ffaa44; font-style: italic; }
-        .summary-note { color: #aaa; font-size: 11px; margin-top: 20px; font-style: italic; border-top: 1px solid #333; padding-top: 10px; }
-        .summary-pagination { display: none; margin-top: 15px; text-align: center; border-top: 1px solid #333; padding-top: 15px; }
-        .summary-pagination button { background: #1f9ea1; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px; }
+        .summary-note { color: var(--muted); font-size: 11px; margin-top: 20px; font-style: italic; border-top: 1px solid var(--line); padding-top: 10px; }
+        .summary-pagination { display: none; margin-top: 15px; text-align: center; border-top: 1px solid var(--line); padding-top: 15px; }
+        .summary-pagination button { background: var(--ok); color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px; }
         @media (max-width: 700px) {
             .toolbar { flex-direction: column; align-items: stretch; }
             .controls { justify-content: space-between; }
@@ -90,7 +90,12 @@
             .file-label { max-width: 100%; }
             .toast-container { right: 10px; left: 10px; bottom: 70px; max-width: none; }
         }
-    </style>
+    
+/* Кнопка ✕ нужна только во фрейме (processorG); на отдельной странице её заменяет меню */
+body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
+</style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 <div class="app">
@@ -2253,5 +2258,8 @@ self.onmessage = async (e) => {
         if (activeBtn) activeBtn.classList.add('active');
     }
 </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

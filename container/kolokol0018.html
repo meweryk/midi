@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html data-bs-theme="dark" lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,12 +12,12 @@
       padding: 5px;
       max-width: 800px;
       margin: 0 auto;
-      background-color: #b3bcf1;
+      background-color: var(--bg);
       font-size: 0.85rem;
     }
     .card {
       box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-      background-color: #b3bcf1;
+      background-color: var(--bg);
       margin-bottom: 10px;
       border: none;
     }
@@ -32,7 +32,7 @@
     }
     .info-text {
       font-size: 0.8rem;
-      color: #495057;
+      color: var(--muted);
     }
     .input-group-custom {
       display: flex;
@@ -49,18 +49,18 @@
     }
     
     .form-control:focus {
-    background-color: #f1f8e9;
-    border-color: #4fc3f7;
-    box-shadow: 0 0 8px rgba(79, 195, 247, 0.6);
+    background-color: var(--field);
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(223,160,255,.5);
     }
     
     footer {
       margin-top: 20px;
       padding-top: 10px;
-      border-top: 1px solid #dee2e6;
+      border-top: 1px solid var(--line);
       text-align: center;
       font-size: 0.8rem;
-      color: #6c757d;
+      color: var(--muted);
     }
     #chakrasAccordion .accordion-button {
     padding: 0.6rem 0.5rem;
@@ -68,23 +68,23 @@
     }
     .preset-link {
       cursor: pointer;
-      color: #0d6efd;
+      color: var(--accent);
       text-decoration: underline;
     }
     .preset-link:hover {
       text-decoration: none;
     }
     .highlight {
-      background-color: #ffecb3 !important;
-      box-shadow: 0 0 8px rgba(255, 193, 7, 0.6) !important;
+      background-color: rgba(223,160,255,.22) !important;
+      box-shadow: 0 0 8px rgba(223,160,255,.5) !important;
       transition: all 0.5s ease;
     }
     .saved-sets-container {
       margin-top: 20px;
       padding: 15px;
-      background-color: #f8f9fa;
+      background-color: var(--panel);
       border-radius: 5px;
-      border: 1px solid #dee2e6;
+      border: 1px solid var(--line);
     }
     .saved-set-item {
       display: flex;
@@ -92,13 +92,13 @@
       align-items: center;
       padding: 8px 10px;
       margin-bottom: 5px;
-      background-color: white;
+      background-color: var(--panel-2);
       border-radius: 4px;
-      border: 1px solid #dee2e6;
+      border: 1px solid var(--line);
       transition: all 0.3s ease;
     }
     .saved-set-item:hover {
-      background-color: #e9ecef;
+      background-color: var(--line);
     }
     .set-name {
       cursor: pointer;
@@ -106,7 +106,7 @@
     }
     .set-name:hover {
       text-decoration: underline;
-      color: #0d6efd;
+      color: var(--accent);
     }
     .delete-set {
       cursor: pointer;
@@ -137,20 +137,20 @@
     text-align: center;
     margin-bottom: 20px;
     padding: 10px;
-    background: #fff;
+    background: var(--panel);
     border-radius: 10px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    border: 1px solid #eee;
+    border: 1px solid var(--line);
     }
     .frequencies-list {
-    background: #fff;
+    background: var(--panel);
     padding: 10px;
     border-radius: 10px;
     margin-bottom: 10px;
     text-align: center;
     font-size: 0.9rem;
     box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    border: 1px solid #eee;
+    border: 1px solid var(--line);
     }
     .accordion {
     border-radius: 10px;
@@ -158,15 +158,15 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
     .accordion-item {
-    background: #fff;
-    border: 1px solid #eee;
+    background: var(--panel);
+    border: 1px solid var(--line);
     margin-bottom: 8px;
     border-radius: 8px !important;
     transition: all 0.2s ease;
     }
     .accordion-button {
-    background: #9fc3;  
-    color: #333;
+    background: var(--panel-2);  
+    color: var(--text);
     font-weight: 600;
     font-size: 0.9rem;
     padding: 9px 12px;
@@ -174,22 +174,22 @@
     box-shadow: none !important;
     }
     .accordion-button:not(.collapsed) {
-    background: #9fc3f;
-    color: #333;
+    background: var(--line);
+    color: var(--accent);
     box-shadow: none;
     }
     .accordion-button:focus {
     box-shadow: none;
     }
     .accordion-button::after {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23333'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23dfa0ff'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
     background-size: 0.9rem;
     }
     .accordion-body {
-    background: #9fc1;
+    background: var(--panel);
     padding: 10px;
-    border-top: 1px solid #eee;
-    color: #444;
+    border-top: 1px solid var(--line);
+    color: var(--text);
     font-size: 0.85rem;
     }
     .chakra-info {
@@ -207,31 +207,31 @@
     margin-right: 12px;
     font-size: 1rem;
     flex-shrink: 0;
-    background: #f0f0f0;
-    color: #555;
+    background: var(--panel-2);
+    color: var(--muted);
     }
     .frequency-badge {
-    background: #e9ecef;
+    background: var(--line);
     padding: 3px 10px;
     border-radius: 15px;
     font-weight: bold;
     margin-right: 8px;
     font-size: 0.9rem;
-    color: #495057;
+    color: var(--text);
     }
     .footer {
     text-align: center;
     margin-top: 15px;
     font-size: 0.85rem;
-    color: #6c757d;
+    color: var(--muted);
     }
     h1 {
     font-weight: 600;
     font-size: 1.2rem;
-    color: #333;
+    color: var(--accent);
     }
     .subtitle {
-    color: #6c757d;
+    color: var(--muted);
     font-size: 0.95rem;
     }
     .badge {
@@ -242,10 +242,10 @@
     font-size: 0.9rem;
     }
     .accordion-button:not(.collapsed) .chakra-icon {
-    background-color: #e9ecef;
+    background-color: var(--line-2);
     }
     .accordion-button:not(.collapsed) .frequency-badge {
-    background-color: #dee2e6;
+    background-color: var(--line-2);
     }
     
     /* Стили для осцилографа */
@@ -308,15 +308,16 @@
     }
     .progress-info {
     font-size: 0.9rem;
-    color: #666;
+    color: var(--muted);
     margin-top: 10px;
     }
   </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
 </head>
 <body>
   <div class="container-fluid p-0">
     <div class="card p-0 mb-2">
-      <h5 class="mb-2 mt-2 text-center">🔔 Генератор Колокольного Звука</h6>
 
       <div class="mb-2 mt-1">
         <label class="form-label mb-1"><b>Режим звука:</b></label>
@@ -673,13 +674,10 @@
     </div>
     
     <div class="text-center mb-2">
-    <a href="http://www.mif-ua.com/m/archive/article/51055" target="_blank">Про колокола</a><br>
-    <a href="https://meweryk.github.io/midi/calc_music.html">Анализ музыкального строя с оптимизацией</a><br>
-    <a href="https://meweryk.github.io/midi/index.html">Генератор частот</a><br>
-    <a href="https://meweryk.github.io/Wave-of-land/index.html" target="_blank">Другие проекты</a>
+    <a href="http://www.mif-ua.com/m/archive/article/51055" target="_blank">Про колокола</a>
     </div>
     <div class="text-center">
-    <p class="mb-0">© Автор</p>
+    <p class="mb-0">© meweryk</p>
     </div>
     
     </div>
@@ -1557,7 +1555,7 @@
     return;
     }
     
-    const repeats = prompt("Введите количество повторов набора частот:", "1");
+    const repeats = await MW.prompt("Введите количество повторов набора частот:", "1");
     if (!repeats || isNaN(repeats) || parseInt(repeats) <= 0) {
     return;
     }
@@ -1576,7 +1574,7 @@
     default: filenamePrefix = "Звук";
     }
     
-    const additionalName = prompt("Введите дополнительное название для файла:", "");
+    const additionalName = await MW.prompt("Введите дополнительное название для файла:", "");
     const filename = (filenamePrefix ? filenamePrefix + "-" : "") + 
     (additionalName || "звук") + ".wav";
     
@@ -1851,9 +1849,9 @@
   deleteElement.innerHTML = '❌';
   deleteElement.title = 'Удалить набор';
   
-  deleteElement.addEventListener('click', (e) => {
+  deleteElement.addEventListener('click', async (e) => {
   e.stopPropagation();
-  if (confirm(`Удалить набор "${name}"?`)) {
+  if (await MW.confirm(`Удалить набор "${name}"?`)) {
   deleteFrequencySet(name);
   }
   });
@@ -1905,8 +1903,8 @@
   alert(`Набор "${name}" успешно сохранён!`);
   });
   
-  document.getElementById('clearSets').addEventListener('click', () => {
-  if (confirm('Вы уверены, что хотите удалить все сохранённые наборы?')) {
+  document.getElementById('clearSets').addEventListener('click', async () => {
+  if (await MW.confirm('Вы уверены, что хотите удалить все сохранённые наборы?')) {
   clearAllSets();
   }
   });
@@ -2001,10 +1999,10 @@
   document.getElementById('csvFileInput').click();
   });
   
-  document.getElementById('csvFileInput').addEventListener('change', (e) => {
+  document.getElementById('csvFileInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (file) {
-  if (confirm("Импортировать наборы из CSV? Существующие наборы с такими же именами будут перезаписаны.")) {
+  if (await MW.confirm("Импортировать наборы из CSV? Существующие наборы с такими же именами будут перезаписаны.")) {
   importFromCSV(file);
   }
   }
@@ -2037,5 +2035,8 @@
   // Обработчик ресайза окна для перерисовки осциллографа
   window.addEventListener('resize', initOscilloscope);
   </script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
 </body>
 </html>

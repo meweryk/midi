@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДНК: Волна+Кодон Оно · 3D · Термодинамика · WAV</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 10px; }
+        .container { background-color: var(--panel); padding: 15px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); max-width: 680px; width: 100%; position: relative; }
+        h2 { color: var(--accent); text-align: center; margin-top: 0; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: var(--muted); font-weight: 500; }
+        textarea { width: 100%; height: 100px; background-color: var(--bg); color: var(--accent); border: 1px solid var(--line-2); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 15px; resize: vertical; box-sizing: border-box; letter-spacing: 1px; }
+        .filename-input { width: 100%; background-color: var(--bg); color: var(--accent); border: 1px solid var(--line-2); border-radius: 6px; padding: 9px 12px; font-family: monospace; font-size: 14px; box-sizing: border-box; outline: none; }
+        .filename-input:focus { border-color: var(--accent); }
+        .preset-controls { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; min-width: 0; }
+        .preset-select { flex: 1 1 0; min-width: 0; width: 100%; box-sizing: border-box; background-color: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; padding: 9px 12px; font-size: 12px; outline: none; cursor: pointer; }
+        .palette-select { width: 100%; background-color: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 35px 10px 12px; font-size: 11px; font-weight: 500; outline: none; cursor: pointer; margin-bottom: 15px; box-sizing: border-box; appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2338bdf8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 10px auto; transition: all 0.2s; }
+        .palette-select:hover { border-color: var(--accent); box-shadow: 0 0 8px rgba(152, 88, 216, 0.2); }
+        .palette-select option { font-size: 11px; background: var(--bg); color: #e9e1f1; padding: 5px; }
+        .preset-btn { padding: 9px 14px; font-size: 13px; border-radius: 6px; cursor: pointer; border: none; font-weight: bold; }
+        .btn-save { background-color: #883ed2; color: white; font-size: 16px; padding: 9px 14px; }
+        .btn-delete { background-color: #dc2626; color: white; font-size: 16px; padding: 9px 14px; }
+        .btn-convert { background-color: #7c3aed; color: white; flex: 1; }
+        .btn-convert:disabled { background-color: var(--line-2); cursor: not-allowed; opacity: 0.65; }
+        .opt-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 15px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 12px; }
+        .opt-row label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; margin: 0; }
+        .opt-row input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #7c3aed; }
+        .freq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 15px; }
+        .freq-input-group { background: var(--bg); padding: 8px 4px; border-radius: 6px; border: 1px solid var(--line-2); text-align: center; position: relative; }
+        .freq-input-group label { color: var(--accent); font-weight: bold; font-size: 12px; }
+        .freq-input-group input { width: 90%; background: transparent; border: none; border-bottom: 2px solid var(--line-2); color: white; text-align: center; font-size: 13px; outline: none; padding: 4px 0; }
+        .freq-input-group.methyl { border-color: #7c3aed; }
+        .freq-input-group.methyl label { color: #d9c1f1; }
+        .freq-input-group small { color: #7c3aed; font-size: 9px; font-weight: normal; }
+        .edit-ir-btn { position: absolute; top: 2px; right: 2px; background: var(--line); color: var(--muted); border: none; border-radius: 3px; font-size: 10px; padding: 2px 4px; cursor: pointer; opacity: 0.5; }
+        .edit-ir-btn:hover { opacity: 1; background: var(--line-2); color: #fff; }
+        .slider-container { display: flex; align-items: center; gap: 15px; background: var(--bg); padding: 10px 15px; border-radius: 6px; border: 1px solid var(--line-2); }
+        .slider-container input { flex: 1; }
+        .checkbox-container { display: flex; align-items: center; gap: 10px; background: var(--bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line-2); margin-bottom: 8px; cursor: pointer; }
+        .checkbox-container input { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+        .checkbox-container span { color: var(--text); font-size: 13px; font-weight: 500; }
+        .checkbox-container.methyl { border-color: #7c3aed; }
+        .checkbox-container.methyl span { color: #d9c1f1; }
+        .checkbox-container.hydrogen { border-color: #f59e0b; }
+        .checkbox-container.hydrogen span { color: #fde68a; }
+        .checkbox-container.thermo { border-color: #f97316; background: linear-gradient(90deg, rgba(249,115,22,0.06), var(--bg)); }
+        .checkbox-container.thermo span { color: #fdba74; }
+        .checkbox-container.thermo input:checked ~ span { color: #f97316; font-weight: bold; }
+        .checkbox-container.surround { border-color: #22d3ee; background: linear-gradient(90deg, rgba(34,211,238,0.06), var(--bg)); }
+        .checkbox-container.surround span { color: #a5f3fc; }
+        .checkbox-container.surround input:checked ~ span { color: #22d3ee; font-weight: bold; }
+        .checkbox-container.binaural { border-color: #f472b6; background: linear-gradient(90deg, rgba(244,114,182,0.06), var(--bg)); }
+        .checkbox-container.binaural span { color: #fbcfe8; }
+        .checkbox-container.binaural input:checked ~ span { color: #f472b6; font-weight: bold; }
+        .checkbox-container.codon { border-color: #facc15; background: linear-gradient(90deg, rgba(250,204,21,0.06), var(--bg)); }
+        .checkbox-container.codon span { color: #fef08a; }
+        .checkbox-container.codon input:checked ~ span { color: #facc15; font-weight: bold; }
+        .checkbox-container.markers { border-color: #a3e635; }
+        .checkbox-container.markers span { color: #d9f99d; }
+        .checkbox-container.wave { border-color: #34d399; background: linear-gradient(90deg, rgba(52,211,153,0.08), var(--bg)); }
+        .checkbox-container.wave span { color: #a7f3d0; }
+        .checkbox-container.wave input:checked ~ span { color: #34d399; font-weight: bold; }
+        .checkbox-container.wavecodon { border-color: #fb923c; background: linear-gradient(90deg, rgba(251,146,60,0.10), var(--bg)); }
+        .checkbox-container.wavecodon span { color: #fed7aa; }
+        .checkbox-container.wavecodon input:checked ~ span { color: #fb923c; font-weight: bold; }
+        .accordion-group { background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; margin-bottom: 10px; overflow: hidden; }
+        .accordion-group > summary { cursor: pointer; padding: 11px 14px; color: #e9e1f1; font-weight: 600; font-size: 13px; list-style: none; display: flex; justify-content: space-between; align-items: center; user-select: none; letter-spacing: 0.3px; transition: background 0.15s; }
+        .accordion-group > summary:hover { background: #261637; }
+        .accordion-group > summary::-webkit-details-marker { display: none; }
+        .accordion-group > summary::after { content: '▾'; color: var(--muted); transition: transform 0.2s; font-size: 13px; margin-left: 8px; }
+        .accordion-group[open] > summary::after { transform: rotate(180deg); }
+        .accordion-group[open] > summary { border-bottom: 1px solid var(--line); }
+        .accordion-content { padding: 10px 12px 6px; }
+        .accordion-content .checkbox-container:last-child { margin-bottom: 0; }
+        .sub-option { padding: 6px 12px 8px; background: #0f0619; border-top: 1px dashed var(--line); }
+        .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
+        button { padding: 12px 6px; font-size: 13px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        #playBtn { background-color: #6426a3; color: white; }
+        #playBtn.playing { background-color: #e11d48; color: white; }
+        #recordBtn { background-color: #10b981; color: white; }
+        #visionBtn { background-color: #8b5cf6; color: white; }
+        #dna3dBtn { background-color: #6426a3; color: white; }
+        button:disabled { background-color: var(--line-2); cursor: not-allowed; }
+        .progress-container { display: none; margin-top: 15px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 12px 15px; align-items: center; gap: 12px; }
+        .progress-bar { flex: 1; height: 12px; background: var(--panel); border-radius: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, var(--accent)); transition: width 0.15s ease-out; }
+        .progress-label { min-width: 55px; text-align: right; font-family: monospace; color: #34d399; font-weight: bold; font-size: 13px; }
+        .current-step { margin-top: 15px; font-weight: bold; color: #34d399; min-height: 52px; text-align: center; font-family: monospace; background: var(--bg); padding: 10px; border-radius: 6px; line-height: 1.4; }
+        .download-link { display: none; margin-top: 15px; text-align: center; }
+        .download-link a { color: #34d399; font-weight: bold; text-decoration: none; border: 2px dashed #10b981; padding: 12px 24px; border-radius: 6px; display: inline-block; background: rgba(16,185,129,0.05); font-size: 15px; cursor: pointer; }
+        .vision-panel { display: none; margin-top: 20px; background: #0f0817; border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+        .vision-title { text-align: center; font-size: 15px; color: #a78bfa; margin-bottom: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .dna3d-panel { display: none; margin-top: 20px; background: #0f0817; border: 1px solid var(--line); border-radius: 10px; padding: 15px; position: relative; }
+        .dna3d-title { text-align: center; font-size: 15px; color: var(--accent); margin-bottom: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .dna3d-canvas-container { width: 100%; height: 480px; background: #0a0411; border-radius: 8px; border: 1px solid var(--panel); position: relative; overflow: hidden; }
+        .dna3d-controls-overlay { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 5; }
+        .dna3d-btn-small { background: rgba(28, 13, 44, 0.85); border: 1px solid var(--line-2); color: var(--text); padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .canvas-container { display: flex; justify-content: center; align-items: center; margin-bottom: 15px; background: #0a0411; border-radius: 8px; border: 1px solid var(--panel); padding: 10px; }
+        canvas { background: #000; border-radius: 6px; }
+        .spectral-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-family: monospace; font-size: 12px; table-layout: fixed; }
+        .spectral-table td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--panel); vertical-align: middle; }
+        .spectral-table td.param-name { color: var(--muted); white-space: normal; word-wrap: break-word; overflow-wrap: break-word; width: 34%; font-size: 11px; line-height: 1.25; }
+        .spectral-table td.value { color: var(--text); font-weight: bold; width: 22%; }
+        .spectral-table tr:last-child td { border-bottom: none; }
+        .spectral-table tbody tr:hover { background: #211032; }
+        .color-swatch-cell { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #ffffff33; background: var(--line-2); vertical-align: middle; }
+        .spectral-table.hide-third .col-nuc3 { display: none; }
+        .spectral-table.hide-third td.param-name, .spectral-table.hide-third td.value { width: 33%; }
+        .pair-info { margin-top: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 15px; font-family: monospace; font-size: 12px; color: #d6c9e3; }
+        .pair-info-title { color: #a78bfa; font-weight: bold; margin-bottom: 6px; letter-spacing: 1px; }
+        .pair-info.thermo { border-color: #f97316; background: linear-gradient(180deg, rgba(249,115,22,0.04), var(--bg)); }
+        .pair-info.thermo .pair-info-title { color: #f97316; }
+        .pair-info.codon { border-color: #facc15; background: linear-gradient(180deg, rgba(250,204,21,0.04), var(--bg)); }
+        .pair-info.codon .pair-info-title { color: #facc15; }
+        .pair-info.wavecodon { border-color: #fb923c; background: linear-gradient(180deg, rgba(251,146,60,0.05), var(--bg)); }
+        .pair-info.wavecodon .pair-info-title { color: #fb923c; }
+        .data-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--muted); }
+        .data-value { color: var(--text); font-weight: bold; }
+        .data-value.hydrogen { color: #fde68a; }
+        .data-value.thermo { color: #fdba74; }
+        .step-info { margin-top: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 15px; font-family: monospace; font-size: 12px; color: #d6c9e3; }
+        .step-info-title { color: #fbbf24; font-weight: bold; margin-bottom: 6px; letter-spacing: 1px; }
+        .param-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; margin-top: 4px; }
+        .param-cell { display: flex; justify-content: space-between; color: var(--muted); }
+        .param-cell .pv { color: var(--text); font-weight: bold; }
+        .info-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; background: var(--line); color: var(--accent); font-weight: bold; font-size: 16px; font-family: Georgia, serif; font-style: italic; border: 2px solid var(--line-2); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+        .info-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .info-modal-overlay.open { display: flex; }
+        .info-modal { background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; max-width: 720px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 28px 30px 26px; color: #e9e1f1; font-size: 13.5px; line-height: 1.6; position: relative; }
+        .info-modal h3 { color: var(--accent); margin: 0 0 6px; font-size: 19px; }
+        .info-modal h4 { color: #a78bfa; margin: 22px 0 8px; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+        .info-modal code { background: var(--bg); color: var(--accent); padding: 1px 6px; border-radius: 4px; font-family: monospace; font-size: 12.5px; }
+        .info-modal table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; font-family: monospace; }
+        .info-modal table th, .info-modal table td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+        .info-modal table th { background: var(--bg); color: var(--accent); }
+        .info-modal .close-x { position: absolute; top: 14px; right: 16px; background: transparent; color: var(--muted); border: none; font-size: 22px; cursor: pointer; }
+        .info-modal .note.wave { background: rgba(52,211,153,0.08); border-left: 3px solid #34d399; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #a7f3d0; }
+        .info-modal .note.codon { background: rgba(250,204,21,0.08); border-left: 3px solid #facc15; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #fef08a; }
+        .info-modal .note.wavecodon { background: rgba(251,146,60,0.10); border-left: 3px solid #fb923c; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #fed7aa; }
+        .info-modal .note.wav { background: rgba(152, 88, 216, 0.08); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #dbc5f2; }
+        .info-modal .note.convert { background: rgba(167,139,250,0.10); border-left: 3px solid #a78bfa; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #eaddf7; }
+        .info-modal .note.hydrogen { background: rgba(245,158,11,0.10); border-left: 3px solid #f59e0b; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #fde68a; }
+        .info-modal .note.binaural { background: rgba(244,114,182,0.10); border-left: 3px solid #f472b6; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #fbcfe8; }
+        .info-modal .note.ir { background: rgba(251,191,36,0.10); border-left: 3px solid #fbbf24; padding: 8px 12px; margin: 10px 0; border-radius: 4px; color: #fde68a; }
+
+        .ir-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .ir-modal-overlay.open { display: flex; }
+        .ir-modal { background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; max-width: 600px; width: 100%; padding: 22px; position: relative; }
+        .ir-modal h4 { margin-top: 0; color: var(--accent); font-size: 16px; }
+        .ir-modal p { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+        .ir-modal textarea { width: 100%; height: 180px; background: var(--bg); color: #fbbf24; border: 1px solid var(--line-2); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 12px; resize: vertical; box-sizing: border-box; margin-bottom: 12px; }
+        .ir-modal-buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+        .ir-modal-buttons button { padding: 9px 16px; font-size: 13px; border: none; border-radius: 6px; color: white; font-weight: bold; cursor: pointer; }
+    </style>
+    <script src="../splash.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+
+<div id="irModal" class="ir-modal-overlay" onclick="if(event.target===this)closeIRModal()">
+  <div class="ir-modal">
+    <h4>🎛 IR-спектр для <span id="irNucLabel">A</span></h4>
+    <p>Формат: <code>частота, амплитуда; частота, амплитуда</code> или <code>частота; частота</code> (без амплитуд — поровну). Сумма амплитуд автоматически нормализуется к 100%.</p>
+    <textarea id="irTextarea" placeholder="720.4, 2.07; 681.2, 1.22; 650.5, 2.56; ..."></textarea>
+    <div class="ir-modal-buttons">
+      <button onclick="applyIRModal()" style="background:#10b981;">✓ Применить</button>
+      <button onclick="resetIRModal()" style="background:#f59e0b;">↺ Сброс к дефолту</button>
+      <button onclick="resetAllIRSpectrum()" style="background:#7c3aed;">↺↺ Все к дефолту</button>
+      <button onclick="closeIRModal()" style="background:#475569;">✕ Отмена</button>
+    </div>
+  </div>
+</div>
+
+<button class="info-btn" onclick="openInfo()" title="О концепции и функционале">i</button>
+
+<div id="infoModal" class="info-modal-overlay" onclick="if(event.target===this)closeInfo()">
+  <div class="info-modal">
+    <button class="close-x" onclick="closeInfo()" title="Закрыть">×</button>
+
+    <h3>🧬 ДНК: Волна + Кодон Оно, 3D-модель, акустика, термодинамика</h3>
+    <p>Программа превращает последовательность нуклеотидов <code>A, T, G, C</code> в трёхмерную спираль B-ДНК, двухканальный звук и видимый свет.</p>
+
+    <h4>🎛 IR Спектр (аддитивный синтез)</h4>
+    <p>Каждому нуклеотиду сопоставлен ИК-спектр — набор частот с индивидуальными амплитудами (как в настоящей ИК-спектроскопии молекул). При воспроизведении звук нуклеотида — это сумма синусоид всех частот спектра, взвешенных по амплитудам. Сумма амплитуд нормализована к 100%, поэтому пиковый уровень сигнала равен уровню одиночного тона — клиппинга нет.</p>
+    <div class="note ir">⚙ Рядом с каждым полем частоты — кнопка <strong>⚙</strong>. Она открывает окно ввода IR-спектра для нуклеотида: <code>f, a; f, a; ...</code> или просто <code>f; f; ...</code> (без амплитуд — поровну). «Сброс к дефолту» возвращает исходные данные из ИК-таблиц.</div>
+    <div class="note ir">🌈 Пресет «IR Спектр» в списке палитр включает режим. При его выборе поля частот заполняются первыми частотами спектров — эти значения идут только в расчёт резонанса/углов, а звучание берётся из полного спектра.</div>
+    <div class="note ir">📡 <strong>IR-режим:</strong> RMS-компенсация ×<code>1/√(Σa²)</code> (A ≈ ×5.2, T ≈ ×4.1, G ≈ ×6.1, C ≈ ×5.1) — выравнивает громкость хора с одиночным тоном, пик не превышает baseGain. На каждом шаге звучат <strong>ровно два нуклеотида</strong> — по одному с каждой цепи: основная в L, комплементарная в R (жёсткое L/R, как при считывании спирали). Кодонный режим в IR деактивирован автоматически.</div>
+
+    <h4>🔤 Преобразование «текст ↔ ДНК»</h4>
+    <p>Кнопка <strong>«🔤 Преобразовать»</strong> активна только когда есть, что преобразовывать:</p>
+    <ul>
+      <li><strong>Текст → ДНК</strong> — если в поле есть символы вне ATGC (обычный текст). Превращает UTF-8 в ДНК по битам и обрамляет <code>ATG … TAA</code>.</li>
+      <li><strong>ДНК → Текст</strong> — если в поле ДНК <em>со структурой</em>: начинается с <code>ATG</code> и заканчивается одним из стоп-кодонов <code>TAA / TAG / TGA</code>. Старт и стоп снимаются (если включены чекбоксы), остаток переводится в байты по текущей раскладке <code>A=00, T=01, G=10, C=11</code> и далее в UTF-8-текст.</li>
+      <li><strong>Неактивна</strong> — если в поле «голая» ДНК без старт/стоп-обрамления. Это обычный рабочий режим — можно сразу слушать.</li>
+    </ul>
+
+    <h4>🎧 Бинауральный режим (Резонансы связей)</h4>
+    <p>Включение бинаурального режима жестко привязывает основную цепь к левому каналу, а комплементарную — к правому. Это позволяет услышать <strong>биения водородных связей</strong>:</p>
+    <ul>
+      <li><strong>Пара A–T (2 связи):</strong> Разница частот создает пульсацию 10.58 Гц.</li>
+      <li><strong>Пара C–G (3 связи):</strong> Разница частот создает пульсацию 21.16 Гц.</li>
+    </ul>
+    <div class="note binaural">🎧 Для чистого восприятия биений (особенно низких) рекомендуется слушать в наушниках. Бинауральный режим конфликтует с Surround-панорамой (они взаимоисключающие).</div>
+
+    <h4>🌊 Волновой режим</h4>
+    <p>Каждый нуклеотид читается отдельным голосом с длинным затуханием (4 такта), создавая эффект наслоения.</p>
+
+    <h4>🧬 Кодонный режим Оно</h4>
+    <p>Длительность звучания привязана к массе. В данной версии используется только <strong>перекрывающийся шаг 1</strong> (окно из 3 нуклеотидов сдвигается на 1), что упрощает логику и сохраняет модель.</p>
+
+    <h4>💾 WAV-рендер</h4>
+    <p>Запись WAV идентична живому воспроизведению (используется <code>OfflineAudioContext</code>).</p>
+
+    <h4>🌀 Резонансы водородных связей (Палитры 2–6 октав)</h4>
+    <p>В первых пяти пресетах реализован компромисс между физикой масс и квантовыми гармониками водорода, исходя из количества водородных связей между нуклеотидами основной и комплиментарной цепочки <strong>A-T (2)</strong> и <strong>C-G (3)</strong>. При стерео-воспроизведении спиралей ДНК по левому и правому каналу это создаёт цепочку <strong>бинауральных ритмов</strong>. Несущая частота и сами ритмы идеально привязаны к частоте водорода (октавно пониженной до звуковой).</p>
+    <p>Действительно, если мы берем:
+    <br>· A–T (2 связи) = 10.583 Гц (2-я гармоника от 5.2915)
+    <br>· C–G (3 связи) = 21.166 Гц (следующая ступень, 3-й логический уровень / 4-я гармоника)
+    </p>
+    <p>И симметрично центрируем их вокруг 338.65 Гц, то получаем потрясающе точное совпадение с массовыми пропорциями. <strong>Отклонение по массе составляет менее 1%!</strong></p>
+    <div style="background: rgba(15,23,42,0.6); padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid #a78bfa; font-family: monospace; font-size: 13px; line-height: 1.5; color: #cbd5e1;">
+    <div style="color:#a78bfa; font-weight: bold; margin-bottom: 6px; font-family: 'Segoe UI', sans-serif;">3. По массе: 4 октава, Центр 338.65 Гц</div>
+    · Биения A-T: 10.583 Гц (2 гармоника)<br>
+    · Биения C-G: 21.166 Гц (3 гармоника)<br>
+    <span style="color:#38bdf8; font-weight:bold;">G = 328.067</span><br>
+    <span style="color:#f43f5e; font-weight:bold;">A = 333.3585</span><br>
+    <span style="color:#fbbf24; font-weight:bold;">T = 343.9415</span><br>
+    <span style="color:#34d399; font-weight:bold;">C = 349.233</span>
+    </div>
+    <div class="note convert">
+    🔤 <strong>Текст как музыка ДНК:</strong> Функция обратных преобразований позволяет перевести обычные слова в двоичный код, который посредством присвоения четырёх битов <code>00</code>, <code>01</code>, <code>10</code> и <code>11</code> переводится в четыре нуклеотида и проигрывается музыкой ДНК.
+    </div>
+  </div>
+</div>
+
+<div class="container">
+    <div class="subtitle">Волна 0.6/1.5/2.5 · √-физика масс · Lissajous 3D · B-DNA · 🔥 36.6 °C</div>
+
+    <div class="form-group">
+        <label for="dnaInput">Последовательность A/T/G/C или текст для преобразования:</label>
+        <textarea id="dnaInput">ATGGCAATGGCAATGGCAATGGCAATGGCAATGGCAATGGCAATGGCA</textarea>
+    </div>
+
+    <div class="preset-controls">
+        <button class="preset-btn btn-save" onclick="savePreset()" id="savePresetBtn" title="Сохранить пресет">💾</button>
+        <button class="preset-btn btn-delete" onclick="deletePreset()" title="Удалить пресет">🗑</button>
+        <button class="preset-btn btn-convert" onclick="convertTextToDNA()" id="convertBtn" title="Текст → ДНК или ДНК → Текст">🔤 Преобразовать</button>
+    </div>
+
+    <div class="opt-row">
+        <label><input type="checkbox" id="addStartCodon" checked> ATG старт</label>
+        <label><input type="checkbox" id="addStopCodon" checked> TAA стоп</label>
+    </div>
+
+    <div class="preset-controls">
+        <select id="bitMappingSelect" class="palette-select" style="margin-bottom: 0; font-size: 11px;">
+            <option value="ATGC" selected>Биты: A=00 · T=01 · G=10 · C=11</option>
+            <option value="ACGT">Биты: A=00 · C=01 · G=10 · T=11</option>
+            <option value="GATC">Биты: G=00 · A=01 · T=10 · C=11</option>
+            <option value="TGCA">Биты: T=00 · G=01 · C=10 · A=11</option>
+        </select>
+    </div>
+
+    <div class="preset-controls">
+        <select id="presetSelect" class="preset-select" onchange="loadSelectedPreset()">
+            <option value="">-- Выберите сохранённый пресет --</option>
+        </select>
+    </div>
+
+    <label>Настройка частот нуклеотидов (Гц):</label>
+    <div class="freq-grid">
+        <div class="freq-input-group">
+            <button class="edit-ir-btn" onclick="openIRModal('G')" title="IR-спектр G">⚙</button>
+            <label>G</label><br><input type="number" id="freqG" value="328.067" step="0.0001">
+        </div>
+        <div class="freq-input-group">
+            <button class="edit-ir-btn" onclick="openIRModal('A')" title="IR-спектр A">⚙</button>
+            <label>A</label><br><input type="number" id="freqA" value="333.3585" step="0.0001">
+        </div>
+        <div class="freq-input-group">
+            <button class="edit-ir-btn" onclick="openIRModal('T')" title="IR-спектр T">⚙</button>
+            <label>T</label><br><input type="number" id="freqT" value="343.9415" step="0.0001">
+        </div>
+        <div class="freq-input-group">
+            <button class="edit-ir-btn" onclick="openIRModal('C')" title="IR-спектр C">⚙</button>
+            <label>C</label><br><input type="number" id="freqC" value="349.233" step="0.0001">
+        </div>
+        <div class="freq-input-group methyl">
+            <button class="edit-ir-btn" onclick="openIRModal('M')" title="IR-спектр 5mC">⚙</button>
+            <label>5mC<br><small>авто</small></label><input type="number" id="freqM" value="307.2" step="0.0001">
+        </div>
+    </div>
+
+    <label for="paletteSelect">Палитра частот:</label>
+    <select id="paletteSelect" class="palette-select" onchange="applyPalette(this.value)">
+        <option value="irSpectrum" style="color:#fbbf24; font-weight:bold;">🌈 IR Спектр (мультисинус)</option>
+        <option value="massH6">🌀 Резонанс H: 6 октава (Центр 1354.60 Гц)</option>
+        <option value="massH5">🌀 Резонанс H: 5 октава (Центр 677.30 Гц)</option>
+        <option value="massH4" selected>🌀 Резонанс H: 4 октава (Центр 338.65 Гц)</option>
+        <option value="massH3">🌀 Резонанс H: 3 октава (Центр 169.325 Гц)</option>
+        <option value="massH2">🌀 Резонанс H: 2 октава (Центр 84.66 Гц)</option>
+        <option value="massRoot">D: Классическая масса × октава (√-формула)</option>
+        <option value="spectral555">Спектральная 555-якорь</option>
+        <option value="tercia">Натуральная тетрада</option>
+        <option value="phiB">B: Ряд Фибоначчи</option>
+        <option value="phiBprime">B′: φ-середина октавы</option>
+        <option value="ohnoOctave">Оно-октава</option>
+    </select>
+
+    <div class="form-group">
+        <label>Длительность одной единицы: <span id="speedVal">0.45</span> сек</label>
+        <div class="slider-container">
+            <input type="range" id="speedSlider" min="0.05" max="2.0" step="0.05" value="0.45" oninput="document.getElementById('speedVal').innerText=this.value">
+        </div>
+    </div>
+
+    <details class="accordion-group">
+        <summary>🔊 Основные</summary>
+        <div class="accordion-content">
+            <label class="checkbox-container"><input type="checkbox" id="doubleStrandToggle" checked><span>Двойная спираль (комплементарные тона)</span></label>
+            <label class="checkbox-container"><input type="checkbox" id="pairResonanceToggle" checked><span>Добавлять резонансный тон пары</span></label>
+        </div>
+    </details>
+
+    <details class="accordion-group">
+        <summary>🧬 Эпигенетика</summary>
+        <div class="accordion-content">
+            <label class="checkbox-container methyl"><input type="checkbox" id="methylationToggle"><span>🧪 Метилирование: все C → 5mC (~+15 Да)</span></label>
+        </div>
+    </details>
+
+    <details class="accordion-group">
+        <summary>⚛ Квантовые эффекты</summary>
+        <div class="accordion-content">
+            <label class="checkbox-container hydrogen"><input type="checkbox" id="hydrogenQuantToggle" checked><span>⚛ Водородная квантовка биений</span></label>
+            <label class="checkbox-container thermo"><input type="checkbox" id="thermoToggle"><span>🔥 Термо 36.6 °C — ΔG°, диссипация, энтропийный шум</span></label>
+        </div>
+    </details>
+
+    <details class="accordion-group" open>
+        <summary>🌀 Стерео и режимы считывания</summary>
+        <div class="accordion-content">
+            <label class="checkbox-container surround"><input type="checkbox" id="surroundToggle"><span>🌀 Suround-панорама (кумулятивный Twist, диполь A↔B)</span></label>
+            <label class="checkbox-container binaural"><input type="checkbox" id="binauralToggle"><span>🎧 Бинауральный режим (жесткое L/R)</span></label>
+            <label class="checkbox-container codon"><input type="checkbox" id="codonToggle"><span>🧬 Кодонный режим Оно (длительность ∝ массе)</span></label>
+            <label class="checkbox-container wave"><input type="checkbox" id="waveToggle"><span>🌊 Волновой режим (атака 0.6 · сустейн 1.5 · затух. 2.5 такта)</span></label>
+        </div>
+        <div class="sub-option" id="codonOptions" style="display:none;">
+            <label class="checkbox-container markers"><input type="checkbox" id="codonMarkersToggle" checked><span>⚡ Маркеры (ATG старт +, TAA/TAG/TGA стоп −)</span></label>
+        </div>
+        <div class="sub-option" id="comboHint" style="display:none; border-top:none; padding-top:0;">
+            <div class="checkbox-container wavecodon" style="margin-bottom:0;">
+                <span style="font-size:12px;">🔥 Оба режима включены → «Волна + Кодон Оно»</span>
+            </div>
+        </div>
+    </details>
+
+    <div class="form-group" style="margin-top:15px;">
+        <label for="filenameInput">Имя файла WAV (без расширения):</label>
+        <input type="text" id="filenameInput" class="filename-input" value="dna_phonemes" placeholder="dna_phonemes">
+    </div>
+
+    <div class="btn-grid">
+        <button id="playBtn" onclick="togglePlay()">▶ Слушать</button>
+        <button id="recordBtn" onclick="playDNA(true)">💾 WAV</button>
+        <button id="visionBtn" onclick="toggleVisionPanel()">👁 Vision</button>
+        <button id="dna3dBtn" onclick="toggle3DPanel()">🧊 3D Спираль</button>
+    </div>
+
+    <div id="progressContainer" class="progress-container">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">0%</div>
+    </div>
+
+    <div id="status" class="current-step">Готов к работе</div>
+
+    <div id="downloadArea" class="download-link">
+        <a id="wavDownloadLink" href="#" download="dna_phonemes.wav">⬇ Скачать WAV</a>
+    </div>
+
+    <div id="dna3dPanel" class="dna3d-panel">
+        <div class="dna3d-title">🧊 3D Расчётная Модель B-ДНК (Dynamic Window)</div>
+        <div class="dna3d-canvas-container">
+            <div class="dna3d-controls-overlay">
+                <button class="dna3d-btn-small" onclick="reset3DCamera()">🎥 Сбросить камеру</button>
+                <button class="dna3d-btn-small" id="cameraTrackBtn" onclick="toggleCameraTracking()">🎯 Слежение: ВКЛ</button>
+            </div>
+            <div id="dna3dContainer" style="width:100%; height:100%;"></div>
+        </div>
+    </div>
+
+    <div id="visionPanel" class="vision-panel">
+        <div class="vision-title">👁 3D-Интерферограмма Lissajous & Водородные моды биений</div>
+        <div class="canvas-container">
+            <canvas id="visionCanvas" width="300" height="300"></canvas>
+        </div>
+
+        <table class="spectral-table hide-third" id="spectralCardsRow">
+            <tbody>
+                <tr>
+                    <td class="param-name">Нуклеотид</td>
+                    <td class="value"><span id="nucMain" style="color:#38bdf8">-</span></td>
+                    <td class="value"><span id="nucComp" style="color:#f43f5e">-</span></td>
+                    <td class="value col-nuc3"><span id="nucThird" style="color:#facc15">-</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Цвет</td>
+                    <td><span id="swatchMain" class="color-swatch-cell"></span></td>
+                    <td><span id="swatchComp" class="color-swatch-cell"></span></td>
+                    <td class="col-nuc3"><span id="swatchThird" class="color-swatch-cell"></span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Частота звука, Гц</td>
+                    <td class="value"><span id="fSoundMain">0</span></td>
+                    <td class="value"><span id="fSoundComp">0</span></td>
+                    <td class="value col-nuc3"><span id="fSoundThird">0</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Октавное умножение</td>
+                    <td class="value"><span id="octavesMain">+0</span></td>
+                    <td class="value"><span id="octavesComp">+0</span></td>
+                    <td class="value col-nuc3"><span id="octavesThird">+0</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Частота света, ТГц</td>
+                    <td class="value"><span id="fLightMain">0</span></td>
+                    <td class="value"><span id="fLightComp">0</span></td>
+                    <td class="value col-nuc3"><span id="fLightThird">0</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Длина волны (λ), нм</td>
+                    <td class="value"><span id="wavelengthMain">0</span></td>
+                    <td class="value"><span id="wavelengthComp">0</span></td>
+                    <td class="value col-nuc3"><span id="wavelengthThird">0</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Масса основания, Да</td>
+                    <td class="value"><span id="massBaseMain">—</span></td>
+                    <td class="value"><span id="massBaseComp">—</span></td>
+                    <td class="value col-nuc3"><span id="massBaseThird">—</span></td>
+                </tr>
+                <tr>
+                    <td class="param-name">Масса в цепи, Да</td>
+                    <td class="value"><span id="massChainMain">—</span></td>
+                    <td class="value"><span id="massChainComp">—</span></td>
+                    <td class="value col-nuc3"><span id="massChainThird">—</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="pair-info" id="pairInfoResonance">
+            <div class="pair-info-title">РЕЗОНАНС, БИЕНИЯ И ВОДОРОДНАЯ МОДА</div>
+            <div class="data-row">
+                <span>Смешанный цвет:</span>
+                <span id="mixColorLabel" class="data-value" style="display:flex; align-items:center; gap:8px;">
+                    <span id="swatchPair" class="color-swatch-cell" style="width:16px; height:16px;"></span>
+                    <span id="mixColorVal">-</span>
+                </span>
+            </div>
+            <div class="data-row"><span>Масса единицы:</span><span id="massPair" class="data-value">— Да</span></div>
+            <div class="data-row"><span>Частота резонанса f_res:</span><span id="fRes" class="data-value">0 Гц</span></div>
+            <div class="data-row"><span>Средняя длина волны (λ):</span><span id="fPair" class="data-value">0 нм</span></div>
+            <div class="data-row"><span>Биения |f₁−f₂|:</span><span id="fBeat" class="data-value">0 Гц</span></div>
+            <div class="data-row"><span>Водородная мода:</span><span id="fHydrogen" class="data-value hydrogen">— × f_H</span></div>
+            <div class="data-row"><span>Квантованная мода:</span><span id="fHydrogenQuant" class="data-value hydrogen">0 Гц</span></div>
+            <div class="data-row"><span>Углы / Панорама:</span><span id="angleInfo" class="data-value">0° / 0° / 50%–50%</span></div>
+        </div>
+
+        <div class="pair-info codon" id="codonInfoPanel" style="display:none;">
+            <div class="pair-info-title">🧬 КОДОН (Оно: длительность ∝ массе)</div>
+            <div class="data-row"><span>Последовательность:</span><span id="codonSeq" class="data-value">-</span></div>
+            <div class="data-row"><span>Статус:</span><span id="codonStatus" class="data-value">—</span></div>
+            <div class="data-row"><span>Шаг:</span><span id="codonStepInfo" class="data-value">1 (перекрывающийся)</span></div>
+            <div class="data-row"><span>Аминокислота:</span><span id="codonAA" class="data-value">—</span></div>
+            <div class="data-row"><span>Масса кодона (цепь):</span><span id="codonMass" class="data-value">— Да</span></div>
+            <div class="data-row"><span>Коэффициент длительности:</span><span id="codonDurFactor" class="data-value">1.000</span></div>
+            <div class="data-row"><span>Старт кодона:</span><span id="codonStartT" class="data-value">— с</span></div>
+        </div>
+
+        <div class="pair-info thermo" id="thermoPanel" style="display:none;">
+            <div class="pair-info-title">🔥 ТЕРМОДИНАМИКА ШАГА (T = 36.6 °C)</div>
+            <div class="data-row"><span>ΔH° / ΔS° / ΔG°:</span><span id="tDg" class="data-value thermo">—</span></div>
+            <div class="data-row"><span>Q-фактор / γ:</span><span id="tQ" class="data-value thermo">—</span></div>
+            <div class="data-row"><span>Устойчивость |ΔG°|/k_B·T:</span><span id="tStab" class="data-value thermo">—</span></div>
+            <div class="data-row"><span>Частотный сдвиг:</span><span id="tFreqShift" class="data-value thermo">—</span></div>
+            <div class="data-row"><span>Вер-ть пузыря:</span><span id="tBubble" class="data-value thermo">—</span></div>
+            <div class="data-row"><span>Статус:</span><span id="tStatus" class="data-value thermo">—</span></div>
+        </div>
+        <div class="step-info">
+            <div class="step-info-title">ШАГ ДИНУКЛЕОТИДА (6 ПАРАМЕТРОВ B-ДНК)</div>
+            <div class="data-row"><span>Динуклеотид (канонический):</span><span id="stepDinuc" class="data-value">-</span></div>
+            <div class="param-grid">
+                <div class="param-cell"><span>Shift</span><span class="pv" id="pShift">-</span></div>
+                <div class="param-cell"><span>Slide</span><span class="pv" id="pSlide">-</span></div>
+                <div class="param-cell"><span>Rise</span><span class="pv" id="pRise">-</span></div>
+                <div class="param-cell"><span>Tilt</span><span class="pv" id="pTilt">-</span></div>
+                <div class="param-cell"><span>Roll</span><span class="pv" id="pRoll">-</span></div>
+                <div class="param-cell"><span>Twist</span><span class="pv" id="pTwist">-</span></div>
+            </div>
+            <div class="data-row" style="margin-top:6px;"><span>Угловая поправка:</span><span id="stepAngleOffset" class="data-value">0°</span></div>
+            <div class="data-row"><span>Амплитудный множитель:</span><span id="stepAmpFactor" class="data-value">1.00</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ==== КОНСТАНТЫ ==== */
+const PHI = 1.6180339887;
+const INV_PHI = 1 / PHI;
+const PHI_COMP = 1 - INV_PHI;
+const ANGLE_STEP_DEG = 36;
+const COMPLEMENT_SHIFT_DEG = 144;
+const PHASE_SHIFT_DEG = PHI * ANGLE_STEP_DEG;
+const PHYSICS_DEPTH = 0.5;
+const THIRD_ROOT_2 = Math.pow(2, 1/3);
+const TWO_THIRDS_POW_2 = Math.pow(2, 2/3);
+const SQRT_PHI = Math.sqrt(PHI);
+const PHI_1_5 = Math.pow(PHI, 1.5);
+const C_RATIO_A = 465.23 / 400;
+const C_RATIO_T = 521.60 / 400;
+const C_RATIO_C = 620.11 / 400;
+const HYDROGEN_LINE_HZ = 1420405751.768;
+const HYDROGEN_OCTAVE_SHIFT = 22;
+const HYDROGEN_AUDIO_HZ = HYDROGEN_LINE_HZ / Math.pow(2, HYDROGEN_OCTAVE_SHIFT);
+
+const WAVE_ATTACK_D = 0.6;
+const WAVE_SUSTAIN_D = 1.5;
+const WAVE_DECAY_D = 2.5;
+const WAVE_TOTAL_D = WAVE_SUSTAIN_D + WAVE_DECAY_D;
+
+const CHUNK_SIZE = 90;
+let allDnaNodesData = [];
+let currentChunkStart = -1;
+let currentChunkEnd = -1;
+
+const T_BODY_C = 36.6;
+const T_BODY_K = T_BODY_C + 273.15;
+const KB_KCAL = 0.001987204;
+const KB_T = KB_KCAL * T_BODY_K;
+const REF_ABS_DG = 1.5;
+const FREQ_EXPONENT = 0.25;
+
+const NN_THERMO = {
+    'AA': { dH: -7.9,  dS: -22.2 },
+    'AC': { dH: -8.4,  dS: -22.4 },
+    'AG': { dH: -7.8,  dS: -21.0 },
+    'AT': { dH: -7.2,  dS: -20.4 },
+    'CA': { dH: -8.5,  dS: -22.7 },
+    'CC': { dH: -8.0,  dS: -19.9 },
+    'CG': { dH: -10.6, dS: -27.2 },
+    'GA': { dH: -8.2,  dS: -22.2 },
+    'GC': { dH: -9.8,  dS: -24.4 },
+    'TA': { dH: -7.2,  dS: -21.3 }
+};
+
+const CODON_TABLE = {
+    'TTT':'Phe','TTC':'Phe','TTA':'Leu','TTG':'Leu',
+    'CTT':'Leu','CTC':'Leu','CTA':'Leu','CTG':'Leu',
+    'ATT':'Ile','ATC':'Ile','ATA':'Ile','ATG':'Met',
+    'GTT':'Val','GTC':'Val','GTA':'Val','GTG':'Val',
+    'TCT':'Ser','TCC':'Ser','TCA':'Ser','TCG':'Ser',
+    'CCT':'Pro','CCC':'Pro','CCA':'Pro','CCG':'Pro',
+    'ACT':'Thr','ACC':'Thr','ACA':'Thr','ACG':'Thr',
+    'GCT':'Ala','GCC':'Ala','GCA':'Ala','GCG':'Ala',
+    'TAT':'Tyr','TAC':'Tyr','TAA':'STOP','TAG':'STOP',
+    'CAT':'His','CAC':'His','CAA':'Gln','CAG':'Gln',
+    'AAT':'Asn','AAC':'Asn','AAA':'Lys','AAG':'Lys',
+    'GAT':'Asp','GAC':'Asp','GAA':'Glu','GAG':'Glu',
+    'TGT':'Cys','TGC':'Cys','TGA':'STOP','TGG':'Trp',
+    'CGT':'Arg','CGC':'Arg','CGA':'Arg','CGG':'Arg',
+    'AGT':'Ser','AGC':'Ser','AGA':'Arg','AGG':'Arg',
+    'GGT':'Gly','GGC':'Gly','GGA':'Gly','GGG':'Gly'
+};
+const START_CODONS = new Set(['ATG']);
+const STOP_CODONS  = new Set(['TAA', 'TAG', 'TGA']);
+
+const BIT_MAPPINGS = {
+    'ATGC': { name: 'A=00 · T=01 · G=10 · C=11',
+              nucToBits: { 'A':'00', 'T':'01', 'G':'10', 'C':'11' },
+              bitsToNuc: { '00':'A', '01':'T', '10':'G', '11':'C' } },
+    'ACGT': { name: 'A=00 · C=01 · G=10 · T=11',
+              nucToBits: { 'A':'00', 'C':'01', 'G':'10', 'T':'11' },
+              bitsToNuc: { '00':'A', '01':'C', '10':'G', '11':'T' } },
+    'GATC': { name: 'G=00 · A=01 · T=10 · C=11',
+              nucToBits: { 'G':'00', 'A':'01', 'T':'10', 'C':'11' },
+              bitsToNuc: { '00':'G', '01':'A', '10':'T', '11':'C' } },
+    'TGCA': { name: 'T=00 · G=01 · C=10 · A=11',
+              nucToBits: { 'T':'00', 'G':'01', 'C':'10', 'A':'11' },
+              bitsToNuc: { '00':'T', '01':'G', '10':'C', '11':'A' } }
+};
+
+let thermoEnabled = false;
+let surroundEnabled = false;
+let binauralEnabled = false;
+let codonEnabled = false;
+let codonMarkersEnabled = true;
+let waveEnabled = false;
+let comboMode = false;
+
+let cumulativeTwist = [];
+
+let sectorColorsCurrent = [];
+let sectorColorsStart = [];
+let sectorColorsTarget = [];
+let sectorRotationCurrent = 0;
+let sectorRotationStart = 0;
+let sectorRotationTarget = 0;
+let sectorTransitionStartMs = 0;
+let sectorTransitionDurationMs = 450;
+let sectorCount = 0;
+const SECTOR_STOPS = 360;
+
+function getBlendDegForCount(N) { return N === 6 ? 10 : 15; }
+
+function buildCumulativeTwist() {
+    cumulativeTwist = [0];
+    let sum = 0;
+    for (let k = 0; k < sequenceArray.length - 1; k++) {
+        const dinuc = sequenceArray[k] + sequenceArray[k + 1];
+        const s = getStepInfo(dinuc);
+        sum += s.Twist;
+        cumulativeTwist.push(sum);
+    }
+}
+
+function angleToWeights(angleDeg) {
+    const rad = angleDeg * Math.PI / 180;
+    const c = Math.cos(rad / 2);
+    const s = Math.sin(rad / 2);
+    return { left: c * c, right: s * s };
+}
+
+function hashCode(i) {
+    const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+}
+
+function getThermo(canonical) {
+    const nn = NN_THERMO[canonical] || NN_THERMO['AT'];
+    const dG = nn.dH - T_BODY_K * nn.dS / 1000;
+    const absDG = Math.abs(dG);
+    const kNorm = absDG / REF_ABS_DG;
+    const freqScale = Math.pow(kNorm, FREQ_EXPONENT);
+    const Q = 10 + 25 * Math.min(2.5, kNorm) / 2.5;
+    const gamma = 1 / (2 * Q);
+    const stability = absDG / KB_T;
+    const bubbleProb = Math.max(0, Math.min(0.5, Math.exp(-stability)));
+    return { dH: nn.dH, dS: nn.dS, dG, absDG, kNorm, freqScale, Q, gamma, stability, bubbleProb };
+}
+
+function getHydrogenQuantizedBeat(f1, f2) {
+    const rawBeat = Math.abs(f1 - f2);
+    if (rawBeat === 0) return { beat: 0, quantizedBeat: 0, hydrogenHarmonic: 0 };
+    const ratio = rawBeat / HYDROGEN_AUDIO_HZ;
+    const nearest = Math.max(1/12, Math.round(ratio * 12) / 12);
+    return { beat: rawBeat, quantizedBeat: nearest * HYDROGEN_AUDIO_HZ, hydrogenHarmonic: nearest };
+}
+
+const MASS_DATA = {
+    'A': { base: 135.13, chain: 313.21, free: 331.22, name: 'Аденин' },
+    'T': { base: 126.11, chain: 304.20, free: 322.21, name: 'Тимин' },
+    'G': { base: 151.13, chain: 329.21, free: 347.22, name: 'Гуанин' },
+    'C': { base: 111.10, chain: 289.18, free: 307.20, name: 'Цитозин' },
+    'M': { base: 126.13, chain: 304.21, free: 322.23, name: '5-метилцитозин' }
+};
+function computeMethylFreq(freqC) { return freqC * Math.sqrt(MASS_DATA['C'].chain / MASS_DATA['M'].chain); }
+function displayNuc(n) { return (n === 'M') ? '5mC' : n; }
+
+/* ==== IR СПЕКТРЫ (ДЕФОЛТ + ХРАНЕНИЕ) ==== */
+const IR_SPECTRUM_DEFAULT = {
+    A: [[720.476, 2.072], [681.213, 1.219], [650.457, 2.559], [610.758, 2.620], [591.126, 3.047], [587.200, 2.986], [567.350, 4.144], [364.928, 0.609], [350.095, 0.244], [328.937, 4.509], [320.866, 4.388], [319.121, 4.509], [316.503, 4.022], [309.523, 2.194], [298.399, 3.656], [290.982, 2.620], [285.529, 1.645], [273.314, 2.803], [252.156, 4.936], [245.612, 5.241], [223.145, 4.388], [205.040, 2.316], [199.151, 3.352], [190.862, 4.692], [185.190, 4.388], [173.848, 3.900], [172.757, 3.900], [157.924, 2.925], [140.256, 2.986], [129.132, 3.656], [118.443, 3.473]],
+    T: [[692.337, 4.336], [667.907, 3.811], [644.567, 0.657], [637.587, 0.263], [622.537, 0.723], [378.888, 2.562], [365.582, 2.037], [316.285, 2.431], [316.067, 2.431], [301.671, 3.285], [300.362, 3.219], [297.962, 4.074], [274.623, 4.862], [271.569, 4.205], [265.025, 4.205], [262.408, 3.942], [224.453, 5.059], [214.638, 5.191], [203.949, 4.862], [183.882, 5.650], [177.992, 5.256], [163.596, 4.468], [161.633, 4.862], [159.669, 5.125], [157.488, 4.862], [126.514, 3.811], [104.047, 3.811]],
+    G: [[724.620, 1.592], [679.686, 1.642], [652.420, 2.587], [634.534, 2.139], [621.882, 2.488], [588.072, 2.587], [370.599, 0.199], [365.582, 0.348], [357.075, 2.886], [341.588, 2.736], [338.752, 3.234], [322.175, 2.090], [319.121, 2.985], [309.305, 3.284], [299.926, 1.891], [275.495, 2.886], [265.243, 3.483], [256.082, 3.085], [244.303, 3.284], [207.221, 3.284], [192.825, 3.284], [187.808, 3.284], [183.227, 3.831], [170.140, 3.483], [153.344, 3.483], [150.508, 3.582], [119.098, 3.930], [132.185, 3.284], [129.350, 3.930], [121.933, 3.483], [118.225, 3.831], [117.135, 4.030], [110.373, 3.930], [109.500, 3.930]],
+    C: [[737.926, 1.457], [692.119, 1.905], [638.678, 4.706], [610.103, 3.081], [586.764, 3.361], [362.746, 0.224], [352.494, 2.577], [328.282, 2.633], [319.993, 1.345], [297.962, 3.754], [281.821, 4.314], [278.767, 2.129], [270.260, 3.473], [252.156, 4.426], [220.745, 4.706], [218.782, 4.818], [217.037, 4.706], [214.856, 4.706], [178.210, 3.922], [172.975, 3.361], [170.576, 3.473], [152.908, 4.426], [149.199, 4.538], [131.313, 3.697], [127.823, 4.146], [126.514, 3.361], [116.480, 3.361], [112.990, 3.697], [111.900, 3.697]]
+};
+
+function normalizeIR(arr) {
+    const sum = arr.reduce((s, [, a]) => s + a, 0) || 1;
+    return arr.map(([f, a]) => [f, a / sum]);
+}
+
+/* ==== RMS-КОМПЕНСАЦИЯ: 1/√(Σa²) — выравнивает громкость хора с одиночным тоном ==== */
+function getIRCompensation(spectrumArr) {
+    const sumSq = spectrumArr.reduce((s, [, a]) => s + a * a, 0);
+    return sumSq > 0 ? 1 / Math.sqrt(sumSq) : 1;
+}
+
+function buildDefaultIRSpectrum() {
+    const out = {};
+    for (const k of ['A', 'T', 'G', 'C']) out[k] = normalizeIR(IR_SPECTRUM_DEFAULT[k]);
+    const mcRatio = Math.sqrt(MASS_DATA.C.chain / MASS_DATA.M.chain);
+    out.M = out.C.map(([f, a]) => [f * mcRatio, a]);
+    return out;
+}
+function loadIRSpectrumFromStorage() {
+    try {
+        const saved = localStorage.getItem('dna_ir_spectrum_v1');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            const out = {};
+            for (const k of ['A', 'T', 'G', 'C', 'M']) {
+                if (Array.isArray(parsed[k]) && parsed[k].length) {
+                    out[k] = parsed[k].map(([f, a]) => [Number(f), Number(a)]);
+                }
+            }
+            for (const k of ['A', 'T', 'G', 'C', 'M']) {
+                if (!out[k]) { const d = buildDefaultIRSpectrum(); out[k] = d[k]; }
+            }
+            return out;
+        }
+    } catch (e) {}
+    return buildDefaultIRSpectrum();
+}
+function saveIRSpectrum() {
+    try { localStorage.setItem('dna_ir_spectrum_v1', JSON.stringify(IR_SPECTRUM)); } catch (e) {}
+}
+let IR_SPECTRUM = loadIRSpectrumFromStorage();
+let useIRSpectrum = false;
+
+function parseIRInput(text) {
+    const out = [];
+    const parts = String(text).split(/[;\n]+/);
+    for (const p of parts) {
+        const t = p.trim();
+        if (!t) continue;
+        const vals = t.split(',').map(x => parseFloat(x.trim())).filter(x => isFinite(x) && x > 0);
+        if (!vals.length) continue;
+        if (vals.length === 1) out.push([vals[0], 1.0]);
+        else out.push([vals[0], vals[1]]);
+    }
+    return out;
+}
+function formatIRSpectrum(arr) {
+    return arr.map(([f, a]) => `${Number(f).toFixed(3)}, ${Number(a).toFixed(4)}`).join('; ');
+}
+let _currentIRNuc = 'A';
+function openIRModal(nuc) {
+    _currentIRNuc = nuc;
+    document.getElementById('irNucLabel').innerText = nuc === 'M' ? '5mC' : nuc;
+    document.getElementById('irTextarea').value = formatIRSpectrum(IR_SPECTRUM[nuc] || []);
+    document.getElementById('irModal').classList.add('open');
+}
+function closeIRModal() { document.getElementById('irModal').classList.remove('open'); }
+function applyIRModal() {
+    const txt = document.getElementById('irTextarea').value;
+    const parsed = parseIRInput(txt);
+    if (!parsed.length) { alert('Пустой или неверный спектр'); return; }
+    IR_SPECTRUM[_currentIRNuc] = normalizeIR(parsed);
+    saveIRSpectrum();
+    closeIRModal();
+    if (useIRSpectrum) {
+        const f = PALETTE_DEFS.irSpectrum.calc();
+        setFrequencyFields(f.G, f.A, f.T, f.C, f.M);
+    }
+    if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    document.getElementById('status').innerText = `IR-спектр ${_currentIRNuc === 'M' ? '5mC' : _currentIRNuc} обновлён (${parsed.length} пиков)`;
+}
+function resetIRModal() {
+    const def = buildDefaultIRSpectrum();
+    if (!def[_currentIRNuc]) { alert('Нет дефолта'); return; }
+    IR_SPECTRUM[_currentIRNuc] = def[_currentIRNuc];
+    saveIRSpectrum();
+    document.getElementById('irTextarea').value = formatIRSpectrum(IR_SPECTRUM[_currentIRNuc]);
+    if (useIRSpectrum) {
+        const f = PALETTE_DEFS.irSpectrum.calc();
+        setFrequencyFields(f.G, f.A, f.T, f.C, f.M);
+    }
+    document.getElementById('status').innerText = `IR-спектр ${_currentIRNuc === 'M' ? '5mC' : _currentIRNuc} сброшен`;
+}
+function resetAllIRSpectrum() {
+    IR_SPECTRUM = buildDefaultIRSpectrum();
+    saveIRSpectrum();
+    closeIRModal();
+    if (useIRSpectrum) {
+        const f = PALETTE_DEFS.irSpectrum.calc();
+        setFrequencyFields(f.G, f.A, f.T, f.C, f.M);
+    }
+    document.getElementById('status').innerText = 'Все IR-спектры сброшены к дефолту';
+}
+
+const SPEED_OF_LIGHT = 299792458;
+const STORAGE_KEY = 'dna_saved_sequences_v1';
+const LEGACY_STORAGE_KEYS = ['dna_saved_sequences_v2', 'dna_saved_sequences'];
+const COMPLEMENT_MAP = { 'A': 'T', 'T': 'A', 'G': 'C', 'C': 'G', 'M': 'G' };
+const LOOKAHEAD_MS = 25.0;
+const SCHEDULE_AHEAD_TIME = 0.2;
+const WAV_SAMPLE_RATE = 44100;
+const TARGET_CHUNK_DURATION = 5.0;
+const MIN_CHUNK_PAIRS = 5;
+const MAX_CHUNK_PAIRS = 60;
+const SPRITE_LIMIT = 120;
+
+const BASE_MASS_CCC = MASS_DATA.C.chain * 3;
+
+function getCodonMass(codon) {
+    let m = 0;
+    for (const n of codon) {
+        const md = MASS_DATA[n];
+        if (md) m += md.chain;
+    }
+    return m;
+}
+function getCodonDurationFactor(codon) {
+    return getCodonMass(codon) / BASE_MASS_CCC;
+}
+function getComplementCodon(codon) {
+    let c = '';
+    for (const n of codon) c += COMPLEMENT_MAP[n] || 'A';
+    return c;
+}
+
+function getBitMapping() {
+    const key = document.getElementById('bitMappingSelect').value;
+    return BIT_MAPPINGS[key] || BIT_MAPPINGS.ATGC;
+}
+function bytesToDNAWithMapping(bytes, mapping) {
+    let dna = '';
+    for (const b of bytes) {
+        const bin = b.toString(2).padStart(8, '0');
+        for (let i = 0; i < 8; i += 2) dna += mapping.bitsToNuc[bin.substr(i, 2)];
+    }
+    return dna;
+}
+function dnaToBytesWithMapping(dna, mapping) {
+    let bits = '';
+    for (const n of dna) {
+        const key = (n === 'M') ? 'C' : n;
+        bits += mapping.nucToBits[key] || '00';
+    }
+    const bytes = [];
+    for (let i = 0; i + 7 < bits.length; i += 8) bytes.push(parseInt(bits.substr(i, 8), 2));
+    return bytes;
+}
+function looksLikeDNA(s) {
+    const cleaned = s.replace(/\s/g, '').toUpperCase();
+    return cleaned.length > 0 && /^[ATGC]+$/.test(cleaned);
+}
+
+/* ==== ПРОВЕРКА СТРУКТУРЫ ДНК ==== */
+function analyzeDNAInput(raw) {
+    const cleaned = String(raw || '').toUpperCase().replace(/\s/g, '');
+    const isDNA = /^[ATGC]+$/.test(cleaned);
+    if (!isDNA) return { kind: 'text', cleaned };
+    const hasATG = cleaned.startsWith('ATG');
+    const stopMatch = cleaned.match(/(TAA|TAG|TGA)$/);
+    const hasStop = !!stopMatch;
+    const stopCodon = stopMatch ? stopMatch[1] : null;
+    const isStructured = hasATG && hasStop && cleaned.length > 6;
+    return { kind: isStructured ? 'structured' : 'bare', cleaned, hasATG, hasStop, stopCodon, isDNA: true };
+}
+
+/* ==== ОБНОВЛЕНИЕ СОСТОЯНИЯ КНОПКИ ==== */
+function updateConvertButtonState() {
+    const field = document.getElementById('dnaInput');
+    const btn = document.getElementById('convertBtn');
+    if (!field || !btn) return;
+    const raw = field.value.trim();
+    if (!raw) {
+        btn.disabled = true;
+        btn.title = 'Поле пустое';
+        return;
+    }
+    const info = analyzeDNAInput(raw);
+    if (info.kind === 'text') {
+        btn.disabled = false;
+        btn.title = 'Текст → ДНК (UTF-8 → биты → нуклеотиды + ATG/TAA)';
+        return;
+    }
+    if (info.kind === 'structured') {
+        btn.disabled = false;
+        btn.title = `ДНК → Текст (снять ATG…${info.stopCodon}, декодировать по битам)`;
+        return;
+    }
+    btn.disabled = true;
+    btn.title = 'Голая ДНК без структуры. Для декодирования нужен ATG…TAA/TAG/TGA, либо введите текст для кодирования.';
+}
+
+function convertTextToDNA() {
+    const field = document.getElementById('dnaInput');
+    const raw = field.value;
+    if (!raw.trim()) {
+        document.getElementById('status').innerText = '⚠️ Поле пустое';
+        return;
+    }
+    const mapping = getBitMapping();
+    const statusEl = document.getElementById('status');
+    const info = analyzeDNAInput(raw);
+
+    if (info.kind === 'text') {
+        // === ТЕКСТ → ДНК ===
+        const bytes = new TextEncoder().encode(raw);
+        const dnaBody = bytesToDNAWithMapping(bytes, mapping);
+        const addStart = document.getElementById('addStartCodon').checked;
+        const addStop  = document.getElementById('addStopCodon').checked;
+        let final = '';
+        if (addStart) final += 'ATG';
+        final += dnaBody;
+        if (addStop) final += 'TAA';
+        field.value = final;
+        const parts = [`${bytes.length} байт`, `${bytes.length * 8} бит`];
+        if (addStart) parts.push('+ATG');
+        if (addStop) parts.push('+TAA');
+        statusEl.innerHTML = `📝 → 🧬 <strong>Текст → ДНК</strong> · ${parts.join(' · ')} → ${final.length} нукл. · раскладка ${mapping.name}`;
+    } else if (info.kind === 'structured') {
+        // === ДНК → ТЕКСТ ===
+        const stripStart = document.getElementById('addStartCodon').checked;
+        const stripStop  = document.getElementById('addStopCodon').checked;
+        let dna = info.cleaned;
+        let stripped = 0;
+        if (stripStart && dna.startsWith('ATG')) { dna = dna.slice(3); stripped += 3; }
+        if (stripStop) {
+            if (dna.endsWith('TAA')) { dna = dna.slice(0, -3); stripped += 3; }
+            else if (dna.endsWith('TAG')) { dna = dna.slice(0, -3); stripped += 3; }
+            else if (dna.endsWith('TGA')) { dna = dna.slice(0, -3); stripped += 3; }
+        }
+        const bytes = dnaToBytesWithMapping(dna, mapping);
+        try {
+            const text = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+            field.value = text;
+            statusEl.innerHTML = `🧬 → 📝 <strong>ДНК → текст</strong> · ${raw.length} симв. → ${bytes.length} байт · раскладка ${mapping.name}${stripped ? ` · снято ${stripped} нт` : ''}`;
+        } catch (e) {
+            statusEl.innerText = '⚠️ Не удалось декодировать ДНК в текст: ' + e.message;
+        }
+    } else {
+        // ДНК без структуры — ничего не делаем
+        statusEl.innerText = '⚠️ Нет структуры: нужен ATG в начале и TAA/TAG/TGA в конце, либо введите текст';
+    }
+    if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    updateConvertButtonState();
+}
+
+let currentColorRGB = { r: 56, g: 189, b: 248 };
+let startColorRGB = { r: 56, g: 189, b: 248 };
+let targetColorRGB = { r: 56, g: 189, b: 248 };
+let colorTransitionStartTime = 0;
+let colorTransitionDuration = 450;
+let rotationAngle3D = 0;
+let _freqMManualOverride = false;
+
+function parseRGB(str) {
+    if (!str) return { r: 56, g: 189, b: 248 };
+    const m = str.match(/\d+/g);
+    return m ? { r: +m[0], g: +m[1], b: +m[2] } : { r: 56, g: 189, b: 248 };
+}
+
+const PALETTE_DEFS = {
+    irSpectrum: { defaultG: 328.067, calc: () => ({
+        G: IR_SPECTRUM.G[0][0],
+        A: IR_SPECTRUM.A[0][0],
+        T: IR_SPECTRUM.T[0][0],
+        C: IR_SPECTRUM.C[0][0],
+        M: IR_SPECTRUM.M[0][0]
+    })},
+    massH6: { defaultG: 1312.268, calc: () => ({ G: 1312.268, A: 1333.434, T: 1375.766, C: 1396.932 }) },
+    massH5: { defaultG: 656.134, calc: () => ({ G: 656.134, A: 666.717, T: 687.883, C: 698.466 }) },
+    massH4: { defaultG: 328.067, calc: () => ({ G: 328.067, A: 333.3585, T: 343.9415, C: 349.233 }) },
+    massH3: { defaultG: 164.0335, calc: () => ({ G: 164.0335, A: 166.6793, T: 171.9708, C: 174.6165 }) },
+    massH2: { defaultG: 82.0168, calc: () => ({ G: 82.0168, A: 83.3396, T: 85.9854, C: 87.3083 }) },
+    standard: { defaultG: 550.0, calc: g => ({ G: g, A: g * 545.6 / 550.0, T: g * 543.4 / 550.0, C: g * 537.8 / 550.0 }) },
+    massRoot: { defaultG: 550.0, calc: g => { const mG = MASS_DATA.G.chain; return { G: g, A: g * Math.sqrt(mG / MASS_DATA.A.chain), T: g * Math.sqrt(mG / MASS_DATA.T.chain), C: g * Math.sqrt(mG / MASS_DATA.C.chain) }; } },
+    spectral555: { defaultG: 433.95, calc: g => { const k = g / 433.95; return { G: g, A: 477.31 * k, T: 506.17 * k, C: 568.06 * k }; } },
+    tercia: { defaultG: 338.65, calc: g => ({ G: g, A: g * 5 / 4, T: g * 3 / 2, C: g * 2 }) },
+    phiB: { defaultG: 264.0, calc: g => ({ G: g, A: g * SQRT_PHI, T: g * PHI, C: g * PHI_1_5 }) },
+    phiBprime: { defaultG: 196.0, calc: g => ({ G: g, A: g * Math.pow(PHI, 1 / PHI), T: g * Math.pow(PHI, 2 / PHI), C: g * Math.pow(PHI, 3 / PHI) }) },
+    ohnoOctave: { defaultG: 338.65, calc: () => ({ G: 338.65, A: 693.5552, T: 2109.1122, C: 1079.95 }) }
+};
+
+function setFrequencyFields(G, A, T, C, M) {
+    document.getElementById('freqG').value = G.toFixed(4);
+    document.getElementById('freqA').value = A.toFixed(4);
+    document.getElementById('freqT').value = T.toFixed(4);
+    document.getElementById('freqC').value = C.toFixed(4);
+    document.getElementById('freqM').value = (M !== undefined ? M : computeMethylFreq(C)).toFixed(4);
+    _freqMManualOverride = false;
+}
+function resetToStandard() {
+    const f = PALETTE_DEFS.massH4.calc();
+    setFrequencyFields(f.G, f.A, f.T, f.C);
+    document.getElementById('paletteSelect').value = 'massH4';
+    useIRSpectrum = false;
+    const codonChk = document.getElementById('codonToggle');
+    if (codonChk) codonChk.disabled = false;
+}
+async function applyPalette(mode) {
+    const def = PALETTE_DEFS[mode];
+    if (!def) return resetToStandard();
+
+    if (mode === 'irSpectrum') {
+        useIRSpectrum = true;
+        const f = def.calc();
+        setFrequencyFields(f.G, f.A, f.T, f.C, f.M);
+
+        // В IR-режиме кодонная логика несовместима с «1 нукл./цепь»
+        const codonChk = document.getElementById('codonToggle');
+        if (codonChk) {
+            codonChk.checked = false;
+            codonChk.disabled = true;
+            codonEnabled = false;
+            updateModeHint();
+            if (!isPlaying) updateSpectralCardsVisibility();
+        }
+
+        document.getElementById('status').innerHTML =
+            '🌈 <strong style="color:#fbbf24;">IR-режим:</strong> RMS-компенсация ×1/√(Σa²) · 1 нукл./цепь (L=основная, R=комплемент) · кодон деактивирован';
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+        return;
+    }
+
+    useIRSpectrum = false;
+    const codonChk = document.getElementById('codonToggle');
+    if (codonChk) codonChk.disabled = false;
+
+    if (mode.startsWith('massH')) {
+        const f = def.calc();
+        setFrequencyFields(f.G, f.A, f.T, f.C);
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+        return;
+    }
+    if (mode === 'ohnoOctave') {
+        setFrequencyFields(338.65, 693.5552, 2109.1122, 1079.95);
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+        return;
+    }
+    const input = await MW.prompt(`Задайте частоту G (Гц), по умолчанию ${def.defaultG.toFixed(2)}`, String(def.defaultG));
+    if (input === null) return resetToStandard();
+    let g = (input.trim() === '') ? def.defaultG : parseFloat(input.replace(',', '.'));
+    if (!isFinite(g) || g <= 0) g = def.defaultG;
+    const f = def.calc(g);
+    setFrequencyFields(f.G, f.A, f.T, f.C);
+    if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+}
+
+const STEP_PARAMS = {
+    'AA': { Shift: -0.05, Slide: -0.21, Rise: 3.27, Tilt: -1.84, Roll:  0.76, Twist: 35.31 },
+    'AC': { Shift:  0.21, Slide: -0.54, Rise: 3.39, Tilt: -0.64, Roll:  0.91, Twist: 31.52 },
+    'AG': { Shift:  0.12, Slide: -0.27, Rise: 3.38, Tilt: -1.48, Roll:  3.15, Twist: 33.05 },
+    'AT': { Shift:  0.00, Slide: -0.56, Rise: 3.39, Tilt:  0.00, Roll: -1.39, Twist: 31.21 },
+    'CA': { Shift: -0.16, Slide:  0.18, Rise: 3.38, Tilt: -0.05, Roll:  5.95, Twist: 35.02 },
+    'CC': { Shift:  0.00, Slide: -0.21, Rise: 3.32, Tilt:  0.00, Roll:  1.50, Twist: 33.60 },
+    'CG': { Shift:  0.00, Slide:  0.57, Rise: 3.49, Tilt:  0.00, Roll:  4.29, Twist: 35.30 },
+    'GA': { Shift: -0.27, Slide: -0.03, Rise: 3.35, Tilt: -1.52, Roll:  3.87, Twist: 34.80 },
+    'GC': { Shift:  0.00, Slide: -0.07, Rise: 3.38, Tilt:  0.00, Roll:  0.67, Twist: 34.38 },
+    'TA': { Shift:  0.00, Slide:  0.03, Rise: 3.34, Tilt:  0.00, Roll:  5.25, Twist: 36.20 }
+};
+const STEP_CANONICAL = {
+    'AA': 'AA', 'TT': 'AA', 'AC': 'AC', 'GT': 'AC',
+    'AG': 'AG', 'CT': 'AG', 'AT': 'AT',
+    'CA': 'CA', 'TG': 'CA', 'CC': 'CC', 'GG': 'CC',
+    'CG': 'CG', 'GA': 'GA', 'TC': 'GA', 'GC': 'GC', 'TA': 'TA'
+};
+const DEFAULT_STEP = { Shift: 0, Slide: 0, Rise: 3.4, Tilt: 0, Roll: 0, Twist: 35 };
+
+let audioCtx = null, isPlaying = false, analyserL = null, analyserR = null;
+let animFrameId = null, masterGain = null;
+let schedulerTimerId = null, currentStep = 0, nextNoteTime = 0;
+let sequenceArray = [], currentSettings = null;
+let _presetsCache = null, _renderingInProgress = false, _skipDownloadPrompt = false;
+let waveBaseTime = 0;
+
+let dna3dScene = null, dna3dCamera = null, dna3dRenderer = null;
+let dna3dControls = null, dna3dAnimId = null, dna3dContainer = null;
+let isTrackingCamera = true, targetCameraPos = null, targetControlsCenter = null;
+let dna3dNodes = [], carriageMesh = null, activeHighlightPair = -1;
+let sharedSphereGeo = null, sharedSphereMat = null;
+let highlightGeo = null;
+let highlightSphere1 = null, highlightSphere2 = null;
+let highlightSphere3 = null, highlightSphere4 = null;
+let highlightSphere5 = null, highlightSphere6 = null;
+const spriteMatCache = {}, spriteTextureCache = {};
+
+const _tmpObj3D = new THREE.Object3D();
+const _tmpColor3D = new THREE.Color();
+const _tmpVecA = new THREE.Vector3();
+const _tmpVecB = new THREE.Vector3();
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderPresetOptions();
+    const presets = getSavedPresets();
+    const names = Object.keys(presets);
+    if (names.length > 0) document.getElementById('filenameInput').value = names[0];
+
+    document.getElementById('wavDownloadLink').addEventListener('click', handleDownloadClick);
+
+    // Обновление состояния кнопки "Преобразовать" при вводе
+    document.getElementById('dnaInput').addEventListener('input', updateConvertButtonState);
+
+    document.getElementById('freqC').addEventListener('change', () => {
+        if (_freqMManualOverride) return;
+        const fC = parseFloat(document.getElementById('freqC').value) || 537.8;
+        document.getElementById('freqM').value = computeMethylFreq(fC).toFixed(4);
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    });
+    document.getElementById('freqM').addEventListener('change', () => {
+        _freqMManualOverride = true;
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    });
+    ['freqA', 'freqT', 'freqG'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+            if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+        });
+    });
+    document.getElementById('methylationToggle').addEventListener('change', () => {
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    });
+    document.getElementById('thermoToggle').addEventListener('change', e => {
+        thermoEnabled = e.target.checked;
+        document.getElementById('status').innerText = thermoEnabled ? '🔥 Термо-режим ВКЛ' : 'Термо-режим выключен';
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    });
+    document.getElementById('surroundToggle').addEventListener('change', e => {
+        surroundEnabled = e.target.checked;
+        if (surroundEnabled) {
+            document.getElementById('binauralToggle').checked = false;
+            binauralEnabled = false;
+            document.getElementById('doubleStrandToggle').disabled = false;
+        }
+    });
+    document.getElementById('binauralToggle').addEventListener('change', e => {
+        binauralEnabled = e.target.checked;
+        if (binauralEnabled) {
+            document.getElementById('surroundToggle').checked = false;
+            surroundEnabled = false;
+            document.getElementById('doubleStrandToggle').checked = true;
+            document.getElementById('doubleStrandToggle').disabled = true;
+        } else {
+            document.getElementById('doubleStrandToggle').disabled = false;
+        }
+    });
+    document.getElementById('codonToggle').addEventListener('change', e => {
+        codonEnabled = e.target.checked;
+        updateModeHint();
+        document.getElementById('status').innerText = codonEnabled ? '🧬 Кодонный режим ВКЛ' : 'Кодонный режим выключен';
+        if (!isPlaying) updateSpectralCardsVisibility();
+    });
+    document.getElementById('codonMarkersToggle').addEventListener('change', e => {
+        codonMarkersEnabled = e.target.checked;
+    });
+    document.getElementById('waveToggle').addEventListener('change', e => {
+        waveEnabled = e.target.checked;
+        updateModeHint();
+        document.getElementById('status').innerText = waveEnabled ? '🌊 Волновой режим ВКЛ' : '🌊 Волновой режим выключен';
+    });
+
+    const initFreq = PALETTE_DEFS.massH4.calc();
+    setFrequencyFields(initFreq.G, initFreq.A, initFreq.T, initFreq.C);
+
+    // Инициализация состояния кнопки "Преобразовать"
+    updateConvertButtonState();
+});
+
+function updateModeHint() {
+    comboMode = waveEnabled && codonEnabled;
+    document.getElementById('codonOptions').style.display = codonEnabled ? 'block' : 'none';
+    document.getElementById('comboHint').style.display = comboMode ? 'block' : 'none';
+}
+
+function getActiveSequence() {
+    let seq = document.getElementById('dnaInput').value.toUpperCase().replace(/[^ATGC]/g, '');
+    if (document.getElementById('methylationToggle').checked) seq = seq.replace(/C/g, 'M');
+    return seq;
+}
+function sanitizeFilename(name) {
+    return String(name || '').trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').replace(/\.wav$/i, '') || 'dna_phonemes';
+}
+async function handleDownloadClick(e) {
+    if (_skipDownloadPrompt) return;
+    e.preventDefault();
+    const dl = e.currentTarget;
+    const cur = (dl.download || '').replace(/\.wav$/i, '') || document.getElementById('filenameInput').value || 'dna_phonemes';
+    const proposed = await MW.prompt('Имя файла (без .wav):', cur);
+    if (proposed === null) return;
+    const safe = sanitizeFilename(proposed);
+    document.getElementById('filenameInput').value = safe;
+    dl.download = safe + '.wav';
+    _skipDownloadPrompt = true;
+    try { dl.click(); } finally { _skipDownloadPrompt = false; }
+    document.getElementById('status').innerText = `Сохранено как: ${safe}.wav`;
+}
+
+function loadPresetsFromStorage() {
+    try {
+        const main = localStorage.getItem(STORAGE_KEY);
+        let presets = main ? JSON.parse(main) : {};
+        if (!Object.keys(presets).length) {
+            for (const key of LEGACY_STORAGE_KEYS) {
+                const legacy = localStorage.getItem(key);
+                if (legacy) {
+                    try { const ld = JSON.parse(legacy); if (ld && Object.keys(ld).length) presets = { ...ld, ...presets }; } catch (e) {}
+                }
+            }
+            if (Object.keys(presets).length) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); } catch (e) {}
+        }
+        return presets;
+    } catch (e) { return {}; }
+}
+function getSavedPresets() { if (_presetsCache === null) _presetsCache = loadPresetsFromStorage(); return _presetsCache; }
+function renderPresetOptions(selectName = "") {
+    const presets = getSavedPresets();
+    const sel = document.getElementById('presetSelect');
+    sel.innerHTML = '<option value="">-- Выберите сохранённый пресет --</option>';
+    for (const name in presets) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        const content = String(presets[name] || '');
+        opt.textContent = `${name} (${content.length} симв.)`;
+        if (name === selectName) opt.selected = true;
+        sel.appendChild(opt);
+    }
+}
+async function savePreset() {
+    const seq = document.getElementById('dnaInput').value.trim();
+    if (!seq) return alert("Введите данные!");
+    const name = await MW.prompt("Название пресета:");
+    if (!name || !name.trim()) return;
+    const safeName = name.trim();
+    const presets = getSavedPresets();
+    if (presets[safeName] === seq) { renderPresetOptions(safeName); document.getElementById('filenameInput').value = safeName; return; }
+    const btn = document.getElementById('savePresetBtn');
+    const statusDiv = document.getElementById('status');
+    const orig = btn.innerText;
+    btn.disabled = true; btn.innerText = '…';
+    requestAnimationFrame(() => setTimeout(() => {
+        try {
+            presets[safeName] = seq;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
+            _presetsCache = presets;
+            renderPresetOptions(safeName);
+            document.getElementById('filenameInput').value = safeName;
+            statusDiv.innerText = `Пресет «${safeName}» сохранён`;
+        } catch (e) { alert('Ошибка сохранения'); }
+        finally { btn.disabled = false; btn.innerText = orig; }
+    }, 0));
+}
+function loadSelectedPreset() {
+    const name = document.getElementById('presetSelect').value;
+    const presets = getSavedPresets();
+    if (presets[name] !== undefined) {
+        document.getElementById('dnaInput').value = presets[name];
+        document.getElementById('filenameInput').value = name;
+        updateConvertButtonState();
+        if (is3DPanelVisible()) build3DDNA(getActiveSequence());
+    }
+}
+function deletePreset() {
+    const name = document.getElementById('presetSelect').value;
+    if (!name) return;
+    const presets = getSavedPresets();
+    delete presets[name];
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); _presetsCache = presets; } catch (e) {}
+    renderPresetOptions();
+}
+
+function getSettings() {
+    return {
+        sequence: getActiveSequence(),
+        freqs: {
+            'A': parseFloat(document.getElementById('freqA').value) || 563.87,
+            'T': parseFloat(document.getElementById('freqT').value) || 572.16,
+            'G': parseFloat(document.getElementById('freqG').value) || 550.0,
+            'C': parseFloat(document.getElementById('freqC').value) || 586.84,
+            'M': parseFloat(document.getElementById('freqM').value) || computeMethylFreq(586.84)
+        },
+        noteDuration: parseFloat(document.getElementById('speedSlider').value),
+        isDoubleStrand: document.getElementById('doubleStrandToggle').checked,
+        usePairResonance: document.getElementById('pairResonanceToggle').checked,
+        useHydrogenQuant: document.getElementById('hydrogenQuantToggle').checked,
+        thermoEnabled: document.getElementById('thermoToggle').checked,
+        surroundEnabled: document.getElementById('surroundToggle').checked,
+        binauralEnabled: document.getElementById('binauralToggle').checked,
+        codonEnabled: document.getElementById('codonToggle').checked,
+        codonMarkersEnabled: document.getElementById('codonMarkersToggle').checked,
+        waveEnabled: document.getElementById('waveToggle').checked,
+        useIRSpectrum: useIRSpectrum
+    };
+}
+function stopAllActiveAudio() {
+    if (schedulerTimerId) { clearTimeout(schedulerTimerId); schedulerTimerId = null; }
+    isPlaying = false;
+    currentStep = 0;
+    const playBtn = document.getElementById('playBtn');
+    if (playBtn) { playBtn.innerText = "▶ Слушать"; playBtn.classList.remove('playing'); }
+    const recordBtn = document.getElementById('recordBtn');
+    if (recordBtn) recordBtn.disabled = false;
+    drawIdleCanvas();
+}
+function getUnitCount() {
+    if (!currentSettings) return 0;
+    if (currentSettings.waveEnabled) return Math.max(0, sequenceArray.length);
+    if (codonEnabled) return Math.max(0, sequenceArray.length - 2);
+    return Math.max(0, sequenceArray.length - 1);
+}
+function getUnitNucleotides(idx) {
+    if (codonEnabled) {
+        const start = idx;
+        const nucs = [];
+        for (let i = 0; i < 3 && start + i < sequenceArray.length; i++) nucs.push(sequenceArray[start + i]);
+        return { nucs, startIdx: start };
+    }
+    return { nucs: [sequenceArray[idx], sequenceArray[idx + 1]], startIdx: idx };
+}
+function mixColorsRGB(s1, s2) {
+    if (!s1 || !s2) return 'rgb(255, 255, 255)';
+    const p = str => (str.match(/\d+/g) || [0, 0, 0]).map(Number);
+    const [r1, g1, b1] = p(s1), [r2, g2, b2] = p(s2);
+    return `rgb(${Math.round(Math.sqrt(0.5 * (r1*r1 + r2*r2)))}, ${Math.round(Math.sqrt(0.5 * (g1*g1 + g2*g2)))}, ${Math.round(Math.sqrt(0.5 * (b1*b1 + b2*b2)))})`;
+}
+function mixColorsRGB3(colors) {
+    if (!colors || !colors.length) return 'rgb(255, 255, 255)';
+    let sr = 0, sg = 0, sb = 0;
+    const n = colors.length;
+    for (const c of colors) {
+        const p = (c.match(/\d+/g) || [0, 0, 0]).map(Number);
+        sr += p[0]*p[0]; sg += p[1]*p[1]; sb += p[2]*p[2];
+    }
+    return `rgb(${Math.round(Math.sqrt(sr/n))}, ${Math.round(Math.sqrt(sg/n))}, ${Math.round(Math.sqrt(sb/n))})`;
+}
+function getNucRGB(nuc) {
+    if (!currentSettings || !currentSettings.freqs) return { r: 128, g: 128, b: 128 };
+    const f = currentSettings.freqs[nuc];
+    if (!f) return { r: 128, g: 128, b: 128 };
+    const d = calculateLightOctave(f);
+    if (!d) return { r: 128, g: 128, b: 128 };
+    const m = d.rgb.match(/\d+/g);
+    return m ? { r: +m[0], g: +m[1], b: +m[2] } : { r: 128, g: 128, b: 128 };
+}
+function buildSectorsForUnit(unitIndex) {
+    if (!currentSettings || !sequenceArray.length) return [];
+    const isCodon = currentSettings.codonEnabled;
+    if (isCodon) {
+        const start = unitIndex;
+        const nucs = [];
+        for (let i = 0; i < 3 && start + i < sequenceArray.length; i++) nucs.push(sequenceArray[start + i]);
+        if (nucs.length < 2) return [];
+        const comp = nucs.map(x => COMPLEMENT_MAP[x] || 'A');
+        const get = i => nucs[Math.min(i, nucs.length - 1)];
+        const getC = i => comp[Math.min(i, comp.length - 1)];
+        return [
+            getNucRGB(getC(0)), getNucRGB(getC(1)), getNucRGB(getC(2)),
+            getNucRGB(get(2)), getNucRGB(get(1)), getNucRGB(get(0))
+        ];
+    }
+    const n1 = sequenceArray[unitIndex], n2 = sequenceArray[unitIndex + 1];
+    if (!n1 || !n2) return [];
+    return [
+        getNucRGB(COMPLEMENT_MAP[n1] || 'A'),
+        getNucRGB(COMPLEMENT_MAP[n2] || 'A'),
+        getNucRGB(n2), getNucRGB(n1)
+    ];
+}
+function buildSectorsForWave(eventIndex) {
+    if (!currentSettings || !sequenceArray.length) return [];
+    if (eventIndex < 0) eventIndex = 0;
+    if (eventIndex >= sequenceArray.length) eventIndex = sequenceArray.length - 1;
+    const voices = [];
+    for (let k = -2; k <= 0; k++) {
+        let idx = eventIndex + k;
+        if (idx < 0) idx = 0;
+        if (idx >= sequenceArray.length) idx = sequenceArray.length - 1;
+        voices.push(idx);
+    }
+    const main = voices.map(i => getNucRGB(sequenceArray[i]));
+    const comp = voices.map(i => getNucRGB(COMPLEMENT_MAP[sequenceArray[i]] || 'A'));
+    return [ comp[0], comp[1], comp[2], main[2], main[1], main[0] ];
+}
+function setSectorsForStep(unitIndex, info) {
+    if (!currentSettings) return;
+    const colors = currentSettings.waveEnabled
+        ? buildSectorsForWave(unitIndex)
+        : buildSectorsForUnit(unitIndex);
+    if (!colors.length) return;
+    if (sectorColorsCurrent.length !== colors.length) {
+        sectorColorsCurrent = colors.map(c => ({ ...c }));
+    }
+    sectorColorsStart = sectorColorsCurrent.map(c => ({ ...c }));
+    sectorColorsTarget = colors;
+    sectorCount = colors.length;
+    sectorRotationStart = sectorRotationCurrent;
+    sectorRotationTarget = unitIndex * ANGLE_STEP_DEG;
+    sectorTransitionStartMs = performance.now();
+    sectorTransitionDurationMs = Math.max(50, (currentSettings.noteDuration || 0.45) * 1000);
+}
+
+function drawSectorField(ctx, canvasW, canvasH, colors, rotationDeg) {
+    const N = colors.length;
+    if (N < 2) return false;
+    if (typeof ctx.createConicGradient !== 'function') return false;
+    const cx = canvasW / 2, cy = canvasH / 2;
+    const rotRad = rotationDeg * Math.PI / 180;
+    const gradient = ctx.createConicGradient(-Math.PI / 2 + rotRad, cx, cy);
+    const angleSpan = 360 / N;
+    const blendDeg = Math.min(getBlendDegForCount(N), angleSpan * 0.5);
+    const halfBlend = blendDeg / 2;
+    for (let s = 0; s <= SECTOR_STOPS; s++) {
+        const t = s / SECTOR_STOPS;
+        const angleDeg = t * 360;
+        const sectorF = angleDeg / angleSpan;
+        const sectorI = Math.floor(sectorF) % N;
+        const local = (sectorF - Math.floor(sectorF)) * angleSpan;
+        const curr = colors[sectorI];
+        let color;
+        if (local < halfBlend) {
+            const u = local / halfBlend, us = u * u * (3 - 2 * u);
+            const prev = colors[(sectorI - 1 + N) % N];
+            const kPrev = 0.5 * (1 - us), kCurr = 0.5 * (1 + us);
+            color = { r: prev.r*kPrev + curr.r*kCurr, g: prev.g*kPrev + curr.g*kCurr, b: prev.b*kPrev + curr.b*kCurr };
+        } else if (local > angleSpan - halfBlend) {
+            const u = (local - (angleSpan - halfBlend)) / halfBlend, us = u * u * (3 - 2 * u);
+            const next = colors[(sectorI + 1) % N];
+            const kCurr = 1 - 0.5 * us, kNext = 0.5 * us;
+            color = { r: curr.r*kCurr + next.r*kNext, g: curr.g*kCurr + next.g*kNext, b: curr.b*kCurr + next.b*kNext };
+        } else {
+            color = curr;
+        }
+        gradient.addColorStop(t, `rgb(${Math.round(color.r)}, ${Math.round(color.g)}, ${Math.round(color.b)})`);
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    return true;
+}
+function drawSectorFieldFallback(ctx, canvasW, canvasH, colors, rotationDeg) {
+    const N = colors.length;
+    if (N < 2) return;
+    const cx = canvasW / 2, cy = canvasH / 2;
+    const maxR = Math.hypot(cx, cy) * 1.2;
+    const angleSpan = 360 / N;
+    const blendDeg = Math.min(getBlendDegForCount(N), angleSpan * 0.5);
+    const halfBlend = blendDeg / 2;
+    const rotRad = rotationDeg * Math.PI / 180;
+    const SEG = 360;
+    for (let s = 0; s < SEG; s++) {
+        const t0 = s / SEG, t1 = (s + 1) / SEG;
+        const ang0 = -Math.PI / 2 + t0 * 2 * Math.PI + rotRad;
+        const ang1 = -Math.PI / 2 + t1 * 2 * Math.PI + rotRad;
+        const midAng = (ang0 + ang1) / 2;
+        let posDeg = ((midAng + Math.PI / 2) * 180 / Math.PI) % 360;
+        if (posDeg < 0) posDeg += 360;
+        const sectorF = posDeg / angleSpan;
+        const sectorI = Math.floor(sectorF) % N;
+        const local = (sectorF - Math.floor(sectorF)) * angleSpan;
+        const curr = colors[sectorI];
+        let color;
+        if (local < halfBlend) {
+            const u = local / halfBlend, us = u * u * (3 - 2 * u);
+            const prev = colors[(sectorI - 1 + N) % N];
+            const kPrev = 0.5 * (1 - us), kCurr = 0.5 * (1 + us);
+            color = { r: prev.r*kPrev + curr.r*kCurr, g: prev.g*kPrev + curr.g*kCurr, b: prev.b*kPrev + curr.b*kCurr };
+        } else if (local > angleSpan - halfBlend) {
+            const u = (local - (angleSpan - halfBlend)) / halfBlend, us = u * u * (3 - 2 * u);
+            const next = colors[(sectorI + 1) % N];
+            const kCurr = 1 - 0.5 * us, kNext = 0.5 * us;
+            color = { r: curr.r*kCurr + next.r*kNext, g: curr.g*kCurr + next.g*kNext, b: curr.b*kCurr + next.b*kNext };
+        } else {
+            color = curr;
+        }
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, maxR, ang0, ang1 + 0.01);
+        ctx.closePath();
+        ctx.fillStyle = `rgb(${Math.round(color.r)}, ${Math.round(color.g)}, ${Math.round(color.b)})`;
+        ctx.fill();
+    }
+}
+
+function getWaveUnitRhythm(settings) {
+    const s = settings || currentSettings;
+    const N = sequenceArray.length;
+    const baseDur = s.noteDuration;
+    const result = [];
+    if (!N) return result;
+    if (s.codonEnabled) {
+        let T1 = 0;
+        for (let i = 0; i < N; i++) {
+            let codon = null, codonComp = null;
+            if (i + 2 < N) {
+                codon = sequenceArray[i] + sequenceArray[i + 1] + sequenceArray[i + 2];
+                codonComp = getComplementCodon(codon);
+            }
+            result.push({
+                t: T1,
+                durMain: baseDur, durComp: baseDur,
+                codonStr: codon, codonStrComp: codonComp,
+                factor: 1.0, factorComp: 1.0
+            });
+            T1 += baseDur;
+        }
+        return result;
+    }
+    for (let i = 0; i < N; i++) {
+        result.push({ t: i * baseDur, durMain: baseDur, durComp: baseDur, codonStr: null, codonStrComp: null, factor: 1.0 });
+    }
+    return result;
+}
+function waveTotalDuration(settings) {
+    const s = settings || currentSettings;
+    const rhythm = getWaveUnitRhythm(s);
+    if (!rhythm.length) return 0;
+    const last = rhythm[rhythm.length - 1];
+    return last.t + Math.max(last.durMain, last.durComp) * WAVE_TOTAL_D + 0.1;
+}
+function computeWaveVoicePan(eventIndex, settings) {
+    const s = settings || currentSettings;
+    const nuc = sequenceArray[eventIndex];
+    const nextIdx = eventIndex + 1;
+    const nextNuc = nextIdx < sequenceArray.length ? sequenceArray[nextIdx] : nuc;
+    const stepInfo = getStepInfo(nuc + nextNuc);
+    const angleOffset = stepInfo.Roll + stepInfo.Tilt;
+    const rF = Math.pow(stepInfo.Rise / 3.4, PHYSICS_DEPTH);
+    const tF = Math.pow(stepInfo.Twist / 35.0, PHYSICS_DEPTH);
+    const freqScale = rF * tF;
+    const stackDist = Math.abs(stepInfo.Slide) + Math.abs(stepInfo.Shift);
+    const ampFactor = Math.max(0.7, 1 - 0.15 * stackDist);
+    const phiS = (eventIndex * PHASE_SHIFT_DEG) % 360;
+    let pan;
+    if (s.surroundEnabled) {
+        const cumMain = cumulativeTwist[eventIndex] !== undefined ? cumulativeTwist[eventIndex] : 0;
+        const cumComp = cumMain + 180;
+        pan = {
+            wMain: angleToWeights(cumMain + phiS + angleOffset),
+            wComp: angleToWeights(cumComp + phiS + angleOffset),
+            cumMain, aMain: null, aComp: null
+        };
+    } else {
+        const aMain = (eventIndex * ANGLE_STEP_DEG + phiS + angleOffset) % 360;
+        const aComp = (aMain + COMPLEMENT_SHIFT_DEG) % 360;
+        const rM = aMain * Math.PI / 180, rC = aComp * Math.PI / 180;
+        pan = {
+            wMain: { left: Math.cos(rM), right: Math.sin(rM) },
+            wComp: { left: Math.cos(rC), right: Math.sin(rC) },
+            cumMain: 0, aMain, aComp
+        };
+    }
+    return {
+        wMain: pan.wMain, wComp: pan.wComp,
+        phiS, angleOffset, freqScale, ampFactor, stepInfo,
+        cumMain: pan.cumMain, aMain: pan.aMain, aComp: pan.aComp
+    };
+}
+
+/* ==== ЗВУК: ОДИНОЧНЫЙ ТОН (как в 105) ==== */
+function createVectorVoice(ctx, freq, leftW, rightW, start, dur, gain, dest, thermo) {
+    const osc = ctx.createOscillator();
+    const mg = ctx.createGain(), gl = ctx.createGain(), gr = ctx.createGain();
+    const merge = ctx.createChannelMerger(2);
+    osc.type = 'sine';
+
+    let f0 = freq;
+    if (thermo) {
+        const linewidth = freq * thermo.gamma * 0.06;
+        f0 = freq + (Math.random() - 0.5) * linewidth;
+    }
+    osc.frequency.setValueAtTime(f0, start);
+
+    const attackTime = Math.min(0.1, dur * 0.1);
+    const releaseTime = Math.min(0.15, dur * 0.2);
+    const sustainEnd = start + dur - releaseTime;
+
+    mg.gain.setValueAtTime(0, start);
+    mg.gain.linearRampToValueAtTime(gain, start + attackTime);
+
+    if (thermo) {
+        const decayFactor = Math.max(0.15, Math.min(1.5, 1.37 - 0.78 * thermo.kNorm));
+        const tEnd = start + dur;
+        const gAtEnd = Math.max(0.0001, gain * Math.exp(-decayFactor));
+        mg.gain.setValueAtTime(gain, start + attackTime);
+        mg.gain.exponentialRampToValueAtTime(gAtEnd, tEnd);
+        mg.gain.linearRampToValueAtTime(0, tEnd + 0.015);
+    } else {
+        mg.gain.setValueAtTime(gain, sustainEnd);
+        mg.gain.linearRampToValueAtTime(0, start + dur);
+    }
+
+    gl.gain.setValueAtTime(leftW, start);
+    gr.gain.setValueAtTime(rightW, start);
+    osc.connect(mg);
+    mg.connect(gl); mg.connect(gr);
+    gl.connect(merge, 0, 0); gr.connect(merge, 0, 1);
+    merge.connect(dest);
+
+    osc.onended = () => { osc.disconnect(); mg.disconnect(); gl.disconnect(); gr.disconnect(); merge.disconnect(); };
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+}
+
+/* ==== ЗВУК: IR СПЕКТР (мультисинус + RMS-компенсация) ==== */
+function createSpectrumVoice(ctx, spectrumArr, leftW, rightW, start, dur, gain, dest, thermo) {
+    const comp = getIRCompensation(spectrumArr);   // 1/√(Σa²) — выравнивает RMS с одиночным тоном
+    const mg = ctx.createGain(), gl = ctx.createGain(), gr = ctx.createGain();
+    const merge = ctx.createChannelMerger(2);
+
+    const attackTime = Math.min(0.1, dur * 0.1);
+    const releaseTime = Math.min(0.15, dur * 0.2);
+    const sustainEnd = start + dur - releaseTime;
+
+    mg.gain.setValueAtTime(0, start);
+    mg.gain.linearRampToValueAtTime(gain, start + attackTime);
+
+    if (thermo) {
+        const decayFactor = Math.max(0.15, Math.min(1.5, 1.37 - 0.78 * thermo.kNorm));
+        const tEnd = start + dur;
+        const gAtEnd = Math.max(0.0001, gain * Math.exp(-decayFactor));
+        mg.gain.setValueAtTime(gain, start + attackTime);
+        mg.gain.exponentialRampToValueAtTime(gAtEnd, tEnd);
+        mg.gain.linearRampToValueAtTime(0, tEnd + 0.015);
+    } else {
+        mg.gain.setValueAtTime(gain, sustainEnd);
+        mg.gain.linearRampToValueAtTime(0, start + dur);
+    }
+
+    gl.gain.setValueAtTime(leftW, start);
+    gr.gain.setValueAtTime(rightW, start);
+
+    mg.connect(gl); mg.connect(gr);
+    gl.connect(merge, 0, 0); gr.connect(merge, 0, 1);
+    merge.connect(dest);
+
+    const oscs = [];
+    for (const [f, a] of spectrumArr) {
+        let f0 = f;
+        if (thermo) {
+            const linewidth = f * thermo.gamma * 0.06;
+            f0 += (Math.random() - 0.5) * linewidth;
+        }
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f0, start);
+        const og = ctx.createGain();
+        og.gain.value = a * comp;   // RMS-компенсация — пик ≤ baseGain
+        osc.connect(og); og.connect(mg);
+        osc.start(start);
+        osc.stop(start + dur + 0.05);
+        oscs.push({ osc, og });
+    }
+    if (oscs.length > 0) {
+        oscs[0].osc.onended = () => {
+            mg.disconnect(); gl.disconnect(); gr.disconnect(); merge.disconnect();
+            for (const o of oscs) { o.osc.disconnect(); o.og.disconnect(); }
+        };
+    }
+}
+
+/* ==== ЗВУК: WAVE одиночный ==== */
+function createWaveVoice(ctx, freq, leftW, rightW, start, baseDur, gain, dest, thermo) {
+    const attackEnd = start + WAVE_ATTACK_D * baseDur;
+    const sustainEnd = start + WAVE_SUSTAIN_D * baseDur;
+    const decayEnd = start + WAVE_TOTAL_D * baseDur;
+    const osc = ctx.createOscillator();
+    const mg = ctx.createGain(), gl = ctx.createGain(), gr = ctx.createGain();
+    const merge = ctx.createChannelMerger(2);
+    osc.type = 'sine';
+    let f0 = freq;
+    if (thermo) {
+        const linewidth = freq * thermo.gamma * 0.06;
+        f0 = freq + (Math.random() - 0.5) * linewidth;
+    }
+    osc.frequency.setValueAtTime(f0, start);
+    mg.gain.setValueAtTime(0, start);
+    mg.gain.linearRampToValueAtTime(gain, attackEnd);
+    mg.gain.setValueAtTime(gain, sustainEnd);
+    const gFloor = Math.max(0.0001, gain * 0.005);
+    mg.gain.exponentialRampToValueAtTime(gFloor, decayEnd);
+    mg.gain.linearRampToValueAtTime(0, decayEnd + 0.015);
+    gl.gain.setValueAtTime(leftW, start);
+    gr.gain.setValueAtTime(rightW, start);
+    osc.connect(mg);
+    mg.connect(gl); mg.connect(gr);
+    gl.connect(merge, 0, 0); gr.connect(merge, 0, 1);
+    merge.connect(dest);
+    osc.onended = () => { osc.disconnect(); mg.disconnect(); gl.disconnect(); gr.disconnect(); merge.disconnect(); };
+    osc.start(start);
+    osc.stop(decayEnd + 0.05);
+}
+
+/* ==== ЗВУК: WAVE IR спектр (мультисинус + RMS-компенсация) ==== */
+function createWaveSpectrumVoice(ctx, spectrumArr, leftW, rightW, start, baseDur, gain, dest, thermo) {
+    const comp = getIRCompensation(spectrumArr);   // 1/√(Σa²)
+    const attackEnd = start + WAVE_ATTACK_D * baseDur;
+    const sustainEnd = start + WAVE_SUSTAIN_D * baseDur;
+    const decayEnd = start + WAVE_TOTAL_D * baseDur;
+    const mg = ctx.createGain(), gl = ctx.createGain(), gr = ctx.createGain();
+    const merge = ctx.createChannelMerger(2);
+
+    mg.gain.setValueAtTime(0, start);
+    mg.gain.linearRampToValueAtTime(gain, attackEnd);
+    mg.gain.setValueAtTime(gain, sustainEnd);
+    const gFloor = Math.max(0.0001, gain * 0.005);
+    mg.gain.exponentialRampToValueAtTime(gFloor, decayEnd);
+    mg.gain.linearRampToValueAtTime(0, decayEnd + 0.015);
+
+    gl.gain.setValueAtTime(leftW, start);
+    gr.gain.setValueAtTime(rightW, start);
+
+    mg.connect(gl); mg.connect(gr);
+    gl.connect(merge, 0, 0); gr.connect(merge, 0, 1);
+    merge.connect(dest);
+
+    const oscs = [];
+    for (const [f, a] of spectrumArr) {
+        let f0 = f;
+        if (thermo) {
+            const linewidth = f * thermo.gamma * 0.06;
+            f0 += (Math.random() - 0.5) * linewidth;
+        }
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f0, start);
+        const og = ctx.createGain();
+        og.gain.value = a * comp;
+        osc.connect(og); og.connect(mg);
+        osc.start(start);
+        osc.stop(decayEnd + 0.05);
+        oscs.push({ osc, og });
+    }
+    if (oscs.length > 0) {
+        oscs[0].osc.onended = () => {
+            mg.disconnect(); gl.disconnect(); gr.disconnect(); merge.disconnect();
+            for (const o of oscs) { o.osc.disconnect(); o.og.disconnect(); }
+        };
+    }
+}
+
+/* ==== ДИСПЕТЧЕРЫ (выбор тон vs спектр) ==== */
+function emitVoice(ctx, nuc, freq, leftW, rightW, start, dur, gain, dest, thermo, useIR) {
+    const spec = useIR ? IR_SPECTRUM[nuc] : null;
+    if (spec && spec.length > 0) createSpectrumVoice(ctx, spec, leftW, rightW, start, dur, gain, dest, thermo);
+    else createVectorVoice(ctx, freq, leftW, rightW, start, dur, gain, dest, thermo);
+}
+function emitWaveVoice(ctx, nuc, freq, leftW, rightW, start, baseDur, gain, dest, thermo, useIR) {
+    const spec = useIR ? IR_SPECTRUM[nuc] : null;
+    if (spec && spec.length > 0) createWaveSpectrumVoice(ctx, spec, leftW, rightW, start, baseDur, gain, dest, thermo);
+    else createWaveVoice(ctx, freq, leftW, rightW, start, baseDur, gain, dest, thermo);
+}
+
+function scheduleWaveEventOnCtx(ctx, eventIndex, time, durMain, durComp, settings, dest) {
+    if (eventIndex < 0 || eventIndex >= sequenceArray.length) return null;
+    const nuc = sequenceArray[eventIndex];
+    const nComp = COMPLEMENT_MAP[nuc] || 'A';
+    const fMain = settings.freqs[nuc];
+    const fComp = settings.freqs[nComp];
+
+    let isCodon = false;
+    let codonStr = null, aa = null, isStart = false, isStop = false, codonStartIdx = -1;
+    if (settings.codonEnabled) {
+        codonStartIdx = eventIndex;
+        if (codonStartIdx + 2 < sequenceArray.length) {
+            codonStr = sequenceArray[codonStartIdx] + sequenceArray[codonStartIdx + 1] + sequenceArray[codonStartIdx + 2];
+            aa = CODON_TABLE[codonStr] || '—';
+            isStart = codonMarkersEnabled && START_CODONS.has(codonStr);
+            isStop = codonMarkersEnabled && STOP_CODONS.has(codonStr);
+            isCodon = true;
+        }
+    }
+
+    const pan = computeWaveVoicePan(eventIndex, settings);
+    let wMain = pan.wMain;
+    let wComp = pan.wComp;
+    if (settings.binauralEnabled) {
+        wMain = { left: 1.0, right: 0.0 };
+        wComp = { left: 0.0, right: 1.0 };
+    }
+
+    const fMainMod = fMain * pan.freqScale;
+    const fCompMod = fComp * pan.freqScale;
+
+    let gain = 0.20;
+    if (isStart) gain *= 1.30;
+    if (isStop) gain *= 0.60;
+    gain *= pan.ampFactor;
+
+    let tPassMain = null, tPassComp = null;
+    if (settings.thermoEnabled) {
+        const nextIdx = eventIndex + 1;
+        const nextNuc = nextIdx < sequenceArray.length ? sequenceArray[nextIdx] : 'A';
+        const dinuc = nuc + nextNuc;
+        tPassMain = getThermo(getStepInfo(dinuc).canonical);
+        const cNext = COMPLEMENT_MAP[nextNuc] || 'A';
+        tPassComp = getThermo(getStepInfo(nComp + cNext).canonical);
+    }
+
+    emitWaveVoice(ctx, nuc, fMainMod, wMain.left, wMain.right, time, durMain, gain, dest, tPassMain, settings.useIRSpectrum);
+    if (settings.isDoubleStrand) {
+        emitWaveVoice(ctx, nComp, fCompMod, wComp.left, wComp.right, time, durComp, gain * 0.85, dest, tPassComp, settings.useIRSpectrum);
+    }
+
+    return {
+        isWave: true, eventIndex, nuc, comp: nComp,
+        freq: fMain, compFreq: fComp,
+        isCodon, codonStr, aa, isStart, isStop, codonStartIdx,
+        durMain, durComp,
+        phiS: pan.phiS, angleOffset: pan.angleOffset,
+        freqScale: pan.freqScale, ampFactor: pan.ampFactor, stepInfo: pan.stepInfo
+    };
+}
+
+function runWaveScheduler() {
+    const rhythm = getWaveUnitRhythm(currentSettings);
+    const units = rhythm.length;
+    while (currentStep < units) {
+        const r = rhythm[currentStep];
+        const absT = waveBaseTime + r.t;
+        if (absT > audioCtx.currentTime + SCHEDULE_AHEAD_TIME) break;
+        const info = scheduleWaveEventOnCtx(audioCtx, currentStep, absT, r.durMain, r.durComp, currentSettings, masterGain);
+        const delay = Math.max(0, (absT - audioCtx.currentTime) * 1000);
+        const idx = currentStep;
+        if (info) setTimeout(() => { if (isPlaying) updateWaveUI(idx, info); }, delay);
+        currentStep++;
+    }
+    if (currentStep < units) {
+        schedulerTimerId = setTimeout(runWaveScheduler, LOOKAHEAD_MS);
+    } else {
+        const totalRel = waveTotalDuration(currentSettings);
+        const endTime = waveBaseTime + totalRel;
+        const w = Math.max(0, (endTime - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+            if (isPlaying) {
+                stopAllActiveAudio();
+                document.getElementById('status').innerText = "Волна проиграна!";
+            }
+        }, w);
+    }
+}
+
+async function playDNA(isRecord = false) {
+    if (_renderingInProgress) return;
+    const settings = getSettings();
+    if (!settings.sequence || settings.sequence.length < 2) { alert("Введите последовательность минимум из 2 нуклеотидов!"); return; }
+    if (settings.codonEnabled && settings.sequence.length < 3) { alert("Для кодонного режима нужно минимум 3 нуклеотида!"); return; }
+    currentSettings = settings;
+    sequenceArray = settings.sequence.split('');
+    codonEnabled = settings.codonEnabled && !settings.useIRSpectrum;   // в IR кодон несовместим
+    codonMarkersEnabled = settings.codonMarkersEnabled;
+    waveEnabled = settings.waveEnabled;
+    comboMode = waveEnabled && codonEnabled;
+    buildCumulativeTwist();
+    sectorColorsCurrent = [];
+    sectorColorsStart = [];
+    sectorColorsTarget = [];
+    sectorCount = 0;
+
+    if (isRecord) { await renderWavOffline(settings); return; }
+
+    if (isPlaying) { stopAllActiveAudio(); document.getElementById('status').innerText = "Остановлено"; return; }
+    if (is3DPanelVisible()) build3DDNA(settings.sequence);
+
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 1.0;
+    masterGain.connect(audioCtx.destination);
+
+    const splitter = audioCtx.createChannelSplitter(2);
+    analyserL = audioCtx.createAnalyser();
+    analyserR = audioCtx.createAnalyser();
+    analyserL.fftSize = 512; analyserR.fftSize = 512;
+    masterGain.connect(splitter);
+    splitter.connect(analyserL, 0);
+    splitter.connect(analyserR, 1);
+
+    isPlaying = true;
+    currentStep = 0;
+    waveBaseTime = audioCtx.currentTime + 0.05;
+    nextNoteTime = audioCtx.currentTime + 0.05;
+
+    const playBtn = document.getElementById('playBtn');
+    playBtn.innerText = "⏹ Стоп";
+    playBtn.classList.add('playing');
+    document.getElementById('recordBtn').disabled = true;
+
+    updateSpectralCardsVisibility();
+    if (document.getElementById('visionPanel').style.display === 'block') startCanvasVisualization();
+    runScheduler();
+}
+function togglePlay() { playDNA(false); }
+
+function updateSpectralCardsVisibility() {
+    const table = document.getElementById('spectralCardsRow');
+    const codonInfo = document.getElementById('codonInfoPanel');
+    if (codonEnabled || comboMode) { table.classList.remove('hide-third'); codonInfo.style.display = 'block'; }
+    else { table.classList.add('hide-third'); codonInfo.style.display = 'none'; }
+}
+
+async function renderWavWave(settings) {
+    const statusDiv = document.getElementById('status');
+    const downloadArea = document.getElementById('downloadArea');
+    const unitCount = sequenceArray.length;
+    if (unitCount <= 0) throw new Error("Пустая последовательность");
+    const SR = WAV_SAMPLE_RATE;
+    const rhythm = getWaveUnitRhythm(settings);
+    const totalDur = waveTotalDuration(settings) + 0.15;
+    const totalSamples = Math.ceil(totalDur * SR);
+    statusDiv.innerHTML = `🎼 Оффлайн-рендер волны: ${unitCount} нукл., ${totalDur.toFixed(1)} сек…`;
+    showWavProgress();
+    setWavProgress(3);
+    await new Promise(r => requestAnimationFrame(r));
+    const offline = new OfflineAudioContext(2, totalSamples, SR);
+    for (let i = 0; i < rhythm.length; i++) {
+        const r = rhythm[i];
+        scheduleWaveEventOnCtx(offline, i, r.t, r.durMain, r.durComp, settings, offline.destination);
+        if ((i & 0x3FF) === 0) {
+            setWavProgress(3 + Math.round((i / rhythm.length) * 62));
+            await new Promise(res => requestAnimationFrame(res));
+        }
+    }
+    setWavProgress(70);
+    await new Promise(r => requestAnimationFrame(r));
+    const rendered = await offline.startRendering();
+    setWavProgress(90);
+    await new Promise(r => requestAnimationFrame(r));
+    softLimitChannel(rendered.getChannelData(0));
+    softLimitChannel(rendered.getChannelData(1));
+    const blob = bufferToWav(rendered);
+    const dl = document.getElementById('wavDownloadLink');
+    const safe = sanitizeFilename(document.getElementById('filenameInput').value);
+    dl.download = safe + '.wav';
+    dl.href = URL.createObjectURL(blob);
+    downloadArea.style.display = 'block';
+    statusDiv.innerHTML = `🌊 Волна готова (оффлайн): ${unitCount} нукл., ${(rendered.length / SR).toFixed(1)} сек.`;
+    finishWavProgress();
+}
+function softLimitChannel(ch) {
+    for (let i = 0; i < ch.length; i++) {
+        const x = ch[i];
+        if (x > 0.9)  ch[i] = 0.9 + 0.1 * Math.tanh((x - 0.9) * 10);
+        else if (x < -0.9) ch[i] = -0.9 + 0.1 * Math.tanh((x + 0.9) * 10);
+    }
+}
+async function renderWavOffline(settings) {
+    if (_renderingInProgress) return;
+    _renderingInProgress = true;
+    const playBtn = document.getElementById('playBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const statusDiv = document.getElementById('status');
+    const downloadArea = document.getElementById('downloadArea');
+    playBtn.disabled = true; recordBtn.disabled = true; downloadArea.style.display = 'none';
+
+    if (settings.waveEnabled) {
+        try { await renderWavWave(settings); }
+        catch (err) { console.error(err); statusDiv.innerHTML = 'Ошибка: ' + (err.message || 'неизвестная'); setWavProgress(0); }
+        finally { playBtn.disabled = false; recordBtn.disabled = false; _renderingInProgress = false; }
+        return;
+    }
+
+    let unitCount = getUnitCount();
+    if (unitCount <= 0) { alert("Слишком короткая последовательность!"); playBtn.disabled = false; recordBtn.disabled = false; _renderingInProgress = false; return; }
+
+    let unitStartTimes = [], unitDurations = [], totalDur;
+    const stepInt = settings.noteDuration;
+    for (let u = 0; u < unitCount; u++) { unitStartTimes.push(u * stepInt); unitDurations.push(stepInt); }
+    totalDur = unitCount * stepInt;
+
+    let cps = Math.floor(TARGET_CHUNK_DURATION / stepInt);
+    cps = Math.max(MIN_CHUNK_PAIRS, Math.min(MAX_CHUNK_PAIRS, cps));
+    const numChunks = Math.ceil(unitCount / cps);
+    const tail = Math.ceil((0.05 + 1.0) * WAV_SAMPLE_RATE);
+    const total = Math.ceil((totalDur + 0.1) * WAV_SAMPLE_RATE) + tail;
+    const unitName = codonEnabled ? 'кодонов' : 'пар';
+    statusDiv.innerHTML = `Рендеринг WAV: ${unitCount} ${unitName} → ${numChunks} чанков…`;
+    showWavProgress();
+    const fL = new Float32Array(total), fR = new Float32Array(total);
+    try {
+        for (let c = 0; c < numChunks; c++) {
+            const s = c * cps, e = Math.min(s + cps, unitCount), cp = e - s;
+            const cd = (unitStartTimes[e - 1] + unitDurations[e - 1]) - unitStartTimes[s] + 0.2;
+            const cs = Math.ceil(cd * WAV_SAMPLE_RATE);
+            const off = new OfflineAudioContext(2, cs, WAV_SAMPLE_RATE);
+            for (let p = 0; p < cp; p++) {
+                const globalIdx = s + p;
+                const relTime = unitStartTimes[globalIdx] - unitStartTimes[s];
+                scheduleUnitOnCtx(off, globalIdx, relTime, settings, off.destination);
+            }
+            const r = await off.startRendering();
+            const cL = r.getChannelData(0), cR = r.getChannelData(1);
+            const paste = Math.floor(unitStartTimes[s] * WAV_SAMPLE_RATE);
+            const n = Math.min(cL.length, total - paste);
+            for (let i = 0; i < n; i++) { fL[paste + i] += cL[i]; fR[paste + i] += cR[i]; }
+            setWavProgress(Math.round(((c + 1) / numChunks) * 100));
+            await new Promise(res => setTimeout(res, 0));
+        }
+        const fc = new OfflineAudioContext(2, total, WAV_SAMPLE_RATE);
+        const fb = fc.createBuffer(2, total, WAV_SAMPLE_RATE);
+        fb.copyToChannel(fL, 0); fb.copyToChannel(fR, 1);
+        const blob = bufferToWav(fb);
+        const dl = document.getElementById('wavDownloadLink');
+        const safe = sanitizeFilename(document.getElementById('filenameInput').value);
+        dl.download = safe + '.wav';
+        dl.href = URL.createObjectURL(blob);
+        downloadArea.style.display = 'block';
+        statusDiv.innerHTML = `WAV готов: ${unitCount} ${unitName}, ${(total / WAV_SAMPLE_RATE).toFixed(1)} сек.`;
+        finishWavProgress();
+    } catch (err) {
+        console.error(err);
+        statusDiv.innerHTML = 'Ошибка: ' + (err.message || 'неизвестная');
+        setWavProgress(0);
+    } finally {
+        playBtn.disabled = false; recordBtn.disabled = false; _renderingInProgress = false;
+    }
+}
+function bufferToWav(buffer) {
+    const nc = buffer.numberOfChannels;
+    const numSamples = buffer.length;
+    const dataBytes = numSamples * nc * 2;
+    const len = dataBytes + 44;
+    const arrBuf = new ArrayBuffer(len);
+    const v = new DataView(arrBuf);
+    const ch = [];
+    let off = 0;
+    function u16(d) { v.setUint16(off, d, true); off += 2; }
+    function u32(d) { v.setUint32(off, d, true); off += 4; }
+    u32(0x46464952); u32(len - 8); u32(0x45564157);
+    u32(0x20746d66); u32(16); u16(1); u16(nc);
+    u32(buffer.sampleRate); u32(buffer.sampleRate * 2 * nc);
+    u16(nc * 2); u16(16); u32(0x61746164);
+    u32(dataBytes);
+    for (let i = 0; i < nc; i++) ch.push(buffer.getChannelData(i));
+    let pos = 0;
+    while (pos < numSamples) {
+        for (let i = 0; i < nc; i++) {
+            let s = ch[i][pos];
+            if (s > 1) s = 1; else if (s < -1) s = -1;
+            s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            v.setInt16(off, s, true); off += 2;
+        }
+        pos++;
+    }
+    return new Blob([arrBuf], { type: 'audio/wav' });
+}
+function showWavProgress() { document.getElementById('progressContainer').style.display = 'flex'; setWavProgress(0); }
+function setWavProgress(p) { const f = document.getElementById('progressFill'); const l = document.getElementById('progressLabel'); const val = Math.max(0, Math.min(100, p)); f.style.width = val + '%'; l.innerText = Math.round(val) + '%'; }
+function finishWavProgress() { setWavProgress(100); setTimeout(() => document.getElementById('progressContainer').style.display = 'none', 900); }
+
+function toggleVisionPanel() {
+    const p = document.getElementById('visionPanel');
+    const vis = p.style.display === 'block';
+    p.style.display = vis ? 'none' : 'block';
+    if (!vis) { drawIdleCanvas(); updateSpectralCardsVisibility(); }
+}
+function is3DPanelVisible() { const p = document.getElementById('dna3dPanel'); return p && p.style.display === 'block'; }
+function toggle3DPanel() {
+    const p = document.getElementById('dna3dPanel');
+    const vis = p.style.display === 'block';
+    p.style.display = vis ? 'none' : 'block';
+    if (!vis) {
+        const seq = getActiveSequence();
+        init3DScene();
+        build3DDNA(seq);
+        setTimeout(() => on3DWindowResize(), 50);
+    }
+}
+
+function getNucColorHex(nuc) {
+    const idMap = { A: 'freqA', T: 'freqT', G: 'freqG', C: 'freqC', M: 'freqM' };
+    const id = idMap[nuc];
+    if (!id) return 0x88aacc;
+    const freq = parseFloat(document.getElementById(id).value);
+    if (!freq || freq <= 0) return 0x88aacc;
+    const data = calculateLightOctave(freq);
+    if (!data) return 0x88aacc;
+    const m = data.rgb.match(/\d+/g);
+    if (!m) return 0x88aacc;
+    return (Number(m[0]) << 16) | (Number(m[1]) << 8) | Number(m[2]);
+}
+function getSpriteMaterial(letter, colorHex) {
+    const key = letter + '|' + colorHex.toString(16);
+    if (spriteMatCache[key]) return spriteMatCache[key];
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.beginPath(); ctx.arc(64, 64, 52, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'; ctx.fill();
+    ctx.lineWidth = 6;
+    const hex = '#' + colorHex.toString(16).padStart(6, '0');
+    ctx.strokeStyle = hex; ctx.stroke();
+    ctx.font = 'bold 54px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = hex; ctx.fillText(displayNuc(letter), 64, 66);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+    spriteMatCache[key] = mat; spriteTextureCache[key] = texture;
+    return mat;
+}
+function init3DScene() {
+    dna3dContainer = document.getElementById('dna3dContainer');
+    if (!dna3dContainer || dna3dScene) return;
+    const w = dna3dContainer.clientWidth || 640;
+    const h = dna3dContainer.clientHeight || 480;
+    dna3dScene = new THREE.Scene();
+    dna3dScene.background = new THREE.Color(0x030712);
+    dna3dScene.fog = new THREE.FogExp2(0x030712, 0.004);
+    dna3dCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
+    dna3dCamera.position.set(30, 20, 50);
+    dna3dRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    dna3dRenderer.setSize(w, h);
+    dna3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    dna3dContainer.appendChild(dna3dRenderer.domElement);
+    if (typeof THREE.OrbitControls !== 'undefined') {
+        dna3dControls = new THREE.OrbitControls(dna3dCamera, dna3dRenderer.domElement);
+        dna3dControls.enableDamping = true; dna3dControls.dampingFactor = 0.05;
+    }
+    dna3dScene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dl1 = new THREE.DirectionalLight(0x38bdf8, 1.2); dl1.position.set(50, 100, 50); dna3dScene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0xf43f5e, 0.8); dl2.position.set(-50, -50, -50); dna3dScene.add(dl2);
+
+    if (!sharedSphereGeo) {
+        sharedSphereGeo = new THREE.SphereGeometry(1.6, 16, 12);
+        sharedSphereMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.15 });
+    }
+    if (!highlightGeo) highlightGeo = new THREE.SphereGeometry(1.95, 16, 12);
+
+    const makeHighlight = (intensity, opacity) => new THREE.Mesh(highlightGeo, new THREE.MeshStandardMaterial({
+        color: 0xffffff, emissive: 0xffffff, emissiveIntensity: intensity,
+        transparent: true, opacity: opacity, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    highlightSphere1 = makeHighlight(1.0, 0.7); highlightSphere1.visible = false; dna3dScene.add(highlightSphere1);
+    highlightSphere2 = makeHighlight(1.0, 0.7); highlightSphere2.visible = false; dna3dScene.add(highlightSphere2);
+    highlightSphere3 = makeHighlight(1.05, 0.7); highlightSphere3.visible = false; dna3dScene.add(highlightSphere3);
+    highlightSphere4 = makeHighlight(1.05, 0.7); highlightSphere4.visible = false; dna3dScene.add(highlightSphere4);
+    highlightSphere5 = makeHighlight(1.0, 0.65); highlightSphere5.visible = false; dna3dScene.add(highlightSphere5);
+    highlightSphere6 = makeHighlight(1.0, 0.65); highlightSphere6.visible = false; dna3dScene.add(highlightSphere6);
+
+    const torusGeo = new THREE.TorusGeometry(12.5, 0.4, 16, 64);
+    const torusMat = new THREE.MeshStandardMaterial({
+        color: 0x34d399, emissive: 0x34d399, emissiveIntensity: 0.8,
+        transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    carriageMesh = new THREE.Mesh(torusGeo, torusMat);
+    carriageMesh.visible = false;
+    dna3dScene.add(carriageMesh);
+    window.addEventListener('resize', on3DWindowResize);
+
+    function animate3D() {
+        dna3dAnimId = requestAnimationFrame(animate3D);
+        if (!is3DPanelVisible()) return;
+        if (dna3dControls) dna3dControls.update();
+        if (isTrackingCamera && targetControlsCenter && targetCameraPos && dna3dControls) {
+            dna3dControls.target.lerp(targetControlsCenter, 0.08);
+            dna3dCamera.position.lerp(targetCameraPos, 0.08);
+        }
+        updateActivePairPulse();
+        dna3dRenderer.render(dna3dScene, dna3dCamera);
+    }
+    animate3D();
+}
+function on3DWindowResize() {
+    if (!dna3dContainer || !dna3dRenderer || !dna3dCamera) return;
+    const w = dna3dContainer.clientWidth, h = dna3dContainer.clientHeight;
+    if (!w || !h) return;
+    dna3dCamera.aspect = w / h;
+    dna3dCamera.updateProjectionMatrix();
+    dna3dRenderer.setSize(w, h);
+}
+function clearDnaGroup() {
+    if (!dna3dScene || !dna3dScene.userData.dnaGroup) return;
+    const old = dna3dScene.userData.dnaGroup;
+    old.traverse(o => {
+        if (o.geometry && o.geometry !== sharedSphereGeo && o.geometry !== highlightGeo) o.geometry.dispose();
+        if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach(m => { if (m.userData && m.userData.unique) m.dispose(); });
+            else if (o.material.userData && o.material.userData.unique) o.material.dispose();
+        }
+    });
+    dna3dScene.remove(old);
+    dna3dScene.userData.dnaGroup = null;
+}
+function build3DDNA(sequence) {
+    if (!dna3dScene) init3DScene();
+    if (!sequence || !sequence.length) return;
+    clearDnaGroup();
+    hideAllHighlights();
+    activeHighlightPair = -1;
+    allDnaNodesData = [];
+    currentChunkStart = -1; currentChunkEnd = -1;
+    dna3dNodes = [];
+
+    const seqArr = sequence.split('');
+    const N = seqArr.length;
+    const R = 10.0;
+    let currentMatrix = new THREE.Matrix4();
+    const localA = new THREE.Vector3(R, 0, 0);
+    const localB = new THREE.Vector3(-R, 0, 0);
+    const origin = new THREE.Vector3(0, 0, 0);
+
+    for (let i = 0; i < N; i++) {
+        const n1 = seqArr[i];
+        const n2 = COMPLEMENT_MAP[n1] || 'A';
+        const posA = localA.clone().applyMatrix4(currentMatrix);
+        const posB = localB.clone().applyMatrix4(currentMatrix);
+        const center = origin.clone().applyMatrix4(currentMatrix);
+        const matrix = currentMatrix.clone();
+        const colorA = getNucColorHex(n1);
+        const colorB = getNucColorHex(n2);
+
+        let bubbleOpen = false;
+        let thermoInfo = null;
+        if (thermoEnabled) {
+            const nextNuc = (i < N - 1) ? seqArr[i + 1] : 'A';
+            const stepInfo = getStepInfo(n1 + nextNuc);
+            thermoInfo = getThermo(stepInfo.canonical);
+            const noiseAmp = 0.55 * Math.pow(REF_ABS_DG / thermoInfo.absDG, 0.4);
+            posA.x += (Math.random() - 0.5) * noiseAmp;
+            posA.y += (Math.random() - 0.5) * noiseAmp;
+            posA.z += (Math.random() - 0.5) * noiseAmp;
+            posB.x += (Math.random() - 0.5) * noiseAmp;
+            posB.y += (Math.random() - 0.5) * noiseAmp;
+            posB.z += (Math.random() - 0.5) * noiseAmp;
+            bubbleOpen = hashCode(i) < thermoInfo.bubbleProb;
+        }
+        allDnaNodesData.push({ pairIndex: i, nucA: n1, nucB: n2, posA, posB, center, matrix, colorA, colorB, bubbleOpen, thermo: thermoInfo });
+
+        if (i < N - 1) {
+            const p = getStepInfo(n1 + seqArr[i + 1]);
+            const T = new THREE.Matrix4().makeTranslation(p.Shift, p.Slide, p.Rise);
+            const euler = new THREE.Euler(
+                THREE.MathUtils.degToRad(p.Tilt), THREE.MathUtils.degToRad(p.Roll), THREE.MathUtils.degToRad(p.Twist), 'XYZ'
+            );
+            const Rm = new THREE.Matrix4().makeRotationFromEuler(euler);
+            currentMatrix = currentMatrix.clone().multiply(new THREE.Matrix4().multiplyMatrices(T, Rm));
+            if (i % 20 === 0) {
+                const el = currentMatrix.elements;
+                const x = new THREE.Vector3(el[0], el[1], el[2]).normalize();
+                const y = new THREE.Vector3(el[4], el[5], el[6]);
+                const z = new THREE.Vector3().crossVectors(x, y).normalize();
+                y.crossVectors(z, x).normalize();
+                el[0] = x.x; el[1] = x.y; el[2] = x.z;
+                el[4] = y.x; el[5] = y.y; el[6] = y.z;
+                el[8] = z.x; el[9] = z.y; el[10] = z.z;
+            }
+        }
+    }
+    render3DChunk(0);
+    reset3DCamera();
+}
+function render3DChunk(centerIndex) {
+    if (!allDnaNodesData.length) return;
+    const N = allDnaNodesData.length;
+    const half = Math.floor(CHUNK_SIZE / 2);
+    let start = Math.max(0, centerIndex - half);
+    let end = Math.min(N, start + CHUNK_SIZE);
+    if (end - start < CHUNK_SIZE) start = Math.max(0, end - CHUNK_SIZE);
+    if (start === currentChunkStart && end === currentChunkEnd) return;
+    currentChunkStart = start; currentChunkEnd = end;
+    clearDnaGroup();
+
+    const dnaGroup = new THREE.Group();
+    dna3dScene.userData.dnaGroup = dnaGroup;
+    const chunkNodes = allDnaNodesData.slice(start, end);
+    const chunkN = chunkNodes.length;
+
+    const instMesh = new THREE.InstancedMesh(sharedSphereGeo, sharedSphereMat, chunkN * 2);
+    instMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < chunkN; i++) {
+        const node = chunkNodes[i];
+        _tmpObj3D.position.copy(node.posA);
+        _tmpObj3D.scale.set(1, 1, 1);
+        _tmpObj3D.rotation.set(0, 0, 0);
+        _tmpObj3D.updateMatrix();
+        instMesh.setMatrixAt(i * 2, _tmpObj3D.matrix);
+        _tmpColor3D.setHex(node.colorA);
+        instMesh.setColorAt(i * 2, _tmpColor3D);
+        _tmpObj3D.position.copy(node.posB);
+        _tmpObj3D.updateMatrix();
+        instMesh.setMatrixAt(i * 2 + 1, _tmpObj3D.matrix);
+        _tmpColor3D.setHex(node.colorB);
+        instMesh.setColorAt(i * 2 + 1, _tmpColor3D);
+    }
+    instMesh.instanceMatrix.needsUpdate = true;
+    if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
+    dnaGroup.add(instMesh);
+
+    let bondCount = 0;
+    const bondFlags = [];
+    for (let i = 0; i < chunkN; i++) {
+        const node = chunkNodes[i];
+        if (thermoEnabled && node.bubbleOpen) { bondFlags.push(0); continue; }
+        const n1 = node.nucA;
+        const cnt = (n1 === 'G' || n1 === 'C' || n1 === 'M') ? 3 : 2;
+        bondFlags.push(cnt); bondCount += cnt;
+    }
+    const bondPos = new Float32Array(bondCount * 6);
+    const bondCol = new Float32Array(bondCount * 6);
+    let ptr = 0;
+    const cAmber = new THREE.Color(0xfbbf24), cCyan = new THREE.Color(0x38bdf8);
+    for (let i = 0; i < chunkN; i++) {
+        const cnt = bondFlags[i];
+        if (cnt === 0) continue;
+        const node = chunkNodes[i];
+        const isTriple = (node.nucA === 'G' || node.nucA === 'C' || node.nucA === 'M');
+        const offsets = isTriple ? [-1.2, 0, 1.2] : [-0.8, 0.8];
+        const col = isTriple ? cCyan : cAmber;
+        for (const off of offsets) {
+            _tmpVecA.set(10.0 * 0.75, off, 0).applyMatrix4(node.matrix);
+            _tmpVecB.set(-10.0 * 0.75, off, 0).applyMatrix4(node.matrix);
+            bondPos[ptr] = _tmpVecA.x; bondPos[ptr + 1] = _tmpVecA.y; bondPos[ptr + 2] = _tmpVecA.z;
+            bondCol[ptr] = col.r; bondCol[ptr + 1] = col.g; bondCol[ptr + 2] = col.b;
+            ptr += 3;
+            bondPos[ptr] = _tmpVecB.x; bondPos[ptr + 1] = _tmpVecB.y; bondPos[ptr + 2] = _tmpVecB.z;
+            bondCol[ptr] = col.r; bondCol[ptr + 1] = col.g; bondCol[ptr + 2] = col.b;
+            ptr += 3;
+        }
+    }
+    if (bondCount > 0) {
+        const bondGeo = new THREE.BufferGeometry();
+        bondGeo.setAttribute('position', new THREE.BufferAttribute(bondPos, 3));
+        bondGeo.setAttribute('color', new THREE.BufferAttribute(bondCol, 3));
+        const bondMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75 });
+        bondMat.userData.unique = true;
+        dnaGroup.add(new THREE.LineSegments(bondGeo, bondMat));
+    }
+
+    if (chunkN >= 2) {
+        const posAArr = chunkNodes.map(n => n.posA);
+        const posBArr = chunkNodes.map(n => n.posB);
+        const tm1 = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.3, transparent: true, opacity: 0.7 });
+        tm1.userData.unique = true;
+        const tg1 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(posAArr), Math.min(128, chunkN * 2), 0.7, 8, false);
+        dnaGroup.add(new THREE.Mesh(tg1, tm1));
+        const tm2 = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.2, metalness: 0.3, transparent: true, opacity: 0.7 });
+        tm2.userData.unique = true;
+        const tg2 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(posBArr), Math.min(128, chunkN * 2), 0.7, 8, false);
+        dnaGroup.add(new THREE.Mesh(tg2, tm2));
+    }
+
+    if (chunkN <= SPRITE_LIMIT) {
+        const offset = new THREE.Vector3(0, 2.2, 0);
+        for (let i = 0; i < chunkN; i++) {
+            const node = chunkNodes[i];
+            const s1 = new THREE.Sprite(getSpriteMaterial(node.nucA, node.colorA));
+            s1.position.copy(node.posA).add(offset);
+            s1.scale.set(3.5, 3.5, 1.0);
+            dnaGroup.add(s1);
+            const s2 = new THREE.Sprite(getSpriteMaterial(node.nucB, node.colorB));
+            s2.position.copy(node.posB).add(offset);
+            s2.scale.set(3.5, 3.5, 1.0);
+            dnaGroup.add(s2);
+        }
+    }
+    dna3dNodes = chunkNodes;
+    dna3dScene.add(dnaGroup);
+}
+
+function update3DHighlight(unitIndex) {
+    const isWave = currentSettings && currentSettings.waveEnabled;
+    const isCodon = currentSettings && currentSettings.codonEnabled;
+    if (!allDnaNodesData.length) { hideAllHighlights(); return; }
+    if (unitIndex < 0 || unitIndex >= allDnaNodesData.length) return;
+    if (isWave) {
+        render3DChunk(unitIndex);
+        if (isCodon) {
+            const start = unitIndex;
+            if (start + 2 < allDnaNodesData.length) updateCodonHighlight(start);
+            else updatePairHighlight(unitIndex);
+        } else {
+            updatePairHighlight(unitIndex);
+        }
+        return;
+    }
+    if (isCodon) {
+        const start = unitIndex;
+        if (start + 2 >= allDnaNodesData.length) return;
+        render3DChunk(start);
+        updateCodonHighlight(start);
+    } else {
+        if (unitIndex >= allDnaNodesData.length - 1) return;
+        render3DChunk(unitIndex);
+        updatePairHighlight(unitIndex);
+    }
+}
+function hideAllHighlights() {
+    if (highlightSphere1) highlightSphere1.visible = false;
+    if (highlightSphere2) highlightSphere2.visible = false;
+    if (highlightSphere3) highlightSphere3.visible = false;
+    if (highlightSphere4) highlightSphere4.visible = false;
+    if (highlightSphere5) highlightSphere5.visible = false;
+    if (highlightSphere6) highlightSphere6.visible = false;
+    if (carriageMesh) carriageMesh.visible = false;
+}
+function updatePairHighlight(pairIndex) {
+    const curr = allDnaNodesData[pairIndex];
+    if (!curr) return;
+    const nextIdx = pairIndex + 1;
+    const next = (nextIdx < allDnaNodesData.length) ? allDnaNodesData[nextIdx] : null;
+    const showDouble = currentSettings && currentSettings.isDoubleStrand;
+    if (highlightSphere1) { highlightSphere1.position.copy(curr.posA); highlightSphere1.scale.set(1, 1, 1); highlightSphere1.visible = true; }
+    if (highlightSphere2) { if (showDouble) { highlightSphere2.position.copy(curr.posB); highlightSphere2.scale.set(1, 1, 1); highlightSphere2.visible = true; } else highlightSphere2.visible = false; }
+    if (highlightSphere3) { if (next) { highlightSphere3.position.copy(next.posA); highlightSphere3.scale.set(0.92, 0.92, 0.92); highlightSphere3.visible = true; } else highlightSphere3.visible = false; }
+    if (highlightSphere4) { if (next && showDouble) { highlightSphere4.position.copy(next.posB); highlightSphere4.scale.set(0.92, 0.92, 0.92); highlightSphere4.visible = true; } else highlightSphere4.visible = false; }
+    if (highlightSphere5) highlightSphere5.visible = false;
+    if (highlightSphere6) highlightSphere6.visible = false;
+    if (carriageMesh) {
+        carriageMesh.position.copy(curr.center);
+        const q = new THREE.Quaternion().setFromRotationMatrix(curr.matrix);
+        carriageMesh.quaternion.copy(q);
+        const planeRot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+        carriageMesh.quaternion.multiply(planeRot);
+        carriageMesh.visible = true;
+    }
+    if (isTrackingCamera && dna3dCamera && dna3dControls) {
+        targetControlsCenter = curr.center.clone();
+        const camDir = dna3dCamera.position.clone().sub(dna3dControls.target);
+        targetCameraPos = curr.center.clone().add(camDir);
+    }
+}
+function updateCodonHighlight(startIdx) {
+    const nodes = [];
+    for (let i = 0; i < 3; i++) { const n = allDnaNodesData[startIdx + i]; if (n) nodes.push(n); }
+    if (!nodes.length) return;
+    const showDouble = currentSettings && currentSettings.isDoubleStrand;
+    const setSphere = (sphere, pos, scale, visible) => {
+        if (!sphere) return;
+        if (!visible) { sphere.visible = false; return; }
+        sphere.position.copy(pos);
+        sphere.scale.set(scale, scale, scale);
+        sphere.visible = true;
+    };
+    if (nodes[0]) { setSphere(highlightSphere1, nodes[0].posA, 1.0, true); setSphere(highlightSphere2, nodes[0].posB, 1.0, showDouble); }
+    if (nodes[1]) { setSphere(highlightSphere3, nodes[1].posA, 0.95, true); setSphere(highlightSphere4, nodes[1].posB, 0.95, showDouble); }
+    if (nodes[2]) { setSphere(highlightSphere5, nodes[2].posA, 0.92, true); setSphere(highlightSphere6, nodes[2].posB, 0.92, showDouble); }
+    else { if (highlightSphere5) highlightSphere5.visible = false; if (highlightSphere6) highlightSphere6.visible = false; }
+    if (carriageMesh && nodes[0]) {
+        carriageMesh.position.copy(nodes[0].center);
+        const q = new THREE.Quaternion().setFromRotationMatrix(nodes[0].matrix);
+        carriageMesh.quaternion.copy(q);
+        const planeRot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+        carriageMesh.quaternion.multiply(planeRot);
+        carriageMesh.visible = true;
+    }
+    if (isTrackingCamera && dna3dCamera && dna3dControls && nodes[0]) {
+        targetControlsCenter = nodes[0].center.clone();
+        const camDir = dna3dCamera.position.clone().sub(dna3dControls.target);
+        targetCameraPos = nodes[0].center.clone().add(camDir);
+    }
+}
+function updateActivePairPulse() {
+    const t = performance.now() * 0.07;
+    const pulse = 0.5 + 0.5 * Math.sin(t);
+    if (highlightSphere1 && highlightSphere1.visible) { const s = 1.0 + 0.30 * pulse; highlightSphere1.scale.set(s, s, s); highlightSphere1.material.emissiveIntensity = 0.8 + 1.2 * pulse; highlightSphere1.material.opacity = 0.40 + 0.50 * pulse; }
+    if (highlightSphere2 && highlightSphere2.visible) { const s = 1.0 + 0.30 * pulse; highlightSphere2.scale.set(s, s, s); highlightSphere2.material.emissiveIntensity = 0.8 + 1.2 * pulse; highlightSphere2.material.opacity = 0.40 + 0.50 * pulse; }
+    if (highlightSphere3 && highlightSphere3.visible) { const s = 0.92 + 0.10 * pulse; highlightSphere3.scale.set(s, s, s); highlightSphere3.material.emissiveIntensity = 0.9 + 1.0 * pulse; highlightSphere3.material.opacity = 0.50 + 0.35 * pulse; }
+    if (highlightSphere4 && highlightSphere4.visible) { const s = 0.92 + 0.10 * pulse; highlightSphere4.scale.set(s, s, s); highlightSphere4.material.emissiveIntensity = 0.9 + 1.0 * pulse; highlightSphere4.material.opacity = 0.50 + 0.35 * pulse; }
+    if (highlightSphere5 && highlightSphere5.visible) { const s = 0.92 + 0.10 * pulse; highlightSphere5.scale.set(s, s, s); highlightSphere5.material.emissiveIntensity = 0.8 + 0.9 * pulse; highlightSphere5.material.opacity = 0.45 + 0.35 * pulse; }
+    if (highlightSphere6 && highlightSphere6.visible) { const s = 0.92 + 0.10 * pulse; highlightSphere6.scale.set(s, s, s); highlightSphere6.material.emissiveIntensity = 0.8 + 0.9 * pulse; highlightSphere6.material.opacity = 0.45 + 0.35 * pulse; }
+    if (carriageMesh && carriageMesh.visible) { carriageMesh.material.emissiveIntensity = 0.4 + 1.4 * pulse; carriageMesh.material.opacity = 0.45 + 0.55 * pulse; }
+}
+function reset3DCamera() {
+    if (!allDnaNodesData.length) return;
+    const start = currentChunkStart >= 0 ? currentChunkStart : 0;
+    const end = currentChunkEnd > 0 ? currentChunkEnd : Math.min(allDnaNodesData.length, CHUNK_SIZE);
+    const midIdx = Math.floor((start + end) / 2);
+    const c = allDnaNodesData[midIdx] ? allDnaNodesData[midIdx].center : allDnaNodesData[0].center;
+    if (dna3dControls) dna3dControls.target.copy(c);
+    const span = Math.max(1, end - start) * 3.4;
+    dna3dCamera.position.set(c.x + span * 0.8 + 25, c.y + 15, c.z + span * 0.5 + 30);
+    if (dna3dControls) dna3dControls.update();
+    targetCameraPos = null; targetControlsCenter = null;
+}
+function toggleCameraTracking() {
+    isTrackingCamera = !isTrackingCamera;
+    const btn = document.getElementById('cameraTrackBtn');
+    if (btn) btn.innerText = isTrackingCamera ? '🎯 Слежение: ВКЛ' : '🎯 Слежение: ВЫКЛ';
+}
+
+function calculateLightOctave(soundFreq) {
+    if (!soundFreq || soundFreq <= 0) return null;
+    const minF = SPEED_OF_LIGHT / (780e-9), maxF = SPEED_OF_LIGHT / (380e-9);
+    let lf = soundFreq, oct = 0;
+    if (lf < minF) { while (lf < minF) { lf *= 2; oct++; } }
+    else { while (lf > maxF) { lf /= 2; oct--; } }
+    const wl = (SPEED_OF_LIGHT / lf) * 1e9;
+    const c = wavelengthToRGB(wl);
+    return { soundFreq, octaves: oct, lightFreqTHz: (lf / 1e12).toFixed(3), wavelengthNm: wl.toFixed(2), rgb: c.rgbStr };
+}
+function wavelengthToRGB(w) {
+    let r = 0, g = 0, b = 0, f = 0;
+    if (w >= 380 && w < 440) { r = -(w - 440) / 60; b = 1; }
+    else if (w >= 440 && w < 490) { g = (w - 440) / 50; b = 1; }
+    else if (w >= 490 && w < 510) { g = 1; b = -(w - 510) / 20; }
+    else if (w >= 510 && w < 580) { r = (w - 510) / 70; g = 1; }
+    else if (w >= 580 && w < 645) { r = 1; g = -(w - 645) / 65; }
+    else if (w >= 645 && w <= 780) { r = 1; }
+    f = (w >= 380 && w < 420) ? 0.3 + 0.7 * (w - 380) / 40 :
+        (w >= 420 && w <= 700) ? 1 :
+        (w > 700 && w <= 780) ? 0.3 + 0.7 * (780 - w) / 80 : 0;
+    const R = Math.round(Math.pow(r * f, 0.8) * 255);
+    const G = Math.round(Math.pow(g * f, 0.8) * 255);
+    const B = Math.round(Math.pow(b * f, 0.8) * 255);
+    return { rgbStr: `rgb(${R}, ${G}, ${B})` };
+}
+function updateSpectralCardById(prefix, nuc, freq) {
+    const d = calculateLightOctave(freq);
+    if (!d) return null;
+    const el = document.getElementById(`nuc${prefix}`);
+    if (el) {
+        el.innerText = displayNuc(nuc);
+        el.style.color = nuc === 'M' ? '#c4b5fd' : (prefix === 'Main' ? '#38bdf8' : (prefix === 'Third' ? '#facc15' : '#f43f5e'));
+    }
+    const fS = document.getElementById(`fSound${prefix}`); if (fS) fS.innerText = `${d.soundFreq.toFixed(2)} Гц`;
+    const oc = document.getElementById(`octaves${prefix}`); if (oc) oc.innerText = `+${d.octaves} (2^${d.octaves})`;
+    const fL = document.getElementById(`fLight${prefix}`); if (fL) fL.innerText = `${d.lightFreqTHz} ТГц`;
+    const wl = document.getElementById(`wavelength${prefix}`); if (wl) wl.innerText = `${d.wavelengthNm} нм`;
+    const md = MASS_DATA[nuc];
+    if (md) {
+        const mB = document.getElementById(`massBase${prefix}`); if (mB) mB.innerText = `${md.base.toFixed(2)} Да`;
+        const mC = document.getElementById(`massChain${prefix}`); if (mC) mC.innerText = `${md.chain.toFixed(2)} Да`;
+    }
+    const sw = document.getElementById(`swatch${prefix}`);
+    if (sw) { sw.style.background = d.rgb; sw.style.boxShadow = `0 0 15px ${d.rgb}`; }
+    return d;
+}
+function getStepInfo(dinuc) {
+    const norm = dinuc.replace(/M/g, 'C');
+    const canonical = STEP_CANONICAL[norm] || norm;
+    const p = STEP_PARAMS[canonical] || DEFAULT_STEP;
+    return { canonical, ...p };
+}
+function computePairPhysics(dinuc, fA, fB, pairIndex) {
+    const s = getStepInfo(dinuc);
+    let fBase = Math.pow(fA, INV_PHI) * Math.pow(fB, PHI_COMP);
+    const rF = Math.pow(s.Rise / 3.4, PHYSICS_DEPTH);
+    const tF = Math.pow(s.Twist / 35.0, PHYSICS_DEPTH);
+    let fPair = fBase * rF * tF;
+    let fRes = fPair * (s.Twist / 35.0);
+    const angleOffset = s.Roll + s.Tilt;
+    const stackDist = Math.abs(s.Slide) + Math.abs(s.Shift);
+    let ampFactor = Math.max(0.7, 1 - 0.15 * stackDist);
+    let thermo = null, isBubble = false;
+    if (thermoEnabled) {
+        thermo = getThermo(s.canonical);
+        fPair *= thermo.freqScale;
+        fRes *= thermo.freqScale;
+        ampFactor *= 0.85 + 0.15 * Math.min(2, thermo.kNorm);
+        isBubble = hashCode(pairIndex) < thermo.bubbleProb;
+        if (isBubble) { fPair *= 0.85; fRes *= 0.85; ampFactor *= 0.55; }
+        thermo.isBubble = isBubble;
+    }
+    return { fBase, fPair, fRes, angleOffset, ampFactor, params: s, canonical: s.canonical, thermo, isBubble };
+}
+
+function startCanvasVisualization() {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    const canvas = document.getElementById('visionCanvas');
+    const ctx = canvas.getContext('2d');
+    const bufLen = analyserL.frequencyBinCount;
+    const dataL = new Uint8Array(bufLen);
+    const dataR = new Uint8Array(bufLen);
+
+    if (sectorColorsCurrent.length === 0 && sequenceArray.length >= 2) {
+        const colors = currentSettings && currentSettings.waveEnabled
+            ? buildSectorsForWave(currentStep || 0)
+            : buildSectorsForUnit(currentStep || 0);
+        if (colors.length) {
+            sectorColorsCurrent = colors.map(c => ({ ...c }));
+            sectorColorsStart = colors.map(c => ({ ...c }));
+            sectorColorsTarget = colors.map(c => ({ ...c }));
+            sectorCount = colors.length;
+            sectorRotationCurrent = (currentStep || 0) * ANGLE_STEP_DEG;
+            sectorRotationStart = sectorRotationCurrent;
+            sectorRotationTarget = sectorRotationCurrent;
+            sectorTransitionStartMs = performance.now();
+            sectorTransitionDurationMs = 1;
+        }
+    }
+
+    function loop() {
+        animFrameId = requestAnimationFrame(loop);
+        analyserL.getByteTimeDomainData(dataL);
+        analyserR.getByteTimeDomainData(dataR);
+
+        const now = performance.now();
+        const t = Math.min(1, (now - colorTransitionStartTime) / colorTransitionDuration);
+        const r = Math.round(startColorRGB.r + (targetColorRGB.r - startColorRGB.r) * t);
+        const g = Math.round(startColorRGB.g + (targetColorRGB.g - startColorRGB.g) * t);
+        const b = Math.round(startColorRGB.b + (targetColorRGB.b - startColorRGB.b) * t);
+        currentColorRGB = { r, g, b };
+        const cs = `rgb(${r}, ${g}, ${b})`;
+        const sp = document.getElementById('swatchPair');
+        if (sp) { sp.style.background = cs; sp.style.boxShadow = `0 0 12px ${cs}`; }
+        const mcv = document.getElementById('mixColorVal');
+        if (mcv) mcv.innerText = cs;
+
+        const tSec = Math.min(1, (now - sectorTransitionStartMs) / Math.max(1, sectorTransitionDurationMs));
+        const eSec = tSec < 0.5 ? 2 * tSec * tSec : 1 - Math.pow(-2 * tSec + 2, 2) / 2;
+        for (let i = 0; i < sectorCount; i++) {
+            const s0 = sectorColorsStart[i];
+            const tg = sectorColorsTarget[i];
+            if (s0 && tg) {
+                if (!sectorColorsCurrent[i]) sectorColorsCurrent[i] = { r: s0.r, g: s0.g, b: s0.b };
+                sectorColorsCurrent[i].r = s0.r + (tg.r - s0.r) * eSec;
+                sectorColorsCurrent[i].g = s0.g + (tg.g - s0.g) * eSec;
+                sectorColorsCurrent[i].b = s0.b + (tg.b - s0.b) * eSec;
+            }
+        }
+        sectorRotationCurrent = sectorRotationStart + (sectorRotationTarget - sectorRotationStart) * eSec;
+
+        const W = canvas.width, H = canvas.height;
+        const cx = W / 2, cy = H / 2;
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, W, H);
+        if (sectorCount >= 2 && sectorColorsCurrent.length >= sectorCount) {
+            const ok = drawSectorField(ctx, W, H, sectorColorsCurrent, sectorRotationCurrent);
+            if (!ok) drawSectorFieldFallback(ctx, W, H, sectorColorsCurrent, sectorRotationCurrent);
+        }
+        const maxR = Math.hypot(cx, cy);
+        const vignette = ctx.createRadialGradient(cx, cy, maxR * 0.62, cx, cy, maxR);
+        vignette.addColorStop(0, 'rgba(3, 7, 18, 0)');
+        vignette.addColorStop(1, 'rgba(3, 7, 18, 0.55)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, W, H);
+        const centerR = Math.min(W, H) * 0.32;
+        const centerDisk = ctx.createRadialGradient(cx, cy, 0, cx, cy, centerR);
+        centerDisk.addColorStop(0.00, `rgba(0, 0, 0, 0.95)`);
+        centerDisk.addColorStop(0.75, `rgba(${r}, ${g}, ${b}, 0.85)`);
+        centerDisk.addColorStop(0.90, `rgba(${r}, ${g}, ${b}, 0.45)`);
+        centerDisk.addColorStop(1.00, `rgba(${r}, ${g}, ${b}, 0.00)`);
+        ctx.fillStyle = centerDisk;
+        ctx.fillRect(0, 0, W, H);
+        const centerGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, centerR * 0.6);
+        centerGlow.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
+        centerGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = centerGlow;
+        ctx.fillRect(0, 0, W, H);
+
+        rotationAngle3D += 0.008;
+        const cosA = Math.cos(rotationAngle3D), sinA = Math.sin(rotationAngle3D);
+        const figurePts = [];
+        for (let i = 0; i < bufLen; i += 2) {
+            const xL = (dataL[i] / 128) - 1;
+            const yR = (dataR[i] / 128) - 1;
+            const phase = (i / bufLen) * Math.PI * 2;
+            const zB = Math.sin(phase) * (xL - yR);
+            const x3 = xL * cosA - zB * sinA;
+            const z3 = xL * sinA + zB * cosA;
+            figurePts.push([cx + x3 * 90, cy + yR * 90 - z3 * 27]);
+        }
+        ctx.lineWidth = 5; ctx.strokeStyle = cs; ctx.shadowColor = cs; ctx.shadowBlur = 16;
+        ctx.beginPath();
+        for (let i = 0; i < figurePts.length; i++) { if (i === 0) ctx.moveTo(figurePts[i][0], figurePts[i][1]); else ctx.lineTo(figurePts[i][0], figurePts[i][1]); }
+        ctx.stroke();
+        ctx.shadowBlur = 4; ctx.shadowColor = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        for (let i = 0; i < figurePts.length; i++) { if (i === 0) ctx.moveTo(figurePts[i][0], figurePts[i][1]); else ctx.lineTo(figurePts[i][0], figurePts[i][1]); }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+    }
+    loop();
+}
+function drawIdleCanvas() {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    const c = document.getElementById('visionCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(c.width/2, c.height/2, 80, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
+function scheduleUnitOnCtx(ctx, unitIndex, time, settings, dest) {
+    // В IR-режиме всегда pair-путь (кодон заблокирован, даже если checkbox случайно включён)
+    if (settings.useIRSpectrum) return schedulePairOnCtx(ctx, unitIndex, time, settings, dest);
+    if (settings.codonEnabled) return scheduleCodonOnCtx(ctx, unitIndex, time, settings, dest);
+    return schedulePairOnCtx(ctx, unitIndex, time, settings, dest);
+}
+
+function schedulePairOnCtx(ctx, pairIndex, time, settings, dest) {
+    const n1 = sequenceArray[pairIndex], n2 = sequenceArray[pairIndex + 1];
+    const dinuc = n1 + n2;
+    const fA = settings.freqs[n1], fB = settings.freqs[n2];
+    const ph = computePairPhysics(dinuc, fA, fB, pairIndex);
+    const { fRes, angleOffset, ampFactor, params, canonical, thermo } = ph;
+
+    const stepInt = settings.noteDuration;
+    let baseGain = settings.usePairResonance ? 0.20 : 0.26;
+    if (settings.isDoubleStrand) baseGain *= 0.65;
+    baseGain *= ampFactor;
+    if (settings.thermoEnabled) baseGain *= 1.35;
+
+    const aA = (pairIndex * ANGLE_STEP_DEG) % 360;
+    const phiS = (pairIndex * PHASE_SHIFT_DEG) % 360;
+    const aB = (aA + ANGLE_STEP_DEG + phiS + angleOffset) % 360;
+
+    let wA, wB, wP, wAC, wBC;
+    if (settings.binauralEnabled) {
+        wA = { left: 1.0, right: 0.0 };
+        wB = { left: 1.0, right: 0.0 };
+        wAC = { left: 0.0, right: 1.0 };
+        wBC = { left: 0.0, right: 1.0 };
+        wP = { left: 0.707, right: 0.707 };
+    } else if (settings.surroundEnabled) {
+        const cumA = cumulativeTwist[pairIndex] !== undefined ? cumulativeTwist[pairIndex] : 0;
+        const cumB = cumulativeTwist[pairIndex + 1] !== undefined ? cumulativeTwist[pairIndex + 1] : cumA + params.Twist;
+        wA = angleToWeights(cumA); wB = angleToWeights(cumB);
+        wAC = angleToWeights(cumA + 180); wBC = angleToWeights(cumB + 180);
+        wP = wA;
+    } else {
+        const radA = aA * Math.PI / 180, radB = aB * Math.PI / 180;
+        const aP = (aA + 2 * ANGLE_STEP_DEG + angleOffset) % 360;
+        const radP = aP * Math.PI / 180;
+        const aAC = (aA + COMPLEMENT_SHIFT_DEG) % 360;
+        const aBC = (aB + COMPLEMENT_SHIFT_DEG) % 360;
+        const radAC = aAC * Math.PI / 180, radBC = aBC * Math.PI / 180;
+        wA = { left: Math.cos(radA), right: Math.sin(radA) };
+        wB = { left: Math.cos(radB), right: Math.sin(radB) };
+        wP = { left: Math.cos(radP), right: Math.sin(radP) };
+        wAC = { left: Math.cos(radAC), right: Math.sin(radAC) };
+        wBC = { left: Math.cos(radBC), right: Math.sin(radBC) };
+    }
+
+    const tPass = settings.thermoEnabled ? thermo : null;
+
+    /* ==== IR-режим: 2 нуклеотида за шаг (1 на цепь), жёсткое L/R ==== */
+    if (settings.useIRSpectrum) {
+        const nAC = COMPLEMENT_MAP[n1] || 'A';
+        // Основная цепь → левый канал
+        emitVoice(ctx, n1, fA, 1.0, 0.0, time, stepInt, baseGain, dest, tPass, true);
+        // Комплементарная цепь → правый канал
+        if (settings.isDoubleStrand) {
+            emitVoice(ctx, nAC, settings.freqs[nAC], 0.0, 1.0, time, stepInt, baseGain, dest, tPass, true);
+        }
+        // n2, pairResonance и nBC в IR не звучат — только n1 и его комплемент
+        return {
+            isCodon: false, nucA: n1, nucB: n2, fA, fB,
+            angleA: aA, angleB: aB, phiShift: phiS, angleOffset, ampFactor,
+            params, canonical, dinuc, fRes, thermo,
+            panA: { left: 1.0, right: 0.0 }, irMode: true
+        };
+    }
+
+    /* ==== Обычный режим (не IR) — без изменений ==== */
+    emitVoice(ctx, n1, fA, wA.left, wA.right, time, stepInt, baseGain, dest, tPass, false);
+    emitVoice(ctx, n2, fB, wB.left, wB.right, time, stepInt, baseGain, dest, tPass, false);
+    if (settings.usePairResonance) createVectorVoice(ctx, fRes, wP.left, wP.right, time, stepInt, baseGain * 0.55, dest, tPass);
+    if (settings.isDoubleStrand) {
+        const nAC = COMPLEMENT_MAP[n1], nBC = COMPLEMENT_MAP[n2];
+        emitVoice(ctx, nAC, settings.freqs[nAC], wAC.left, wAC.right, time, stepInt, baseGain, dest, tPass, false);
+        emitVoice(ctx, nBC, settings.freqs[nBC], wBC.left, wBC.right, time, stepInt, baseGain, dest, tPass, false);
+    }
+    return { isCodon: false, nucA: n1, nucB: n2, fA, fB, angleA: aA, angleB: aB, phiShift: phiS, angleOffset, ampFactor, params, canonical, dinuc, fRes, thermo, panA: { left: wA.left, right: wA.right } };
+}
+
+function scheduleCodonOnCtx(ctx, codonIndex, time, settings, dest) {
+    const { nucs, startIdx } = getUnitNucleotides(codonIndex);
+    if (nucs.length < 2) return null;
+    const codonStr = nucs.join('');
+    const isStart = codonMarkersEnabled && START_CODONS.has(codonStr);
+    const isStop = codonMarkersEnabled && STOP_CODONS.has(codonStr);
+    const aa = CODON_TABLE[codonStr] || '—';
+    let codonGainMod = 1.0;
+    if (isStart) codonGainMod = 1.30;
+    if (isStop) codonGainMod = 0.60;
+
+    const durMain = settings.noteDuration;
+    const stepInt = durMain;
+
+    const dinuc1 = nucs[0] + nucs[1];
+    const ph1 = computePairPhysics(dinuc1, settings.freqs[nucs[0]], settings.freqs[nucs[1]], startIdx);
+    let ampFactorAvg = ph1.ampFactor, fResAvg = ph1.fRes, canon = ph1.canonical;
+    if (nucs.length >= 3) {
+        const dinuc2 = nucs[1] + nucs[2];
+        const ph2 = computePairPhysics(dinuc2, settings.freqs[nucs[1]], settings.freqs[nucs[2]], startIdx + 1);
+        ampFactorAvg = (ph1.ampFactor + ph2.ampFactor) / 2;
+        fResAvg = (ph1.fRes + ph2.fRes) / 2;
+    }
+    let baseGain = settings.usePairResonance ? 0.16 : 0.20;
+    if (settings.isDoubleStrand) baseGain *= 0.55;
+    baseGain *= ampFactorAvg;
+    if (settings.thermoEnabled) baseGain *= 1.35;
+    baseGain *= codonGainMod;
+    const tPass = settings.thermoEnabled ? ph1.thermo : null;
+
+    const baseAngleA = codonIndex * ANGLE_STEP_DEG;
+    const angles = [];
+    if (settings.surroundEnabled) {
+        for (let i = 0; i < nucs.length; i++) {
+            const ci = startIdx + i;
+            const cum = cumulativeTwist[ci] !== undefined ? cumulativeTwist[ci] : (angles[i - 1] || 0);
+            angles.push(cum);
+        }
+    } else {
+        for (let i = 0; i < nucs.length; i++) angles.push(baseAngleA + i * ANGLE_STEP_DEG);
+    }
+
+    let wP;
+    if (settings.binauralEnabled) {
+        wP = { left: 0.707, right: 0.707 };
+    } else if (settings.surroundEnabled) {
+        wP = angleToWeights(angles[0]);
+    } else {
+        const rad = (angles[0] + 2 * ANGLE_STEP_DEG + ph1.angleOffset) * Math.PI / 180;
+        wP = { left: Math.cos(rad), right: Math.sin(rad) };
+    }
+
+    if (settings.usePairResonance) createVectorVoice(ctx, fResAvg, wP.left, wP.right, time, stepInt, baseGain * 0.50, dest, tPass);
+
+    for (let i = 0; i < nucs.length; i++) {
+        const n = nucs[i], f = settings.freqs[n], aDeg = angles[i];
+        let w;
+        if (settings.binauralEnabled) w = { left: 1.0, right: 0.0 };
+        else if (settings.surroundEnabled) w = angleToWeights(aDeg);
+        else { const rad = aDeg * Math.PI / 180; w = { left: Math.cos(rad), right: Math.sin(rad) }; }
+        emitVoice(ctx, n, f, w.left, w.right, time, stepInt, baseGain, dest, tPass, settings.useIRSpectrum);
+    }
+
+    if (settings.isDoubleStrand) {
+        for (let i = 0; i < nucs.length; i++) {
+            const n = nucs[i], nC = COMPLEMENT_MAP[n] || 'A', fC = settings.freqs[nC];
+            let w;
+            if (settings.binauralEnabled) w = { left: 0.0, right: 1.0 };
+            else if (settings.surroundEnabled) w = angleToWeights(angles[i] + 180);
+            else { const rad = (angles[i] + COMPLEMENT_SHIFT_DEG) * Math.PI / 180; w = { left: Math.cos(rad), right: Math.sin(rad) }; }
+            emitVoice(ctx, nC, fC, w.left, w.right, time, stepInt, baseGain, dest, tPass, settings.useIRSpectrum);
+        }
+    }
+    return { isCodon: true, nucs, startIdx, codonStr, aa, isStart, isStop, ampFactor: ampFactorAvg, fRes: fResAvg, canonical: canon, params: ph1.params, angles, durFactor: 1.0, durMain };
+}
+
+function updateUnitUI(unitIndex, info) {
+    if (info.isWave) { updateWaveUI(unitIndex, info); return; }
+    if (info.isCodon) updateCodonUI(unitIndex, info);
+    else updatePairUI(unitIndex, info);
+    if (dna3dScene) update3DHighlight(unitIndex);
+    setSectorsForStep(unitIndex, info);
+}
+
+function updateWaveUI(eventIndex, info) {
+    const { nuc, comp, freq, compFreq, isCodon, codonStr, aa, isStart, isStop, codonDurFactor, durMain, durComp } = info;
+    const total = getUnitCount();
+
+    const codonPanel = document.getElementById('codonInfoPanel');
+    const specTable = document.getElementById('spectralCardsRow');
+    if (comboMode || (isCodon && codonStr)) {
+        specTable.classList.remove('hide-third');
+        codonPanel.style.display = 'block';
+        codonPanel.classList.remove('codon');
+        codonPanel.classList.add('wavecodon');
+        const titleEl = codonPanel.querySelector('.pair-info-title');
+        if (titleEl) titleEl.innerText = comboMode ? '🔥 ВОЛНА + КОДОН ОНО' : '🧬 КОДОН';
+    } else {
+        specTable.classList.add('hide-third');
+        codonPanel.style.display = 'none';
+    }
+
+    let statusHTML = `🌊 Волна №${eventIndex + 1}/${total}`;
+    if (comboMode) statusHTML = `🔥 Волна+Кодон №${eventIndex + 1}/${total}`;
+    if (isCodon && codonStr) {
+        statusHTML += ` · Кодон <span style="color:#facc15">${codonStr}</span> → ${aa}`;
+        if (isStart) statusHTML += ' <span style="color:#34d399">[СТАРТ]</span>';
+        if (isStop) statusHTML += ' <span style="color:#ef4444">[СТОП]</span>';
+    }
+    statusHTML += `<br><span style="font-size:12px; color:#94a3b8;">`;
+    const irTag = currentSettings && currentSettings.useIRSpectrum ? ` · 🌈 IR(${(IR_SPECTRUM[nuc]||[]).length})` : '';
+    statusHTML += `<span style="color:#38bdf8">${displayNuc(nuc)}</span> + <span style="color:#f43f5e">${displayNuc(comp)}</span> · ${freq.toFixed(1)} / ${compFreq.toFixed(1)} Гц${irTag}`;
+    statusHTML += `</span>`;
+    document.getElementById('status').innerHTML = statusHTML;
+
+    updateSpectralCardById('Main', nuc, freq);
+    updateSpectralCardById('Comp', comp, compFreq);
+    updateSpectralCardById('Third', nuc, freq);
+
+    const dM = calculateLightOctave(freq);
+    const dC = calculateLightOctave(compFreq);
+    if (dM && dC) {
+        startColorRGB = { ...currentColorRGB };
+        targetColorRGB = parseRGB(mixColorsRGB(dM.rgb, dC.rgb));
+        colorTransitionStartTime = performance.now();
+        colorTransitionDuration = (durMain || currentSettings.noteDuration) * 1000;
+        document.getElementById('fPair').innerText =
+            `${((parseFloat(dM.wavelengthNm) + parseFloat(dC.wavelengthNm)) / 2).toFixed(2)} нм`;
+    }
+    const mM = MASS_DATA[nuc], mC = MASS_DATA[comp];
+    if (mM && mC) document.getElementById('massPair').innerText = `${(mM.chain + mC.chain).toFixed(2)} Да`;
+    const fRes = Math.sqrt(freq * compFreq);
+    document.getElementById('fRes').innerText = `${fRes.toFixed(2)} Гц`;
+    const hD = getHydrogenQuantizedBeat(freq, compFreq);
+    document.getElementById('fBeat').innerText = `${hD.beat.toFixed(3)} Гц`;
+    if (currentSettings.useHydrogenQuant && hD.hydrogenHarmonic > 0) {
+        document.getElementById('fHydrogen').innerText = `${hD.hydrogenHarmonic.toFixed(2)}× f_H`;
+        document.getElementById('fHydrogenQuant').innerText = `${hD.quantizedBeat.toFixed(2)} Гц`;
+    } else {
+        document.getElementById('fHydrogen').innerText = '— откл.';
+        document.getElementById('fHydrogenQuant').innerText = '—';
+    }
+    const pan = computeWaveVoicePan(eventIndex, currentSettings);
+    if (surroundEnabled) {
+        document.getElementById('angleInfo').innerText = `${(pan.cumMain + pan.phiS + pan.angleOffset).toFixed(0)}° cumTwist+φ+Δ`;
+    } else if (binauralEnabled) {
+        document.getElementById('angleInfo').innerText = `L: 100% / R: 100% (Бинауральный)`;
+    } else {
+        document.getElementById('angleInfo').innerText = `${pan.aMain.toFixed(1)}° / ${pan.aComp.toFixed(1)}° (φ=${pan.phiS.toFixed(1)}°, Δ=${pan.angleOffset.toFixed(2)}°)`;
+    }
+    const sInfo = pan.stepInfo;
+    document.getElementById('stepDinuc').innerText = sInfo.canonical || '—';
+    document.getElementById('pShift').innerText = sInfo.Shift.toFixed(2);
+    document.getElementById('pSlide').innerText = sInfo.Slide.toFixed(2);
+    document.getElementById('pRise').innerText = sInfo.Rise.toFixed(2);
+    document.getElementById('pTilt').innerText = sInfo.Tilt.toFixed(2);
+    document.getElementById('pRoll').innerText = sInfo.Roll.toFixed(2);
+    document.getElementById('pTwist').innerText = sInfo.Twist.toFixed(2);
+    document.getElementById('stepAngleOffset').innerText = `${pan.angleOffset.toFixed(2)}°`;
+    document.getElementById('stepAmpFactor').innerText = pan.ampFactor.toFixed(3);
+
+    if (isCodon && codonStr) {
+        document.getElementById('codonSeq').innerText = codonStr;
+        document.getElementById('codonSeq').style.color = '#facc15';
+        const statusCodon = isStart ? '🟢 СТАРТ-кодон (Met)' : isStop ? '🔴 СТОП-кодон' : '—';
+        document.getElementById('codonStatus').innerText = statusCodon;
+        document.getElementById('codonStatus').style.color = isStart ? '#34d399' : (isStop ? '#ef4444' : '#f8fafc');
+        document.getElementById('codonAA').innerText = aa;
+        const cm = getCodonMass(codonStr);
+        const cmEl = document.getElementById('codonMass'); if (cmEl) cmEl.innerText = `${cm.toFixed(2)} Да`;
+        const cfEl = document.getElementById('codonDurFactor'); if (cfEl) cfEl.innerText = '1.000';
+        const st = document.getElementById('codonStartT');
+        if (st) {
+            const rhythm = getWaveUnitRhythm(currentSettings);
+            const idx0 = eventIndex;
+            if (rhythm[idx0]) st.innerText = `${rhythm[idx0].t.toFixed(3)} с`;
+        }
+    }
+    if (dna3dScene) update3DHighlight(eventIndex);
+    setSectorsForStep(eventIndex, info);
+    if (currentSettings.thermoEnabled) {
+        const nextIdx = eventIndex + 1;
+        const nextNuc = nextIdx < sequenceArray.length ? sequenceArray[nextIdx] : 'A';
+        const sInfo2 = getStepInfo(nuc + nextNuc);
+        const thermo = getThermo(sInfo2.canonical);
+        const tp = document.getElementById('thermoPanel');
+        tp.style.display = 'block';
+        document.getElementById('tDg').innerText = `${thermo.dH.toFixed(1)} / ${thermo.dS.toFixed(1)} / ${thermo.dG.toFixed(2)} ккал/моль`;
+        document.getElementById('tQ').innerText = `${thermo.Q.toFixed(1)} / ${thermo.gamma.toFixed(4)}`;
+        document.getElementById('tStab').innerText = `${thermo.stability.toFixed(2)} × k_B·T`;
+        document.getElementById('tFreqShift').innerText = `×${thermo.freqScale.toFixed(3)}`;
+        document.getElementById('tBubble').innerText = `${(thermo.bubbleProb * 100).toFixed(2)} %`;
+        document.getElementById('tStatus').innerText = '—';
+    } else {
+        document.getElementById('thermoPanel').style.display = 'none';
+    }
+}
+
+function updateCodonUI(codonIndex, info) {
+    const { nucs, codonStr, aa, isStart, isStop, fRes, params, canonical, durFactor } = info;
+    const total = getUnitCount();
+    const colors = [], wavelengths = [];
+    for (let i = 0; i < 3; i++) {
+        const prefix = (i === 0) ? 'Main' : (i === 1) ? 'Comp' : 'Third';
+        const n = nucs[i];
+        if (!n) { const el = document.getElementById(`nuc${prefix}`); if (el) el.innerText = '—'; continue; }
+        const f = currentSettings.freqs[n];
+        const d = updateSpectralCardById(prefix, n, f);
+        if (d) { colors.push(d.rgb); wavelengths.push(parseFloat(d.wavelengthNm)); }
+    }
+    if (colors.length) {
+        startColorRGB = { ...currentColorRGB };
+        const mixed = colors.length >= 3 ? mixColorsRGB3(colors) : mixColorsRGB(colors[0], colors[1]);
+        targetColorRGB = parseRGB(mixed);
+        colorTransitionStartTime = performance.now();
+        colorTransitionDuration = currentSettings ? currentSettings.noteDuration * 1000 : 450;
+        if (wavelengths.length) {
+            const avg = wavelengths.reduce((a, b) => a + b, 0) / wavelengths.length;
+            document.getElementById('fPair').innerText = `${avg.toFixed(2)} нм`;
+        }
+    }
+    let massSum = 0;
+    for (const n of nucs) massSum += MASS_DATA[n] ? MASS_DATA[n].chain : 0;
+    document.getElementById('massPair').innerText = `${massSum.toFixed(2)} Да`;
+    document.getElementById('fRes').innerText = `${fRes.toFixed(2)} Гц`;
+    if (nucs.length >= 2) {
+        const f0 = currentSettings.freqs[nucs[0]];
+        const f2 = currentSettings.freqs[nucs[nucs.length - 1]];
+        const hD = getHydrogenQuantizedBeat(f0, f2);
+        document.getElementById('fBeat').innerText = `${hD.beat.toFixed(3)} Гц`;
+        if (currentSettings.useHydrogenQuant && hD.hydrogenHarmonic > 0) {
+            document.getElementById('fHydrogen').innerText = `${hD.hydrogenHarmonic.toFixed(2)}× f_H`;
+            document.getElementById('fHydrogenQuant').innerText = `${hD.quantizedBeat.toFixed(2)} Гц`;
+        } else {
+            document.getElementById('fHydrogen').innerText = '— откл.';
+            document.getElementById('fHydrogenQuant').innerText = '—';
+        }
+    }
+    let panText = '';
+    if (surroundEnabled) panText = `cumTwist[0]=${(cumulativeTwist[info.startIdx] || 0).toFixed(0)}°`;
+    else if (binauralEnabled) panText = `L: 100% / R: 100% (Бинауральный)`;
+    else panText = info.angles.map(a => a.toFixed(0) + '°').join(' / ');
+    document.getElementById('angleInfo').innerText = panText;
+
+    const irTag = currentSettings && currentSettings.useIRSpectrum ? ` · 🌈 IR` : '';
+    let aaText = `Кодон №${codonIndex + 1}/${total}: <span style="color:#facc15; font-weight:bold;">${codonStr}</span> → <span style="color:#facc15">${aa}</span>`;
+    if (isStart) aaText += ' <span style="color:#34d399">[СТАРТ]</span>';
+    if (isStop) aaText += ' <span style="color:#ef4444">[СТОП]</span>';
+    aaText += `<br><span style="font-size:12px; color:#94a3b8;">`;
+    aaText += nucs.map(n => currentSettings.freqs[n].toFixed(1)).join(' / ') + ` Гц · шаг 1${irTag}</span>`;
+    document.getElementById('status').innerHTML = aaText;
+    document.getElementById('codonSeq').innerText = codonStr;
+    document.getElementById('codonSeq').style.color = '#facc15';
+    const statusCodon = isStart ? '🟢 СТАРТ-кодон (Met)' : isStop ? '🔴 СТОП-кодон' : '—';
+    document.getElementById('codonStatus').innerText = statusCodon;
+    document.getElementById('codonStatus').style.color = isStart ? '#34d399' : (isStop ? '#ef4444' : '#f8fafc');
+    document.getElementById('codonAA').innerText = aa;
+    const cm = getCodonMass(codonStr);
+    const cmEl = document.getElementById('codonMass'); if (cmEl) cmEl.innerText = `${cm.toFixed(2)} Да`;
+    const cfEl = document.getElementById('codonDurFactor'); if (cfEl) cfEl.innerText = '1.000';
+    const st = document.getElementById('codonStartT');
+    if (st) {
+        const startTime = codonIndex * currentSettings.noteDuration;
+        st.innerText = `${startTime.toFixed(3)} с`;
+    }
+    document.getElementById('stepDinuc').innerText = canonical || '—';
+    document.getElementById('pShift').innerText = params.Shift.toFixed(2);
+    document.getElementById('pSlide').innerText = params.Slide.toFixed(2);
+    document.getElementById('pRise').innerText = params.Rise.toFixed(2);
+    document.getElementById('pTilt').innerText = params.Tilt.toFixed(2);
+    document.getElementById('pRoll').innerText = params.Roll.toFixed(2);
+    document.getElementById('pTwist').innerText = params.Twist.toFixed(2);
+    if (currentSettings.thermoEnabled && info.params) {
+        const thermo = getThermo(info.canonical);
+        const tp = document.getElementById('thermoPanel');
+        tp.style.display = 'block';
+        document.getElementById('tDg').innerText = `${thermo.dH.toFixed(1)} / ${thermo.dS.toFixed(1)} / ${thermo.dG.toFixed(2)} ккал/моль`;
+        document.getElementById('tQ').innerText = `${thermo.Q.toFixed(1)} / ${thermo.gamma.toFixed(4)}`;
+        document.getElementById('tStab').innerText = `${thermo.stability.toFixed(2)} × k_B·T`;
+        document.getElementById('tFreqShift').innerText = `×${thermo.freqScale.toFixed(3)}`;
+        document.getElementById('tBubble').innerText = `${(thermo.bubbleProb * 100).toFixed(2)} %`;
+        document.getElementById('tStatus').innerText = '—';
+    } else {
+        document.getElementById('thermoPanel').style.display = 'none';
+    }
+}
+
+function updatePairUI(pairIndex, info) {
+    const { nucA, nucB, fA, fB, angleA, angleB, phiShift, angleOffset, ampFactor, params, canonical, dinuc, fRes, thermo, panA } = info;
+    const total = getUnitCount();
+    const ca = nucA === 'M' ? '#c4b5fd' : '#38bdf8';
+    const cb = nucB === 'M' ? '#c4b5fd' : '#f43f5e';
+    const irMode = currentSettings && currentSettings.useIRSpectrum;
+    const irTag = irMode ? ' · 🌈 IR' : '';
+    const irNote = irMode ? `<br><span style="font-size:11px;color:#fbbf24;">📡 IR: L=${displayNuc(nucA)}[${(IR_SPECTRUM[nucA]||[]).length} пик] · R=${displayNuc(COMPLEMENT_MAP[nucA]||'A')}[${(IR_SPECTRUM[COMPLEMENT_MAP[nucA]||'A']||[]).length} пик]</span>` : '';
+    document.getElementById('status').innerHTML =
+        `Слог №${pairIndex + 1}/${total}: <span style="color:${ca}">${displayNuc(nucA)}</span>–<span style="color:${cb}">${displayNuc(nucB)}</span><br>` +
+        `f₁=${fA.toFixed(2)} Гц · f₂=${fB.toFixed(2)} Гц${thermo ? ' · 🔥' : ''}${surroundEnabled ? ' · 🌀' : ''}${binauralEnabled ? ' · 🎧' : ''}${irTag}${irNote}`;
+    const dM = updateSpectralCardById('Main', nucA, fA);
+    const dC = updateSpectralCardById('Comp', nucB, fB);
+    if (dM && dC) {
+        startColorRGB = { ...currentColorRGB };
+        targetColorRGB = parseRGB(mixColorsRGB(dM.rgb, dC.rgb));
+        colorTransitionStartTime = performance.now();
+        colorTransitionDuration = currentSettings ? currentSettings.noteDuration * 1000 : 450;
+        document.getElementById('fPair').innerText = `${((parseFloat(dM.wavelengthNm) + parseFloat(dC.wavelengthNm)) / 2).toFixed(2)} нм`;
+    }
+    document.getElementById('massPair').innerText = `${(MASS_DATA[nucA].chain + MASS_DATA[nucB].chain).toFixed(2)} Да`;
+    document.getElementById('fRes').innerText = `${fRes.toFixed(2)} Гц`;
+    const hD = getHydrogenQuantizedBeat(fA, fB);
+    document.getElementById('fBeat').innerText = `${hD.beat.toFixed(3)} Гц`;
+    if (currentSettings && currentSettings.useHydrogenQuant && hD.hydrogenHarmonic > 0) {
+        document.getElementById('fHydrogen').innerText = `${hD.hydrogenHarmonic.toFixed(2)}× f_H`;
+        document.getElementById('fHydrogenQuant').innerText = `${hD.quantizedBeat.toFixed(2)} Гц`;
+    } else {
+        document.getElementById('fHydrogen').innerText = '— откл.';
+        document.getElementById('fHydrogenQuant').innerText = '—';
+    }
+    const panLeftPct = Math.round((panA.left >= 0 ? panA.left : 0) * 100);
+    const panRightPct = Math.round((panA.right >= 0 ? panA.right : 0) * 100);
+    const panText = irMode
+        ? `IR: L=основная · R=комплемент`
+        : (binauralEnabled
+            ? `Бинауральный L/R`
+            : (surroundEnabled
+                ? `${(cumulativeTwist[pairIndex] || 0).toFixed(0)}° cumTwist / L${panLeftPct}%–R${panRightPct}%`
+                : `${(angleA % 360).toFixed(1)}° / ${(angleB % 360).toFixed(1)}° / ${phiShift.toFixed(1)}°`));
+    document.getElementById('angleInfo').innerText = panText;
+    const normD = dinuc.replace(/M/g, 'C');
+    document.getElementById('stepDinuc').innerText = canonical === normD ? canonical : `${normD} → ${canonical}`;
+    document.getElementById('pShift').innerText = params.Shift.toFixed(2);
+    document.getElementById('pSlide').innerText = params.Slide.toFixed(2);
+    document.getElementById('pRise').innerText = params.Rise.toFixed(2);
+    document.getElementById('pTilt').innerText = params.Tilt.toFixed(2);
+    document.getElementById('pRoll').innerText = params.Roll.toFixed(2);
+    document.getElementById('pTwist').innerText = params.Twist.toFixed(2);
+    document.getElementById('stepAngleOffset').innerText = `${angleOffset.toFixed(2)}°`;
+    document.getElementById('stepAmpFactor').innerText = ampFactor.toFixed(3);
+    const tp = document.getElementById('thermoPanel');
+    if (thermo) {
+        tp.style.display = 'block';
+        document.getElementById('tDg').innerText = `${thermo.dH.toFixed(1)} / ${thermo.dS.toFixed(1)} / ${thermo.dG.toFixed(2)} ккал/моль`;
+        document.getElementById('tQ').innerText = `${thermo.Q.toFixed(1)} / ${thermo.gamma.toFixed(4)}`;
+        document.getElementById('tStab').innerText = `${thermo.stability.toFixed(2)} × k_B·T`;
+        document.getElementById('tFreqShift').innerText = `×${thermo.freqScale.toFixed(3)}`;
+        document.getElementById('tBubble').innerText = `${(thermo.bubbleProb * 100).toFixed(2)} %`;
+        document.getElementById('tStatus').innerText = thermo.isBubble ? '💧 ОТКРЫТА' : '🔒 Закрыта';
+    } else {
+        tp.style.display = 'none';
+    }
+}
+
+function runScheduler() {
+    if (currentSettings.waveEnabled) {
+        runWaveScheduler();
+        return;
+    }
+    const units = getUnitCount();
+    while (currentStep < units && nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_TIME) {
+        const info = scheduleUnitOnCtx(audioCtx, currentStep, nextNoteTime, currentSettings, masterGain);
+        const delay = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+        const idx = currentStep;
+        if (info) setTimeout(() => { if (isPlaying) updateUnitUI(idx, info); }, delay);
+        const stepInt = currentSettings.noteDuration;
+        nextNoteTime += stepInt;
+        currentStep++;
+    }
+    if (currentStep < units) {
+        schedulerTimerId = setTimeout(runScheduler, LOOKAHEAD_MS);
+    } else {
+        const w = (nextNoteTime - audioCtx.currentTime) * 1000;
+        setTimeout(() => {
+            if (isPlaying) {
+                stopAllActiveAudio();
+                document.getElementById('status').innerText = "Цепочка проиграна!";
+            }
+        }, w);
+    }
+}
+
+function openInfo() { document.getElementById('infoModal').classList.add('open'); }
+function closeInfo() { document.getElementById('infoModal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInfo(); closeIRModal(); } });
+</script>
+    <script src="../pages.js"></script>
+    <script src="../menu.js"></script>
+    <script src="../sw-register.js"></script>
+</body>
+</html>
