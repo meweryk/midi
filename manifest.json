@@ -1,4 +1,5 @@
 {
+  "id": "/midi/",
   "name": "Генератор частот",
   "short_name": "Частоты",
   "start_url": "/midi/index.html",
