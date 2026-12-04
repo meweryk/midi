@@ -1854,98 +1854,94 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
             return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
         }
         
-        async function exportPresets() {
-            const fileName = await MW.prompt('Введите название файла (без расширения)', 'frequency') || 'frequency';
-            const fullFileName = `${fileName}.csv`;
-            
+                async function exportPresets() {
             const savedLists = getSavedFrequencyLists();
-            
-            let csvContent = "preset_name,freq,phase,pan,volume,fm_enabled,fm_freq,fm_depth\n";
-            
+            if (Object.keys(savedLists).length === 0) { alert('Нет сохранённых списков для экспорта'); return; }
+            const answer = await MW.prompt('Введите название файла (без расширения)', 'frequency');
+            if (answer === null) return;                       // «Отмена»: ничего не скачиваем
+            const rows = [['preset_name', 'freq', 'phase', 'pan', 'volume', 'fm_enabled', 'fm_freq', 'fm_depth']];
             for (const [presetName, presetData] of Object.entries(savedLists)) {
-                const fmEnabled = presetData.fm.enabled ? 1 : 0;
-                const fmFreq = parseFloat(presetData.fm.freq).toFixed(6);
-                const fmDepth = parseFloat(presetData.fm.depth).toFixed(3);
-                
-                presetData.frequencies.forEach(freqItem => {
-                    const { freq, phaseShift, pan, volume } = freqItem;
-                    const formattedFreq = parseFloat(freq).toFixed(6);
-                    const formattedPhase = parseFloat(phaseShift).toFixed(3);
-                    const formattedPan = parseFloat(pan).toFixed(3);
-                    const formattedVolume = volume !== null ? volume.toString() : '';
-                    
-                    csvContent += `"${presetName}",${formattedFreq},${formattedPhase},${formattedPan},${formattedVolume},${fmEnabled},${fmFreq},${fmDepth}\n`;
+                const fm = presetData.fm || {};
+                const fmEnabled = fm.enabled ? 1 : 0;
+                const fmFreq = (parseFloat(fm.freq) || 0).toFixed(6);
+                const fmDepth = (parseFloat(fm.depth) || 0).toFixed(3);
+                (presetData.frequencies || []).forEach(item => {
+                    rows.push([
+                        MW.csv.safe(presetName),
+                        (parseFloat(item.freq) || 0).toFixed(6),
+                        (parseFloat(item.phaseShift) || 0).toFixed(3),
+                        (parseFloat(item.pan) || 0).toFixed(3),
+                        item.volume == null ? '' : item.volume,
+                        fmEnabled, fmFreq, fmDepth
+                    ]);
                 });
             }
-            
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement("a");
-            const url = URL.createObjectURL(blob);
-            
-            link.setAttribute("href", url);
-            link.setAttribute("download", fullFileName);
-            link.style.visibility = 'hidden';
-            
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            MW.csv.download(MW.csv.fileName(answer, 'frequency'), MW.csv.stringify(rows));
         }
         
-        function importPresets(file) {
-            const reader = new FileReader();
-            
-            reader.onload = function(e) {
-                const content = e.target.result;
-                const lines = content.split('\n').filter(line => line.trim() !== '');
-                
-                if (lines.length < 1 || !lines[0].includes('preset_name')) {
-                    alert('Неверный формат CSV файла');
-                    return;
-                }
-                
-                const newPresets = {};
-                
-                for (let i = 1; i < lines.length; i++) {
-                    const line = lines[i].trim();
-                    if (!line) continue;
-                    
-                    const values = line.split(',');
-                    if (values.length < 8) continue;
-                    
-                    const presetName = values[0].replace(/^"|"$/g, '');
-                    const freq = parseFloat(values[1]);
-                    const phase = parseFloat(values[2]);
-                    const pan = parseFloat(values[3]);
-                    const volumeStr = values[4].trim();
-                    const volume = volumeStr !== '' ? parseFloat(volumeStr) : null;
-                    const fmEnabled = parseInt(values[5]) === 1;
-                    const fmFreq = parseFloat(values[6]);
-                    const fmDepth = parseFloat(values[7]);
-                    
-                    if (!newPresets[presetName]) {
-                        newPresets[presetName] = {
+                async function importPresets(file) {
+            try {
+                const num = MW.csv.num;
+                const rows = MW.csv.parse(await MW.csv.readFile(file)).rows;
+                if (rows.length < 2) { alert('Файл пустой или не похож на CSV'); return; }
+                const head = rows[0].map(h => h.trim().toLowerCase());
+                const c = {
+                    name: head.indexOf('preset_name'), freq: head.indexOf('freq'), phase: head.indexOf('phase'),
+                    pan: head.indexOf('pan'), vol: head.indexOf('volume'), fmOn: head.indexOf('fm_enabled'),
+                    fmFreq: head.indexOf('fm_freq'), fmDepth: head.indexOf('fm_depth')
+                };
+                if (c.name < 0 || c.freq < 0) { alert('Неверный формат CSV: нужны столбцы preset_name и freq'); return; }
+                const incoming = new Map();
+                let skipped = 0, fixed = 0;
+                const lim = (v, lo, hi) => { if (v < lo || v > hi) { fixed++; return Math.min(hi, Math.max(lo, v)); } return v; };   // значения за границами полей страницы подрезаем
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    const name = MW.csv.name(r[c.name]);
+                    const freq = num(r[c.freq]);
+                    if (!name || name === '__proto__' || !isFinite(freq) || freq < 1 || freq > 192000) { skipped++; continue; }
+                    const phase = c.phase >= 0 ? num(r[c.phase]) : 0;
+                    const pan = c.pan >= 0 ? num(r[c.pan]) : 0;
+                    const volRaw = c.vol >= 0 ? (r[c.vol] || '').trim() : '';
+                    const volume = volRaw === '' ? null : num(volRaw);
+                    if (!incoming.has(name)) {
+                        incoming.set(name, {
                             frequencies: [],
-                            fm: { enabled: fmEnabled, freq: fmFreq, depth: fmDepth }
-                        };
+                            fm: {
+                                enabled: c.fmOn >= 0 && num(r[c.fmOn]) === 1,
+                                freq: c.fmFreq >= 0 ? lim(num(r[c.fmFreq]) || 0, 0, 100) : 0,
+                                depth: c.fmDepth >= 0 ? lim(num(r[c.fmDepth]) || 0, 0, 5) : 0
+                            }
+                        });
                     }
-                    
-                    newPresets[presetName].frequencies.push({
+                    incoming.get(name).frequencies.push({
                         freq: parseFloat(freq.toFixed(6)),
-                        phaseShift: parseFloat(phase.toFixed(3)),
-                        pan: parseFloat(pan.toFixed(3)),
-                        volume: volume
+                        phaseShift: isFinite(phase) ? parseFloat((((phase % 360) + 360) % 360).toFixed(3)) : 0,
+                        pan: isFinite(pan) ? (pan < -0.5 ? -1 : pan > 0.5 ? 1 : 0) : 0,          // на странице только L, C, R
+                        volume: (volume !== null && isFinite(volume)) ? lim(volume, 0, 100) : null
                     });
                 }
-                
-                const savedLists = getSavedFrequencyLists();
-                const mergedPresets = { ...savedLists, ...newPresets };
-                saveFrequencyLists(mergedPresets);
+                if (incoming.size === 0) { alert('Не удалось импортировать ни одного списка. Пропущено строк: ' + skipped); return; }
+                const saved = getSavedFrequencyLists();
+                const has = n => Object.prototype.hasOwnProperty.call(saved, n);
+                const clash = [...incoming.keys()].filter(has);
+                let replace = true;
+                if (clash.length) {
+                    replace = await MW.confirm('Списки с такими именами уже есть (' + clash.length + '): ' + clash.slice(0, 5).join(', ') +
+                        (clash.length > 5 ? ' …' : '') + '.\n\nOK: заменить их данными из файла.\nОтмена: оставить существующие, добавить только новые.');
+                }
+                let added = 0, replaced = 0, kept = 0;
+                for (const [name, data] of incoming) {
+                    if (has(name)) { if (replace) { saved[name] = data; replaced++; } else kept++; }
+                    else { saved[name] = data; added++; }
+                }
+                saveFrequencyLists(saved);
                 renderSavedLists();
-                alert('Пресеты успешно импортированы!');
-            };
-            
-            reader.readAsText(file);
+                alert('Импорт завершён.\nДобавлено: ' + added + '\nЗаменено: ' + replaced +
+                    (kept ? '\nОставлено без изменений: ' + kept : '') + (skipped ? '\nПропущено строк с ошибками: ' + skipped : '') + (fixed ? '\nИсправлено значений вне допустимых границ: ' + fixed : ''));
+            } catch (err) {
+                console.error(err);
+                alert('Не удалось прочитать файл: ' + err.message);
+            }
         }
         
         function toggleInfo() {

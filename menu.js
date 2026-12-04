@@ -86,6 +86,120 @@
   window.alert = function (text) { MW.alert(text); };
 })();
 
+/* CSV для всех страниц: разбор и запись по правилам RFC 4180.
+   MW.csv.parse(text)  -> { rows: [[...]], delimiter }   кавычки, "" внутри поля, переводы строк в полях,
+                                                         разделитель "," ";" или табуляция определяется сам, BOM и CRLF
+   MW.csv.stringify(rows, delimiter)                     поля с разделителем, кавычкой или переводом строки берутся в кавычки
+   MW.csv.download(name, text)                           скачивание с BOM (Excel правильно читает кириллицу)
+   MW.csv.readFile(file)                                 читает файл: UTF-8, а при ошибке Windows-1251 (Excel); лимит 5 МБ
+   MW.csv.pick(accept)                                   выбор файла: Promise<File|null> (null — пользователь отменил)
+   MW.csv.num(text)                                      число с точкой или запятой; NaN, если это не число
+   MW.csv.fileName(text, fallback)                       безопасное имя файла с расширением .csv
+   MW.csv.safe(text) / MW.csv.name(text)                 защита имён от «формул» Excel: при выгрузке / при загрузке */
+(function () {
+  'use strict';
+  var MW = self.MW = self.MW || {};
+
+  function detectDelimiter(text) {
+    var first = '', inQ = false;
+    for (var i = 0; i < text.length; i++) {            // первая запись (с учётом кавычек)
+      var ch = text[i];
+      if (ch === '"') inQ = !inQ;
+      if (!inQ && (ch === '\n' || ch === '\r')) break;
+      first += ch;
+    }
+    var best = ',', bestN = 0;
+    [',', ';', '\t'].forEach(function (d) {
+      var n = 0, q = false;
+      for (var j = 0; j < first.length; j++) {
+        if (first[j] === '"') q = !q;
+        else if (!q && first[j] === d) n++;
+      }
+      if (n > bestN) { bestN = n; best = d; }
+    });
+    return best;
+  }
+
+  function parse(text, delimiter) {
+    text = String(text);
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var d = delimiter || detectDelimiter(text);
+    var rows = [], row = [], field = '', inQ = false, n = text.length, c;
+    function endRow() {
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);   // пустые строки пропускаем
+      row = [];
+    }
+    for (var i = 0; i < n; i++) {
+      c = text[i];
+      if (inQ) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+        else field += c;
+      } else if (c === '"' && field === '') inQ = true;
+      else if (c === d) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else field += c;
+    }
+    if (field !== '' || row.length) endRow();
+    return { rows: rows, delimiter: d };
+  }
+
+  function stringify(rows, delimiter) {
+    var d = delimiter || ',';
+    return rows.map(function (r) {
+      return r.map(function (v) {
+        v = v == null ? '' : String(v);
+        return (v.indexOf(d) >= 0 || /["\r\n]/.test(v) || /^\s|\s$/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(d);
+    }).join('\n') + '\n';
+  }
+
+  function download(name, text) {
+    var blob = new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function readFile(file) {
+    if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('Файл больше 5 МБ'));
+    return file.arrayBuffer().then(function (buf) {
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e) { return new TextDecoder('windows-1251').decode(buf); }
+    });
+  }
+
+  function pick(accept) {
+    return new Promise(function (resolve) {
+      var input = document.createElement('input');
+      input.type = 'file'; input.accept = accept || '.csv'; input.style.display = 'none';
+      document.body.appendChild(input);
+      input.addEventListener('change', function () { var f = input.files && input.files[0]; input.remove(); resolve(f || null); });
+      input.addEventListener('cancel', function () { input.remove(); resolve(null); });
+      input.click();
+    });
+  }
+
+  function num(text) {
+    var s = String(text == null ? '' : text).replace(/[\s\u00a0]/g, '');
+    if (s === '') return NaN;
+    if (s.indexOf('.') < 0) s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+  }
+
+  // Имена, начинающиеся с = + - @, Excel принимает за формулу: при выгрузке ставим апостроф, при загрузке снимаем
+  function safe(v) { v = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
+  function name(v) { return String(v == null ? '' : v).trim().replace(/^'(?=[=+\-@])/, ''); }
+
+  function fileName(text, fallback) {
+    var s = String(text == null ? '' : text).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\.csv$/i, '').trim().slice(0, 80);
+    return (s || fallback || 'data') + '.csv';
+  }
+
+  MW.csv = { parse: parse, stringify: stringify, download: download, readFile: readFile, pick: pick, num: num, fileName: fileName, safe: safe, name: name };
+})();
+
 /* Общее меню проекта. Подключение (в конце <body>):
      <script src="pages.js"></script>
      <script src="menu.js"></script>

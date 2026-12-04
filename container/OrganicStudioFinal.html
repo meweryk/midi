@@ -1036,79 +1036,71 @@ body {
 
 
       async function exportPresets() {
-        if (!await MW.confirm("Экспортировать все пресеты в файл?")) return;
-        
         const ps = JSON.parse(localStorage.getItem("organicPresets") || "{}");
-        if (Object.keys(ps).length === 0) return alert("Нет пресетов для экспорта");
-      
-        let csvContent = "data:text/csv;charset=utf-8,Name;Attack;Decay;Release;Step;Env;Overtones;Sequence;Base\n";
-      
-        Object.keys(ps).forEach(name => {
+        const names = Object.keys(ps);
+        if (names.length === 0) return alert("Нет пресетов для экспорта");
+        if (!await MW.confirm("Экспортировать все пресеты в файл?")) return;
+        const rows = [["Name", "Attack", "Decay", "Release", "Step", "Env", "Overtones", "Sequence", "Base"]];
+        names.forEach(name => {
           const d = ps[name];
-          const ovs = `"${d.ovs.replace(/"/g, '""')}"`;
-          const seq = `"${d.seq.replace(/"/g, '""')}"`;
-          const base = d.base || "128";
-          csvContent += `${name};${d.att};${d.dec};${d.rel};${d.step};${d.env};${ovs};${seq};${base}\n`;
+          rows.push([MW.csv.safe(name), d.att, d.dec, d.rel, d.step, d.env, d.ovs == null ? "" : d.ovs, d.seq == null ? "" : d.seq, d.base || "128"]);
         });
-      
         const now = new Date();
         const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `presetOrganicStudio_${dateStr}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        MW.csv.download(`presetOrganicStudio_${dateStr}.csv`, MW.csv.stringify(rows, ";"));
       }
       
       async function importPresets() {
-        if (!await MW.confirm("Импортировать пресеты из файла? Текущие пресеты останутся, дубликаты будут перезаписаны.")) return;
-      
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = '.csv';
-      
-        input.onchange = e => {
-          const file = e.target.files[0];
-          const reader = new FileReader();
-          reader.readAsText(file, "UTF-8");
-      
-          reader.onload = readerEvent => {
-            const content = readerEvent.target.result;
-            const lines = content.split('\n');
-            let ps = JSON.parse(localStorage.getItem("organicPresets") || "{}");
-            let count = 0;
-      
-            for (let i = 1; i < lines.length; i++) {
-              if (!lines[i].trim()) continue;
-              
-              const parts = lines[i].split(/;(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-              
-              if (parts.length >= 8) {
-                const name = parts[0];
-                ps[name] = {
-                  att: parts[1],
-                  dec: parts[2],
-                  rel: parts[3],
-                  step: parts[4],
-                  env: parts[5],
-                  ovs: parts[6].replace(/^"|"$/g, '').replace(/""/g, '"'),
-                  seq: parts[7].replace(/^"|"$/g, '').replace(/""/g, '"'),
-                  base: parts[8] || "128", 
-                };
-                count++;
-              }
-            }
-      
-            localStorage.setItem("organicPresets", JSON.stringify(ps));
-            renderPresets();
-            alert(`Успешно импортировано пресетов: ${count}`);
-          };
-        };
-      
-        input.click();
+        const file = await MW.csv.pick('.csv,text/csv,text/plain');
+        if (!file) return;                                   // выбор отменён
+        try {
+          const rows = MW.csv.parse(await MW.csv.readFile(file)).rows;
+          if (rows.length < 2) { alert("Файл пустой или не похож на CSV"); return; }
+          const head = rows[0].map(h => h.trim().toLowerCase());
+          const col = (n, fallback) => { const i = head.indexOf(n); return i >= 0 ? i : fallback; };
+          const c = { name: col("name", 0), att: col("attack", 1), dec: col("decay", 2), rel: col("release", 3), step: col("step", 4),
+                      env: col("env", 5), ovs: col("overtones", 6), seq: col("sequence", 7), base: col("base", 8) };
+          const numStr = v => { const n = MW.csv.num(v); return isFinite(n) ? String(v).replace(/[\s\u00a0]/g, '').replace(',', '.') : null; };   // число как в файле, запятая -> точка
+          const incoming = new Map();
+          let skipped = 0, fixed = 0;
+          const inRange = (s, lo, hi) => s !== null && Number(s) >= lo && Number(s) <= hi;
+          const envValues = [...document.getElementById("envType").options].map(opt => opt.value);
+          const envOk = v => { v = (v || "").trim(); if (envValues.includes(v)) return v; fixed++; return envValues[0]; };   // неизвестная огибающая -> первая в списке
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            const name = MW.csv.name(r[c.name]);
+            const att = numStr(r[c.att]), dec = numStr(r[c.dec]), rel = numStr(r[c.rel]), step = numStr(r[c.step]);
+            if (!name || name === "__proto__" || !inRange(att, 0, 3600) || !inRange(dec, 0, 3600) || !inRange(rel, 0, 3600) || !inRange(step, 0.001, 3600)) { skipped++; continue; }
+            incoming.set(name, {
+              att, dec, rel, step,
+              env: envOk(r[c.env]),
+              ovs: r[c.ovs] || "",
+              seq: r[c.seq] || "",
+              base: (v => inRange(v, 0.001, 192000) ? v : "128")(numStr(r[c.base]))
+            });
+          }
+          if (incoming.size === 0) { alert("Не удалось импортировать ни одного пресета. Пропущено строк: " + skipped); return; }
+          const ps = JSON.parse(localStorage.getItem("organicPresets") || "{}");
+          const has = n => Object.prototype.hasOwnProperty.call(ps, n);
+          const clash = [...incoming.keys()].filter(has);
+          let replace = true;
+          if (clash.length) {
+            replace = await MW.confirm("Пресеты с такими именами уже есть (" + clash.length + "): " + clash.slice(0, 5).join(", ") +
+              (clash.length > 5 ? " …" : "") + ".\n\nOK: заменить их данными из файла.\nОтмена: оставить существующие, добавить только новые.");
+          }
+          let added = 0, replaced = 0, kept = 0;
+          for (const [name, data] of incoming) {
+            if (has(name)) { if (replace) { ps[name] = data; replaced++; } else kept++; }
+            else { ps[name] = data; added++; }
+          }
+          localStorage.setItem("organicPresets", JSON.stringify(ps));
+          renderPresets();
+          alert("Импорт завершён.\nДобавлено: " + added + "\nЗаменено: " + replaced +
+            (kept ? "\nОставлено без изменений: " + kept : "") + (skipped ? "\nПропущено строк с ошибками: " + skipped : "") + (fixed ? "\nИсправлено значений (огибающая): " + fixed : ""));
+        } catch (err) {
+          console.error(err);
+          alert("Не удалось прочитать файл: " + err.message);
+        }
       }
 
       window.onload = () => {

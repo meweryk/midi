@@ -1912,87 +1912,52 @@
   // CSV функции
   function exportToCSV() {
   const savedSets = getSavedSets();
-  if (Object.keys(savedSets).length === 0) {
-  alert("Нет наборов для экспорта");
-  return;
-  }
+  const names = Object.keys(savedSets);
+  if (names.length === 0) { alert('Нет наборов для экспорта'); return; }
+  const rows = [['Название', 'Частоты']];
+  names.forEach(name => rows.push([MW.csv.safe(name), ...savedSets[name]]));
+  MW.csv.download('frequency_sets.csv', MW.csv.stringify(rows));
+}
   
-  let csvContent = "Название,Частоты\n";
-  for (const [name, frequencies] of Object.entries(savedSets)) {
-  const escapedName = name.includes(',') ? `"${name}"` : name;
-  csvContent += `${escapedName},${frequencies.join(',')}\n`;
-  }
-  
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'frequency_sets.csv';
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  }, 100);
-  }
-  
-  function importFromCSV(file) {
-  const reader = new FileReader();
-  reader.onload = function(e) {
+  async function importFromCSV(file) {
   try {
-  const content = e.target.result;
-  const lines = content.split('\n').slice(1);
-  const savedSets = getSavedSets();
-  let importedCount = 0;
-  
-  for (const line of lines) {
-  if (!line.trim()) continue;
-  
-  let parts = [];
-  let inQuotes = false;
-  let current = '';
-  
-  for (let i = 0; i < line.length; i++) {
-  const char = line[i];
-  if (char === '"') {
-  inQuotes = !inQuotes;
-  } else if (char === ',' && !inQuotes) {
-  parts.push(current);
-  current = '';
-  } else {
-  current += char;
-  }
-  }
-  parts.push(current);
-  
-  if (parts.length < 2) continue;
-  
-  const name = parts[0].trim();
-  const frequencies = parts.slice(1)
-  .map(v => parseFloat(v.trim()))
-  .filter(v => !isNaN(v))
-  .filter(v => v >= 80 && v <= 10000);
-  
-  if (name && frequencies.length > 0) {
-  savedSets[name] = frequencies;
-  importedCount++;
-  }
-  }
-  
-  if (importedCount > 0) {
-  localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(savedSets));
-  renderSavedSets();
-  alert(`Успешно импортировано наборов: ${importedCount}`);
-  } else {
-  alert("Не удалось импортировать ни одного набора");
-  }
+    let rows = MW.csv.parse(await MW.csv.readFile(file)).rows;
+    if (rows.length && rows[0].length > 1 && isNaN(MW.csv.num(rows[0][1]))) rows = rows.slice(1);   // первая строка — заголовок
+    const incoming = new Map();
+    let skippedRows = 0, outOfRange = 0;
+    for (const r of rows) {
+      const name = MW.csv.name(r[0]);
+      const values = r.slice(1).map(v => MW.csv.num(v)).filter(v => !isNaN(v));
+      const frequencies = values.filter(v => v >= 80 && v <= 10000);
+      outOfRange += values.length - frequencies.length;
+      if (!name || name === '__proto__' || frequencies.length === 0) { skippedRows++; continue; }
+      incoming.set(name, frequencies);
+    }
+    if (incoming.size === 0) { alert('Не удалось импортировать ни одного набора.\nДопустимы частоты от 80 до 10000 Гц.'); return; }
+    const savedSets = getSavedSets();
+    const has = n => Object.prototype.hasOwnProperty.call(savedSets, n);
+    const clash = [...incoming.keys()].filter(has);
+    let replace = true;
+    if (clash.length) {
+      replace = await MW.confirm('Наборы с такими именами уже есть (' + clash.length + '): ' + clash.slice(0, 5).join(', ') +
+        (clash.length > 5 ? ' …' : '') + '.\n\nOK: заменить их данными из файла.\nОтмена: оставить существующие, добавить только новые.');
+    }
+    let added = 0, replaced = 0, kept = 0;
+    for (const [name, freqs] of incoming) {
+      if (has(name)) { if (replace) { savedSets[name] = freqs; replaced++; } else kept++; }
+      else { savedSets[name] = freqs; added++; }
+    }
+    localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(savedSets));
+    renderSavedSets();
+    alert('Импорт завершён.\nДобавлено: ' + added + '\nЗаменено: ' + replaced +
+      (kept ? '\nОставлено без изменений: ' + kept : '') +
+      (skippedRows ? '\nПропущено строк: ' + skippedRows : '') +
+      (outOfRange ? '\nЧастот вне диапазона 80–10000 Гц отброшено: ' + outOfRange : ''));
   } catch (error) {
-  console.error("Ошибка при импорте CSV:", error);
-  alert("Ошибка при импорте файла: " + error.message);
+    console.error('Ошибка при импорте CSV:', error);
+    alert('Ошибка при импорте файла: ' + error.message);
   }
-  };
-  reader.readAsText(file);
-  }
+}
   
   document.getElementById('exportCSV').addEventListener('click', exportToCSV);
   document.getElementById('importCSV').addEventListener('click', () => {
@@ -2002,9 +1967,7 @@
   document.getElementById('csvFileInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (file) {
-  if (await MW.confirm("Импортировать наборы из CSV? Существующие наборы с такими же именами будут перезаписаны.")) {
   importFromCSV(file);
-  }
   }
   e.target.value = '';
   });
