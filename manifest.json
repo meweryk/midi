@@ -1,12 +1,12 @@
 {
   "id": "/midi/?app=freq",
-  "name": "Генератор частот",
-  "short_name": "Частоты",
+  "name": "MIDI Bells",
+  "short_name": "MIDI Bells",
   "start_url": "/midi/index.html?source=pwa",
   "display": "standalone",
   "background_color": "#1a0b2e",
   "theme_color": "#2d144d",
-  "description": "Генератор частот с FM-модуляцией и набор звуковых инструментов. Работает офлайн.",
+  "description": "Приложение является исследовательской лабораторией для генерации частот с FM-модуляцией, осцилографом и набором звуковых инструментов. Работает офлайн.",
   "icons": [
     {
       "src": "icon-192.png",
