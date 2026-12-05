@@ -38,6 +38,7 @@ const LEGACY_PAGES = [
   '/midi/container/processorG.html',
   '/midi/container/kolokol0018.html',
   '/midi/container/OrganicStudioFinal.html',
+  '/midi/container/Handpan_Acoustic_Simulator_432Hz.html',
   '/midi/container/Vortex-gen.html',
   '/midi/container/SWB_Generator.html',
   '/midi/container/binGenCod90.html',
@@ -69,7 +70,8 @@ const EXTERNAL_DEPS = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
-  'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;600&display=swap'
+  'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;600&display=swap',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap'
 ];
 
 const urlsToCache = [...new Set([

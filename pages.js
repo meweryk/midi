@@ -3,7 +3,7 @@
    Новая страница = одна строка здесь. Пути считаются от корня проекта (папка midi). */
 /* ВЕРСИЯ ПРИЛОЖЕНИЯ — единственное место, где её нужно менять при каждой выкладке.
    Читают: sw.js (имя кеша и обновление), меню (подпись внизу). */
-self.MW_VERSION = '18.3';
+self.MW_VERSION = '18.5';
 
 self.MW_PAGES = [
   { group: 'Звук и генераторы', items: [
@@ -11,6 +11,7 @@ self.MW_PAGES = [
     { path: 'container/processorG.html', title: 'Аудиоплеер с осциллографом' },
     { path: 'container/kolokol0018.html', title: 'Генератор колокольного звона' },
     { path: 'container/OrganicStudioFinal.html', title: 'Pifagor Organic Studio' },
+    { path: 'container/Handpan_Acoustic_Simulator_432Hz.html', title: 'Handpan Acoustic Studio' },
     { path: 'container/Vortex-gen.html', title: 'Vortex генератор' },
     { path: 'container/SWB_Generator.html', title: 'Бинауральные ритмы' },
     { path: 'container/binGenCod90.html', title: 'Код → звук' },

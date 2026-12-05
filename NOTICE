@@ -8,4 +8,7 @@ Copyright 2024 meweryk
 - Bootstrap 5.3 — MIT License — https://getbootstrap.com
 - Font Awesome Free 6.4 — значки CC BY 4.0, шрифты SIL OFL 1.1, код MIT — https://fontawesome.com/license/free
 - three.js r128 — MIT License — https://threejs.org
-- Шрифты Cinzel и Inter (Google Fonts) — SIL Open Font License 1.1
+- Шрифты Cinzel, Inter и JetBrains Mono (Google Fonts) — SIL Open Font License 1.1
+
+Встроено в страницу Handpan Acoustic Studio:
+- Tailwind CSS 4 (собранные стили) — MIT License — https://tailwindcss.com

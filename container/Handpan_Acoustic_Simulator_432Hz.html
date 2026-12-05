@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>Handpan Acoustic Studio 432 Гц — Физический симулятор</title>
+  <script src="../splash.js"></script>
+  <link rel="stylesheet" href="../theme.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+      "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-orange-400: oklch(75% 0.183 55.934);
+    --color-amber-300: oklch(87.9% 0.169 91.605);
+    --color-amber-400: oklch(82.8% 0.189 84.429);
+    --color-amber-500: oklch(76.9% 0.188 70.08);
+    --color-amber-600: oklch(66.6% 0.179 58.318);
+    --color-emerald-300: oklch(84.5% 0.143 164.978);
+    --color-emerald-400: oklch(76.5% 0.177 163.223);
+    --color-emerald-500: oklch(69.6% 0.17 162.48);
+    --color-sky-300: oklch(82.8% 0.111 230.318);
+    --color-sky-400: oklch(74.6% 0.16 232.661);
+    --color-sky-500: oklch(68.5% 0.169 237.323);
+    --color-purple-300: oklch(82.7% 0.119 306.383);
+    --color-purple-400: oklch(71.4% 0.203 305.504);
+    --color-purple-500: oklch(62.7% 0.265 303.9);
+    --color-rose-300: oklch(81% 0.117 11.638);
+    --color-rose-500: oklch(64.5% 0.246 16.439);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-300: oklch(86.9% 0.022 252.894);
+    --color-slate-400: oklch(70.4% 0.04 256.788);
+    --color-slate-500: oklch(55.4% 0.046 257.417);
+    --color-slate-800: oklch(27.9% 0.041 260.031);
+    --color-slate-900: oklch(20.8% 0.042 265.755);
+    --color-slate-950: oklch(12.9% 0.042 264.695);
+    --color-gray-200: oklch(92.8% 0.006 264.531);
+    --color-black: #000;
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --container-7xl: 80rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --tracking-tight: -0.025em;
+    --leading-snug: 1.375;
+    --leading-relaxed: 1.625;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --blur-md: 12px;
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring:where(:not(iframe)) {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .pointer-events-none {
+    pointer-events: none;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .absolute {
+    position: absolute;
+  }
+  .relative {
+    position: relative;
+  }
+  .sticky {
+    position: sticky;
+  }
+  .inset-0 {
+    inset: 0px;
+  }
+  .inset-3 {
+    inset: calc(var(--spacing) * 3);
+  }
+  .inset-x-0 {
+    inset-inline: 0px;
+  }
+  .top-0 {
+    top: 0px;
+  }
+  .z-20 {
+    z-index: 20;
+  }
+  .container {
+    width: 100%;
+    @media (width >= 40rem) {
+      max-width: 40rem;
+    }
+    @media (width >= 48rem) {
+      max-width: 48rem;
+    }
+    @media (width >= 64rem) {
+      max-width: 64rem;
+    }
+    @media (width >= 80rem) {
+      max-width: 80rem;
+    }
+    @media (width >= 96rem) {
+      max-width: 96rem;
+    }
+  }
+  .-mx-3 {
+    margin-inline: calc(var(--spacing) * -3);
+  }
+  .mx-auto {
+    margin-inline: auto;
+  }
+  .my-1 {
+    margin-block: var(--spacing);
+  }
+  .mt-0\.5 {
+    margin-top: calc(var(--spacing) * 0.5);
+  }
+  .mt-1 {
+    margin-top: var(--spacing);
+  }
+  .mt-1\.5 {
+    margin-top: calc(var(--spacing) * 1.5);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
+  .mb-3 {
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+  .mb-4 {
+    margin-bottom: calc(var(--spacing) * 4);
+  }
+  .ml-auto {
+    margin-left: auto;
+  }
+  .block {
+    display: block;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .hidden {
+    display: none;
+  }
+  .inline-block {
+    display: inline-block;
+  }
+  .h-2 {
+    height: calc(var(--spacing) * 2);
+  }
+  .h-2\.5 {
+    height: calc(var(--spacing) * 2.5);
+  }
+  .h-4 {
+    height: calc(var(--spacing) * 4);
+  }
+  .h-16 {
+    height: calc(var(--spacing) * 16);
+  }
+  .h-full {
+    height: 100%;
+  }
+  .min-h-screen {
+    min-height: 100vh;
+  }
+  .w-2 {
+    width: calc(var(--spacing) * 2);
+  }
+  .w-2\.5 {
+    width: calc(var(--spacing) * 2.5);
+  }
+  .w-4 {
+    width: calc(var(--spacing) * 4);
+  }
+  .w-full {
+    width: 100%;
+  }
+  .max-w-7xl {
+    max-width: var(--container-7xl);
+  }
+  .flex-1 {
+    flex: 1;
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .transform {
+    transform: var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,);
+  }
+  .resize {
+    resize: both;
+  }
+  .grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .flex-col {
+    flex-direction: column;
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .items-start {
+    align-items: flex-start;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .gap-1 {
+    gap: var(--spacing);
+  }
+  .gap-1\.5 {
+    gap: calc(var(--spacing) * 1.5);
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-2\.5 {
+    gap: calc(var(--spacing) * 2.5);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  :where(.space-y-2 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-2\.5 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 2.5) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 2.5) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .overflow-hidden {
+    overflow: hidden;
+  }
+  .rounded {
+    border-radius: 0.25rem;
+  }
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+  .rounded-full {
+    border-radius: calc(infinity * 1px);
+  }
+  .rounded-lg {
+    border-radius: var(--radius-lg);
+  }
+  .rounded-xl {
+    border-radius: var(--radius-xl);
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
+  }
+  .border-b {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+  }
+  .border-amber-400\/60 {
+    border-color: color-mix(in srgb, oklch(82.8% 0.189 84.429) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-amber-400) 60%, transparent);
+    }
+  }
+  .border-amber-500\/30 {
+    border-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
+    }
+  }
+  .border-emerald-500\/30 {
+    border-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
+    }
+  }
+  .border-purple-500\/30 {
+    border-color: color-mix(in srgb, oklch(62.7% 0.265 303.9) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-purple-500) 30%, transparent);
+    }
+  }
+  .border-rose-500\/30 {
+    border-color: color-mix(in srgb, oklch(64.5% 0.246 16.439) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
+    }
+  }
+  .border-sky-400\/60 {
+    border-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-sky-400) 60%, transparent);
+    }
+  }
+  .border-sky-500\/30 {
+    border-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
+    }
+  }
+  .border-white\/5 {
+    border-color: color-mix(in srgb, #fff 5%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-white) 5%, transparent);
+    }
+  }
+  .border-white\/10 {
+    border-color: color-mix(in srgb, #fff 10%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+    }
+  }
+  .bg-\[\#0b0e14\]\/90 {
+    background-color: color-mix(in oklab, #0b0e14 90%, transparent);
+  }
+  .bg-\[\#131822\] {
+    background-color: #131822;
+  }
+  .bg-amber-400 {
+    background-color: var(--color-amber-400);
+  }
+  .bg-amber-500\/15 {
+    background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-amber-500) 15%, transparent);
+    }
+  }
+  .bg-amber-600 {
+    background-color: var(--color-amber-600);
+  }
+  .bg-black\/30 {
+    background-color: color-mix(in srgb, #000 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-black) 30%, transparent);
+    }
+  }
+  .bg-emerald-400 {
+    background-color: var(--color-emerald-400);
+  }
+  .bg-emerald-500\/20 {
+    background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-emerald-500) 20%, transparent);
+    }
+  }
+  .bg-orange-400 {
+    background-color: var(--color-orange-400);
+  }
+  .bg-purple-400 {
+    background-color: var(--color-purple-400);
+  }
+  .bg-purple-500\/20 {
+    background-color: color-mix(in srgb, oklch(62.7% 0.265 303.9) 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-purple-500) 20%, transparent);
+    }
+  }
+  .bg-rose-500\/15 {
+    background-color: color-mix(in srgb, oklch(64.5% 0.246 16.439) 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-rose-500) 15%, transparent);
+    }
+  }
+  .bg-sky-300 {
+    background-color: var(--color-sky-300);
+  }
+  .bg-sky-400 {
+    background-color: var(--color-sky-400);
+  }
+  .bg-sky-500\/15 {
+    background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-sky-500) 15%, transparent);
+    }
+  }
+  .bg-sky-500\/20 {
+    background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-sky-500) 20%, transparent);
+    }
+  }
+  .bg-slate-400 {
+    background-color: var(--color-slate-400);
+  }
+  .bg-slate-900\/70 {
+    background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 70%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-900) 70%, transparent);
+    }
+  }
+  .bg-slate-900\/90 {
+    background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-900) 90%, transparent);
+    }
+  }
+  .bg-slate-950 {
+    background-color: var(--color-slate-950);
+  }
+  .bg-slate-950\/70 {
+    background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 70%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-950) 70%, transparent);
+    }
+  }
+  .bg-white\/10 {
+    background-color: color-mix(in srgb, #fff 10%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+    }
+  }
+  .p-1 {
+    padding: var(--spacing);
+  }
+  .p-2\.5 {
+    padding: calc(var(--spacing) * 2.5);
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  .p-4 {
+    padding: calc(var(--spacing) * 4);
+  }
+  .px-1\.5 {
+    padding-inline: calc(var(--spacing) * 1.5);
+  }
+  .px-2\.5 {
+    padding-inline: calc(var(--spacing) * 2.5);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * 0.5);
+  }
+  .py-1 {
+    padding-block: var(--spacing);
+  }
+  .py-1\.5 {
+    padding-block: calc(var(--spacing) * 1.5);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .pt-1 {
+    padding-top: var(--spacing);
+  }
+  .pt-2 {
+    padding-top: calc(var(--spacing) * 2);
+  }
+  .pb-6 {
+    padding-bottom: calc(var(--spacing) * 6);
+  }
+  .text-center {
+    text-align: center;
+  }
+  .text-left {
+    text-align: left;
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .text-\[8px\] {
+    font-size: 8px;
+  }
+  .text-\[9px\] {
+    font-size: 9px;
+  }
+  .text-\[10px\] {
+    font-size: 10px;
+  }
+  .text-\[11px\] {
+    font-size: 11px;
+  }
+  .leading-none {
+    --tw-leading: 1;
+    line-height: 1;
+  }
+  .leading-relaxed {
+    --tw-leading: var(--leading-relaxed);
+    line-height: var(--leading-relaxed);
+  }
+  .leading-snug {
+    --tw-leading: var(--leading-snug);
+    line-height: var(--leading-snug);
+  }
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .tracking-tight {
+    --tw-tracking: var(--tracking-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+  .text-amber-300 {
+    color: var(--color-amber-300);
+  }
+  .text-emerald-300 {
+    color: var(--color-emerald-300);
+  }
+  .text-purple-300 {
+    color: var(--color-purple-300);
+  }
+  .text-rose-300 {
+    color: var(--color-rose-300);
+  }
+  .text-sky-300 {
+    color: var(--color-sky-300);
+  }
+  .text-slate-200 {
+    color: var(--color-slate-200);
+  }
+  .text-slate-300 {
+    color: var(--color-slate-300);
+  }
+  .text-slate-400 {
+    color: var(--color-slate-400);
+  }
+  .text-slate-500 {
+    color: var(--color-slate-500);
+  }
+  .text-white {
+    color: var(--color-white);
+  }
+  .text-white\/65 {
+    color: color-mix(in srgb, #fff 65%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-white) 65%, transparent);
+    }
+  }
+  .text-white\/75 {
+    color: color-mix(in srgb, #fff 75%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-white) 75%, transparent);
+    }
+  }
+  .text-white\/85 {
+    color: color-mix(in srgb, #fff 85%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-white) 85%, transparent);
+    }
+  }
+  .shadow-2xl {
+    --tw-shadow: 0 25px 50px -12px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .shadow-inner {
+    --tw-shadow: inset 0 2px 4px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.05));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .shadow-lg {
+    --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .shadow-md {
+    --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .shadow-xl {
+    --tw-shadow: 0 20px 25px -5px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .blur {
+    --tw-blur: blur(8px);
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .drop-shadow {
+    --tw-drop-shadow-size: drop-shadow(0 1px 2px var(--tw-drop-shadow-color, rgb(0 0 0 / 0.1))) drop-shadow(0 1px 1px var(--tw-drop-shadow-color, rgb(0 0 0 / 0.06)));
+    --tw-drop-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow( 0 1px 1px rgb(0 0 0 / 0.06));
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .filter {
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .backdrop-blur-md {
+    --tw-backdrop-blur: blur(var(--blur-md));
+    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+  }
+  .transition {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-all {
+    transition-property: all;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .duration-300 {
+    --tw-duration: 300ms;
+    transition-duration: 300ms;
+  }
+  .ease-in-out {
+    --tw-ease: var(--ease-in-out);
+    transition-timing-function: var(--ease-in-out);
+  }
+  @media (hover: hover) {
+    .hover\:border-white\/25:hover {
+      border-color: color-mix(in srgb, #fff 25%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-white\/25:hover {
+        border-color: color-mix(in oklab, var(--color-white) 25%, transparent);
+      }
+    }
+    .hover\:bg-rose-500\/25:hover {
+      background-color: color-mix(in srgb, oklch(64.5% 0.246 16.439) 25%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-rose-500\/25:hover {
+        background-color: color-mix(in oklab, var(--color-rose-500) 25%, transparent);
+      }
+    }
+    .hover\:bg-sky-500\/25:hover {
+      background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 25%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-sky-500\/25:hover {
+        background-color: color-mix(in oklab, var(--color-sky-500) 25%, transparent);
+      }
+    }
+    .hover\:bg-slate-800\/90:hover {
+      background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 90%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-slate-800\/90:hover {
+        background-color: color-mix(in oklab, var(--color-slate-800) 90%, transparent);
+      }
+    }
+    .hover\:text-white:hover {
+      color: var(--color-white);
+    }
+  }
+  .active\:scale-95:active {
+    --tw-scale-x: 95%;
+    --tw-scale-y: 95%;
+    --tw-scale-z: 95%;
+    scale: var(--tw-scale-x) var(--tw-scale-y);
+  }
+  @media (width >= 40rem) {
+    .sm\:-mx-4 {
+      margin-inline: calc(var(--spacing) * -4);
+    }
+    .sm\:inline {
+      display: inline;
+    }
+    .sm\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .sm\:p-5 {
+      padding: calc(var(--spacing) * 5);
+    }
+    .sm\:px-4 {
+      padding-inline: calc(var(--spacing) * 4);
+    }
+    .sm\:text-base {
+      font-size: var(--text-base);
+      line-height: var(--tw-leading, var(--text-base--line-height));
+    }
+    .sm\:text-sm {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+  }
+  @media (width >= 64rem) {
+    .lg\:col-span-5 {
+      grid-column: span 5 / span 5;
+    }
+    .lg\:col-span-7 {
+      grid-column: span 7 / span 7;
+    }
+    .lg\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lg\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .lg\:grid-cols-12 {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+@property --tw-rotate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-z {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-backdrop-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-duration {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ease {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-scale-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-scale-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-scale-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-rotate-x: initial;
+      --tw-rotate-y: initial;
+      --tw-rotate-z: initial;
+      --tw-skew-x: initial;
+      --tw-skew-y: initial;
+      --tw-space-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-tracking: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-blur: initial;
+      --tw-brightness: initial;
+      --tw-contrast: initial;
+      --tw-grayscale: initial;
+      --tw-hue-rotate: initial;
+      --tw-invert: initial;
+      --tw-opacity: initial;
+      --tw-saturate: initial;
+      --tw-sepia: initial;
+      --tw-drop-shadow: initial;
+      --tw-drop-shadow-color: initial;
+      --tw-drop-shadow-alpha: 100%;
+      --tw-drop-shadow-size: initial;
+      --tw-backdrop-blur: initial;
+      --tw-backdrop-brightness: initial;
+      --tw-backdrop-contrast: initial;
+      --tw-backdrop-grayscale: initial;
+      --tw-backdrop-hue-rotate: initial;
+      --tw-backdrop-invert: initial;
+      --tw-backdrop-opacity: initial;
+      --tw-backdrop-saturate: initial;
+      --tw-backdrop-sepia: initial;
+      --tw-duration: initial;
+      --tw-ease: initial;
+      --tw-scale-x: 1;
+      --tw-scale-y: 1;
+      --tw-scale-z: 1;
+    }
+  }
+}
+
+  </style>
+  <style>
+    /* Цвета страницы поверх общей темы сайта (у хендпана своя гамма) */
+    html, body { background-color: #0b0e14; color: #e2e8f0; }
+
+    /* Подсветка аккорда при нажатии — сильнее фоновых классов кнопки */
+    .chord-btn:active, .chord-btn.playing {
+      transform: translateY(1px) scale(0.98);
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.16);
+    }
+    /* Состояния кнопок записи и настроек — тоже поверх фоновых классов */
+    #btn-rec.recording { background-color: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.55); color: #fecdd3; }
+    #btn-settings[aria-expanded="true"] { background-color: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+
+    @layer components {
+      :root {
+        --bg-dark: #0b0e14;
+        --panel-bg: #131822;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+      }
+      body {
+        font-family: 'Inter', sans-serif;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        overflow-x: hidden;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      /* Текстуры и материалы корпуса хендпана */
+      .shell-wood {
+        background:
+          radial-gradient(circle at 35% 30%, rgba(217, 130, 74, 0.35), transparent 60%),
+          repeating-radial-gradient(circle at 50% 50%, #5c3317 0px, #4a2711 12px, #683b1c 24px, #3d1f0d 36px);
+        box-shadow:
+          0 25px 60px rgba(0, 0, 0, 0.75),
+          inset 0 4px 18px rgba(255, 196, 140, 0.35),
+          inset 0 -12px 30px rgba(20, 8, 2, 0.85);
+        border: 4px solid #7c4722;
+      }
+      .shell-copper {
+        background:
+          radial-gradient(circle at 30% 25%, rgba(255, 214, 180, 0.55), transparent 45%),
+          radial-gradient(circle at 70% 75%, rgba(120, 45, 20, 0.6), transparent 55%),
+          conic-gradient(from 45deg, #b8623b, #e08b63, #9c4a27, #d67e56, #b8623b);
+        box-shadow:
+          0 25px 60px rgba(184, 98, 59, 0.25),
+          inset 0 4px 22px rgba(255, 225, 200, 0.5),
+          inset 0 -14px 32px rgba(58, 20, 8, 0.85);
+        border: 4px solid #d9825b;
+      }
+      .shell-steel {
+        background:
+          radial-gradient(circle at 32% 28%, rgba(226, 232, 240, 0.32), transparent 48%),
+          radial-gradient(circle at 68% 72%, rgba(30, 41, 59, 0.8), transparent 60%),
+          conic-gradient(from 120deg, #334155, #64748b, #1e293b, #475569, #334155);
+        box-shadow:
+          0 25px 60px rgba(0, 0, 0, 0.8),
+          inset 0 4px 20px rgba(248, 250, 252, 0.28),
+          inset 0 -14px 32px rgba(9, 13, 22, 0.9);
+        border: 4px solid #64748b;
+      }
+      .shell-crystal {
+        background:
+          radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.75), rgba(186, 230, 253, 0.28) 42%, rgba(56, 189, 248, 0.14) 70%, rgba(14, 116, 144, 0.35) 100%),
+          linear-gradient(135deg, rgba(224, 242, 254, 0.25), rgba(125, 211, 252, 0.1));
+        box-shadow:
+          0 25px 65px rgba(56, 189, 248, 0.28),
+          inset 0 4px 25px rgba(255, 255, 255, 0.8),
+          inset 0 -10px 28px rgba(14, 165, 233, 0.45);
+        border: 4px solid rgba(186, 230, 253, 0.75);
+        backdrop-filter: blur(8px);
+      }
+
+      /* Тон-филды (лепестки и центральный Динг) */
+      .tone-field {
+        transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, filter 0.15s ease;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .tone-field:hover { filter: brightness(1.12); }
+      .tone-field.active-hit {
+        transform: scale(0.94) !important;
+        filter: brightness(1.38);
+      }
+      .dimple-wood {
+        background: radial-gradient(circle at 40% 35%, #8c522b, #4a250e 85%);
+        box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(255, 200, 150, 0.25);
+        border: 1.5px solid rgba(217, 130, 74, 0.45);
+      }
+      .dimple-copper {
+        background: radial-gradient(circle at 40% 35%, #f3a683, #8c3b19 85%);
+        box-shadow: inset 0 3px 8px rgba(50, 15, 5, 0.6), 0 1px 3px rgba(255, 230, 210, 0.45);
+        border: 1.5px solid rgba(255, 200, 170, 0.55);
+      }
+      .dimple-steel {
+        background: radial-gradient(circle at 40% 35%, #94a3b8, #1e293b 85%);
+        box-shadow: inset 0 3px 9px rgba(0, 0, 0, 0.75), 0 1px 2px rgba(255, 255, 255, 0.25);
+        border: 1.5px solid rgba(148, 163, 184, 0.45);
+      }
+      .dimple-crystal {
+        background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.35) 75%, rgba(2, 132, 199, 0.45));
+        box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.85), 0 0 14px rgba(125, 211, 252, 0.45);
+        border: 1.5px solid rgba(255, 255, 255, 0.8);
+      }
+
+      /* Волна при ударе */
+      @keyframes rippleWave {
+        0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; }
+        100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+      }
+      .hit-ripple {
+        position: absolute;
+        border-radius: 9999px;
+        pointer-events: none;
+        border: 2px solid rgba(255, 255, 255, 0.75);
+        animation: rippleWave 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      /* Кнопки аккордов */
+      .chord-btn { transition: all 0.14s ease; touch-action: manipulation; }
+
+      /* Панель под меню сайта: прилипает под ним */
+      #toolbar { top: var(--mw-bar, 0px); }
+
+      /* Кнопка записи */
+      @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+      .rec-dot { width: 9px; height: 9px; border-radius: 9999px; background: #f43f5e; display: inline-block; flex: none; }
+      #btn-rec.recording .rec-dot { animation: recPulse 1s ease-in-out infinite; }
+      #btn-rec:disabled { opacity: 0.5; }
+
+      /* Панель настроек */
+      #btn-settings svg { transition: transform 0.25s ease; }
+      #btn-settings[aria-expanded="true"] svg { transform: rotate(60deg); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hit-ripple, #btn-rec.recording .rec-dot { animation: none; }
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 pb-6">
+
+    <!-- Описание -->
+    <p class="pt-2 text-xs text-slate-400 leading-snug">
+      Физический синтез обертонов (1f · 2f · 3f) и резонатора Гельмгольца ·
+      <span class="mono text-amber-300">D Kurd · 432 Гц</span>
+    </p>
+
+    <!-- Панель: режим аккордов, запись, настройки -->
+    <div id="toolbar" class="sticky z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 mb-3 bg-[#0b0e14]/90 backdrop-blur-md border-b border-white/5 flex items-center gap-2">
+      <div class="flex bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs" role="group" aria-label="Режим аккордов">
+        <button id="btn-play-arp" type="button" class="px-3 py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition" title="Плавный перебор пальцами">
+          Перебор
+        </button>
+        <button id="btn-play-strum" type="button" class="px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition" title="Одновременный аккорд">
+          Аккорд
+        </button>
+      </div>
+
+      <button id="btn-rec" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 text-xs font-semibold text-slate-200 transition" title="Записать то, что вы играете, в WAV-файл">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span id="rec-label" class="mono">REC</span>
+      </button>
+
+      <button id="btn-settings" type="button" aria-expanded="false" aria-controls="settings-panel" class="ml-auto flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 text-xs text-slate-300 transition" title="Настройки: строй, размер корпуса, материал">
+        <span id="settings-summary" class="hidden sm:inline mono text-[11px] text-slate-400"></span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="sr-only">Настройки</span>
+      </button>
+    </div>
+
+    <!-- НАСТРОЙКИ (раскрываются по кнопке) -->
+    <section id="settings-panel" hidden class="mb-4 grid grid-cols-1 lg:grid-cols-3 gap-3">
+
+      <!-- Строй -->
+      <div class="bg-[#131822] border border-white/10 rounded-2xl p-4 shadow-xl">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2 mb-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Строй
+        </h2>
+        <div class="flex bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs">
+          <button id="btn-tuning-just" type="button" class="flex-1 px-3 py-1.5 rounded-lg font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30 transition">
+            Натуральный (JI)
+          </button>
+          <button id="btn-tuning-tet" type="button" class="flex-1 px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition">
+            Темперированный (12-TET)
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
+          Натуральный — чистые отношения к Дингу (3/2, 8/5, 9/5…). Темперированный — равномерный строй, A4 = 432 Гц.
+        </p>
+
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2 mt-4 mb-3">
+          <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+          Вывод звука
+        </h2>
+        <div class="flex bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs">
+          <button id="btn-out-stereo" type="button" class="flex-1 px-3 py-1.5 rounded-lg font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30 transition">
+            Стерео 90°
+          </button>
+          <button id="btn-out-mono" type="button" class="flex-1 px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition">
+            Моно
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
+          Стерео: правый канал отстаёт на 90° для каждой гармоники. Моно — если телефон не успевает.
+        </p>
+      </div>
+
+      <!-- 1. Размер корпуса и резонанс Гу -->
+      <div class="bg-[#131822] border border-white/10 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Размер корпуса и резонанс Гу
+          </h2>
+          <span id="helmholtz-badge" class="mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            f_H = 96.9 Гц
+          </span>
+        </div>
+
+        <div id="size-selector" class="grid grid-cols-2 gap-2 mb-3"></div>
+
+        <div class="bg-slate-950/70 border border-white/5 rounded-xl p-3 text-xs space-y-2">
+          <div class="flex items-center justify-between text-slate-400">
+            <span>Формула Гельмгольца:</span>
+            <span class="mono text-[11px] text-slate-300">f_H = (c/2π)·√(S / V·L_eff)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 border-t border-white/5 text-center">
+            <div>
+              <div class="text-[11px] text-slate-500">Объём V</div>
+              <div id="stat-volume" class="mono font-semibold text-slate-200">26.0 л</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Отверстие Гу</div>
+              <div id="stat-gu" class="mono font-semibold text-slate-200">9.0 см</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Нота полости</div>
+              <div id="stat-gu-note" class="mono font-semibold text-sky-300">G2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Материал корпуса и затухание -->
+      <div class="bg-[#131822] border border-white/10 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Материал и затухание
+          </h2>
+          <span id="rt60-badge" class="mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            RT60: 4.2 с
+          </span>
+        </div>
+
+        <div id="material-selector" class="grid grid-cols-2 gap-2 mb-3"></div>
+
+        <div class="bg-slate-950/70 border border-white/5 rounded-xl p-3 text-xs space-y-2.5">
+          <p id="material-desc" class="text-slate-300 leading-relaxed"></p>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 text-center">
+            <div>
+              <div class="text-[11px] text-slate-500">Затухание RT60</div>
+              <div id="stat-rt60" class="mono font-semibold text-amber-300">4.20 с</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Декремент δ</div>
+              <div id="stat-delta" class="mono font-semibold text-slate-200">1.64 с⁻¹</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Баланс 1f:2f:3f</div>
+              <div id="stat-harmonics" class="mono font-semibold text-emerald-300">1 : 0.5 : 0.25</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ДЛЯ ИГРЫ -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Хендпан -->
+      <section class="lg:col-span-7 bg-[#131822] border border-white/10 rounded-2xl p-3 sm:p-5 shadow-2xl flex flex-col items-center relative overflow-hidden">
+        <div class="relative flex items-center justify-center my-1" style="width: min(86vw, 430px); height: min(86vw, 430px);">
+          <div id="handpan-shell" class="w-full h-full rounded-full shell-steel relative flex items-center justify-center transition-all duration-300">
+            <div class="absolute inset-3 rounded-full border border-white/10 pointer-events-none"></div>
+            <div id="ripple-layer" class="absolute inset-0 rounded-full overflow-hidden pointer-events-none"></div>
+            <div id="tonefields-container" class="absolute inset-0 rounded-full" title="Удар между лепестками — корпус и Гу"></div>
+          </div>
+        </div>
+
+        <!-- Осциллограф и спектр + последняя нота -->
+        <div class="relative w-full h-16 mt-3 rounded-xl overflow-hidden bg-slate-950 border border-white/5">
+          <canvas id="visualizer-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute inset-x-0 top-0 px-2.5 py-1 flex items-center justify-between gap-2 mono text-[10px] pointer-events-none">
+            <span id="telemetry-note" class="text-white font-semibold truncate">Готов к игре</span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span class="text-emerald-300">2f <b id="telemetry-f2">—</b></span>
+              <span class="text-amber-300">3f <b id="telemetry-f3">—</b></span>
+              <span class="text-purple-300">Гу <b id="telemetry-gu">—</b></span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Клавиатура аккордов -->
+      <section class="lg:col-span-5 bg-[#131822] border border-white/10 rounded-2xl p-3 sm:p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Аккорды
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-hit-gu" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-medium transition flex items-center gap-1.5 active:scale-95" title="Удар по корпусу (резонатор Гельмгольца)">
+              <span>◉</span> Гу <span id="btn-gu-freq" class="mono">96.9 Гц</span>
+            </button>
+            <button id="btn-stop-all" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium transition active:scale-95" title="Заглушить рукой (Esc)">
+              ✋ Заглушить
+            </button>
+          </div>
+        </div>
+
+        <div id="chord-keyboard" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+    /**
+     * ============================================================================
+     * 1. ФИЗИЧЕСКИЕ КОНСТАНТЫ, РАЗМЕРЫ КОРПУСА И МАТЕРИАЛЫ
+     * ============================================================================
+     */
+
+    // 4 размера корпуса хендпана с расчётом частоты Гельмгольца:
+    // f_H = (c / (2 * pi)) * sqrt(S / (V * L_eff)), где c = 343 м/с (при 20°C),
+    // S = pi * r^2, L_eff = l + 1.7 * r (l = 0.0012 м — толщина стенки)
+    const SIZES = [
+      { id: 'compact', name: 'Компактный', inch: '19" (48 см)', diameterCm: 48, volumeLiters: 20.0, guDiameterCm: 8.0, scaleVisual: 0.88 },
+      { id: 'standard', name: 'Стандартный', inch: '21" (53 см)', diameterCm: 53, volumeLiters: 26.0, guDiameterCm: 9.0, scaleVisual: 0.95 },
+      { id: 'deep', name: 'Глубокий', inch: '23" (58 см)', diameterCm: 58, volumeLiters: 32.0, guDiameterCm: 9.5, scaleVisual: 1.0 },
+      { id: 'bass', name: 'Басовый XL', inch: '24.5" (62 см)', diameterCm: 62, volumeLiters: 38.0, guDiameterCm: 10.0, scaleVisual: 1.04 }
+    ];
+
+    function calcHelmholtzFreq(sizeObj) {
+      const c = 343.0;                                   // скорость звука при 20°C (м/с)
+      const V = sizeObj.volumeLiters / 1000.0;           // м^3
+      const r = (sizeObj.guDiameterCm / 100.0) / 2.0;    // радиус Гу, м
+      const l = 0.0012;                                  // толщина стенки 1.2 мм
+      const S = Math.PI * r * r;
+      const L_eff = l + 1.7 * r;
+      return (c / (2 * Math.PI)) * Math.sqrt(S / (V * L_eff));
+    }
+
+    // Название ближайшей ноты при A4 = 432 Гц и отклонение в центах
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    function noteNameAt432(freq) {
+      const midi = 69 + 12 * Math.log2(freq / 432);
+      const n = Math.round(midi);
+      const cents = Math.round((midi - n) * 100);
+      return { name: NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1), cents };
+    }
+    const centsText = c => (c === 0 ? '±0' : (c > 0 ? '+' : '−') + Math.abs(c)) + '¢';
+
+    // 4 материала корпуса: затухание RT60, баланс гармоник (1f, 2f, 3f), атака, спад обертонов
+    const MATERIALS = [
+      {
+        id: 'wood', name: 'Дерево', subtitle: 'Падук / Орех', shellClass: 'shell-wood', dimpleClass: 'dimple-wood',
+        rt60: 1.45, attack: 0.014, harmonics: [1.0, 0.32, 0.09], harmonicDecayMult: [1.0, 1.85, 2.9], guGain: 0.55,
+        description: 'Дерево (Падук / Орех): высокий коэффициент внутреннего трения η, тёплый маримбовый тембр, быстрый спад высоких обертонов и короткий уютный сустейн.'
+      },
+      {
+        id: 'copper', name: 'Медь', subtitle: 'Copper / Бронза', shellClass: 'shell-copper', dimpleClass: 'dimple-copper',
+        rt60: 2.85, attack: 0.008, harmonics: [1.0, 0.62, 0.22], harmonicDecayMult: [1.0, 1.35, 2.0], guGain: 0.45,
+        description: 'Медь (Copper): бархатистый, плотный и певучий металлический отклик с ярко выраженной первой октавой (2f) и мягким золотистым затуханием.'
+      },
+      {
+        id: 'steel', name: 'Сталь', subtitle: 'Азотированная', shellClass: 'shell-steel', dimpleClass: 'dimple-steel',
+        rt60: 4.20, attack: 0.005, harmonics: [1.0, 0.50, 0.25], harmonicDecayMult: [1.0, 1.25, 1.75], guGain: 0.38,
+        description: 'Азотированная сталь: классическое звучание хендпана со сбалансированным аккордом гармоник 1f : 2f : 3f, чёткой артикуляцией и долгим сустейном.'
+      },
+      {
+        id: 'crystal', name: 'Хрусталь', subtitle: 'Кварцевое стекло', shellClass: 'shell-crystal', dimpleClass: 'dimple-crystal',
+        rt60: 7.50, attack: 0.011, harmonics: [1.0, 0.58, 0.36], harmonicDecayMult: [1.0, 1.08, 1.22], guGain: 0.30,
+        description: 'Хрусталь (Кварцевое стекло): сверхнизкое внутреннее затухание, длительный «космический» сустейн до 7.5 секунд и прозрачные звенящие обертоны.'
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 2. СТРОЙ D KURD (432 Гц: НАТУРАЛЬНЫЙ И ТЕМПЕРИРОВАННЫЙ)
+     * ============================================================================
+     */
+    // 9 нот: центр D3 + 8 нот по кругу (angle — положение лепестка, градусы)
+    const NOTES_DATA = [
+      { id: 'D3', label: 'D3', role: 'Динг (Тоника)', keyHint: '1', keyCode: 'Digit1', justFreq: 144.16, tetFreq: 144.16, isDing: true, angle: 0 },
+      { id: 'A3', label: 'A3', role: 'Квинта (3/2)', keyHint: '2', keyCode: 'Digit2', justFreq: 216.24, tetFreq: 216.00, isDing: false, angle: 90 },
+      { id: 'Bb3', label: 'Bb3', role: 'Малая секста (8/5)', keyHint: '3', keyCode: 'Digit3', justFreq: 230.66, tetFreq: 228.84, isDing: false, angle: 135 },
+      { id: 'C4', label: 'C4', role: 'Малая септима (9/5)', keyHint: '4', keyCode: 'Digit4', justFreq: 259.49, tetFreq: 256.87, isDing: false, angle: 45 },
+      { id: 'D4', label: 'D4', role: 'Октава (2/1)', keyHint: '5', keyCode: 'Digit5', justFreq: 288.32, tetFreq: 288.33, isDing: false, angle: 180 },
+      { id: 'E4', label: 'E4', role: 'Большая нона (9/4)', keyHint: '6', keyCode: 'Digit6', justFreq: 324.36, tetFreq: 323.63, isDing: false, angle: 0 },
+      { id: 'F4', label: 'F4', role: 'Малая децима (12/5)', keyHint: '7', keyCode: 'Digit7', justFreq: 345.98, tetFreq: 342.88, isDing: false, angle: 225 },
+      { id: 'G4', label: 'G4', role: 'Ундецима (8/3)', keyHint: '8', keyCode: 'Digit8', justFreq: 384.43, tetFreq: 384.87, isDing: false, angle: 315 },
+      { id: 'A4', label: 'A4', role: 'Дуодецима (3/1)', keyHint: '9', keyCode: 'Digit9', justFreq: 432.48, tetFreq: 432.00, isDing: false, angle: 270 }
+    ];
+
+    const CHORDS = [
+      { id: 'dm', name: 'Dm (Тоника)', subtitle: 'D3 · A3 · D4 · F4', notes: ['D3', 'A3', 'D4', 'F4'], keyHint: 'Q', keyCode: 'KeyQ' },
+      { id: 'gm', name: 'Gm (Субдоминанта)', subtitle: 'Bb3 · D4 · G4', notes: ['Bb3', 'D4', 'G4'], keyHint: 'W', keyCode: 'KeyW' },
+      { id: 'am', name: 'Am (Доминанта)', subtitle: 'A3 · C4 · E4 · A4', notes: ['A3', 'C4', 'E4', 'A4'], keyHint: 'E', keyCode: 'KeyE' },
+      { id: 'bb', name: 'Bb Maj (Светлый)', subtitle: 'Bb3 · D4 · F4', notes: ['Bb3', 'D4', 'F4'], keyHint: 'R', keyCode: 'KeyR' },
+      { id: 'c6', name: 'C6 / C (Полёт)', subtitle: 'C4 · E4 · G4 · A4', notes: ['C4', 'E4', 'G4', 'A4'], keyHint: 'T', keyCode: 'KeyT' },
+      { id: 'dsus2', name: 'Dsus2 (Медитация)', subtitle: 'D3 · A3 · E4 · A4', notes: ['D3', 'A3', 'E4', 'A4'], keyHint: 'Y', keyCode: 'KeyY' },
+      { id: 'd5', name: 'D5 Power (Гул)', subtitle: 'D3 · A3 · D4 · A4', notes: ['D3', 'A3', 'D4', 'A4'], keyHint: 'U', keyCode: 'KeyU' },
+      { id: 'f_maj7', name: 'Fmaj7 (Космос)', subtitle: 'F4 · A4 · C4 · E4', notes: ['C4', 'E4', 'F4', 'A4'], keyHint: 'I', keyCode: 'KeyI' }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. СОСТОЯНИЕ (настройки запоминаются на этом устройстве)
+     * ============================================================================
+     */
+    const STORE_KEY = 'handpan_settings';
+    const state = { sizeId: 'standard', materialId: 'steel', tuning: 'just', chordMode: 'arp', output: 'stereo' };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (SIZES.some(s => s.id === saved.sizeId)) state.sizeId = saved.sizeId;
+      if (MATERIALS.some(m => m.id === saved.materialId)) state.materialId = saved.materialId;
+      if (saved.tuning === 'just' || saved.tuning === 'tet') state.tuning = saved.tuning;
+      if (saved.chordMode === 'arp' || saved.chordMode === 'strum') state.chordMode = saved.chordMode;
+      if (saved.output === 'stereo' || saved.output === 'mono') state.output = saved.output;
+    } catch (e) {}
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    const getCurrentSize = () => SIZES.find(s => s.id === state.sizeId);
+    const getCurrentMaterial = () => MATERIALS.find(m => m.id === state.materialId);
+    const getNoteFrequency = noteObj => (state.tuning === 'just' ? noteObj.justFreq : noteObj.tetFreq);
+
+    /**
+     * ============================================================================
+     * 4. ЗВУК: ФИЗИЧЕСКАЯ МОДЕЛЬ ЗАТУХАНИЯ И РЕЗОНАТОР ГЕЛЬМГОЛЬЦА
+     * ============================================================================
+     * Цепочка: голоса → компрессор (как было) → общий уровень → ограничитель → выход.
+     * Ограничитель не даёт сумме аккордов уйти в клиппинг; с него же идёт запись WAV.
+     * В режиме «Стерео 90°» правый канал каждого звука отстаёт на четверть периода; в «Моно» — один канал.
+     */
+    const VOICE_GAIN = 0.42;
+    const MASTER_GAIN = 0.85;
+
+    let audioCtx = null;
+    let busIn = null;        // вход цепочки (компрессор)
+    let outNode = null;      // выход цепочки (ограничитель)
+    let analyser = null;
+    let freqData = null, timeData = null;
+    const voices = new Set();   // звучащие источники: для «Заглушить» и уборки
+
+    function buildOutputChain(ctx) {
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.25;
+
+      const master = ctx.createGain();
+      master.gain.value = MASTER_GAIN;
+
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -5;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.001;
+      limiter.release.value = 0.12;
+
+      compressor.connect(master);
+      master.connect(limiter);
+      return { input: compressor, output: limiter };
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+        const chain = buildOutputChain(audioCtx);
+        busIn = chain.input;
+        outNode = chain.output;
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.82;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
+
+        outNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    // На телефонах звук разрешается только после касания: возобновляем по первому отпусканию пальца
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(type =>
+      document.addEventListener(type, () => {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }, { capture: true, passive: true }));
+
+    // Учёт звучащего источника: по окончании убираем его из списка и отключаем
+    function track(ctx, srcs, gain, extra) {
+      if (ctx !== audioCtx) return;
+      const v = { srcs, gain };
+      voices.add(v);
+      srcs[srcs.length - 1].onended = () => {
+        voices.delete(v);
+        [...srcs, gain, ...(extra || [])].forEach(n => { try { n.disconnect(); } catch (e) {} });
+      };
+    }
+
+    /**
+     * Стерео со сдвигом 90° без лишней нагрузки на телефон.
+     * Один период волны записан в стерео-таблицу: левый канал — волна как есть,
+     * правый — та же волна, сдвинутая на четверть периода. Один источник играет таблицу по кругу,
+     * частота задаётся скоростью воспроизведения, поэтому сдвиг 90° точный всё время звучания
+     * (и во время «расстройки» удара), а вычислений столько же, сколько в моно.
+     */
+    const TABLE_LEN = 2048;
+    const tableCache = new WeakMap();
+    function phaseTable(ctx, type) {
+      let c = tableCache.get(ctx);
+      if (!c) { c = {}; tableCache.set(ctx, c); }
+      if (!c[type]) {
+        const buf = ctx.createBuffer(2, TABLE_LEN, ctx.sampleRate);
+        const L = buf.getChannelData(0), R = buf.getChannelData(1);
+        const maxK = type === 'triangle' ? 25 : 1;          // треугольник: нечётные гармоники до 25-й
+        for (let i = 0; i < TABLE_LEN; i++) {
+          const ph = 2 * Math.PI * i / TABLE_LEN;
+          let l = 0, r = 0;
+          for (let k = 1; k <= maxK; k += 2) {
+            const b = type === 'triangle' ? (8 / (Math.PI * Math.PI * k * k)) * ((k - 1) / 2 % 2 ? -1 : 1) : 1;
+            l += b * Math.sin(k * ph);
+            r += b * Math.sin(k * (ph - Math.PI / 2));
+          }
+          L[i] = l;
+          R[i] = r;
+        }
+        c[type] = buf;
+      }
+      return c[type];
+    }
+
+    // Генератор: в стерео — таблица L/R (сдвиг 90°), в моно — обычный генератор.
+    // Возвращает источник и функции для частоты: set(f, t) и ramp(f, t).
+    function makeOsc(ctx, type) {
+      if (state.output !== 'stereo') {
+        const o = ctx.createOscillator();
+        o.type = type;
+        return { srcs: [o], out: o, extra: [],
+          set: (f, at) => o.frequency.setValueAtTime(f, at),
+          ramp: (f, at) => o.frequency.exponentialRampToValueAtTime(f, at) };
+      }
+      const s = ctx.createBufferSource();
+      s.buffer = phaseTable(ctx, type);
+      s.loop = true;
+      const base = ctx.sampleRate / TABLE_LEN;               // частота таблицы при скорости 1
+      return { srcs: [s], out: s, extra: [],
+        set: (f, at) => s.playbackRate.setValueAtTime(f / base, at),
+        ramp: (f, at) => s.playbackRate.exponentialRampToValueAtTime(f / base, at) };
+    }
+
+    /**
+     * Удар по тон-филду (в момент t по часам звука):
+     * 3 гармоники (1f, 2f, 3f), экспоненциальное затухание по RT60 материала.
+     */
+    function synthToneField(ctx, dest, noteObj, velocity, brightness, t) {
+      const mat = getCurrentMaterial();
+      const f1 = getNoteFrequency(noteObj);
+      const frequencies = [f1, f1 * 2, f1 * 3];
+      const harmWeights = [
+        mat.harmonics[0],
+        mat.harmonics[1] * (0.65 + 0.55 * brightness),
+        mat.harmonics[2] * (0.45 + 0.85 * brightness)
+      ];
+
+      frequencies.forEach((freq, idx) => {
+        if (freq >= ctx.sampleRate / 2) return;
+        // Основной тон — синус; для меди и дерева на 2f — треугольник (теплее).
+        // Лёгкая расстройка в момент сильного удара.
+        const type = (idx === 1 && (mat.id === 'copper' || mat.id === 'wood')) ? 'triangle' : 'sine';
+        const osc = makeOsc(ctx, type);
+        osc.set(freq * (1 + 0.0025 * velocity), t);
+        osc.ramp(freq, t + 0.045);
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = 0;                          // до момента удара — тишина (иначе щелчок в первом сэмпле)
+
+        const amp = velocity * harmWeights[idx] * VOICE_GAIN;
+        const harmonicRT60 = Math.max(0.25, mat.rt60 / mat.harmonicDecayMult[idx]);
+
+        gainNode.gain.setValueAtTime(0.0001, t);
+        gainNode.gain.linearRampToValueAtTime(amp, t + mat.attack);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, t + mat.attack + harmonicRT60);   // спад на 60 дБ
+
+        osc.out.connect(gainNode);
+        gainNode.connect(dest);
+        osc.srcs.forEach(o => { o.start(t); o.stop(t + mat.attack + harmonicRT60 + 0.05); });
+        track(ctx, osc.srcs, gainNode, osc.extra);
+      });
+    }
+
+    // Резонатор Гельмгольца (Гу): характерный «ух»
+    function synthHelmholtz(ctx, dest, freq, amplitude, decayTime, t) {
+      const osc = makeOsc(ctx, 'sine');
+      osc.set(freq * 1.12, t);
+      osc.ramp(freq, t + 0.055);
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(amplitude, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + decayTime);
+      osc.out.connect(gain);
+      gain.connect(dest);
+      osc.srcs.forEach(o => { o.start(t); o.stop(t + decayTime + 0.04); });
+      track(ctx, osc.srcs, gain, osc.extra);
+    }
+
+    // Призвук касания подушечкой пальца (короткий отфильтрованный шум)
+    function synthTap(ctx, dest, velocity, materialId, t) {
+      const centerFreq = materialId === 'wood' ? 950 : materialId === 'crystal' ? 3200 : 1850;
+      const stereo = state.output === 'stereo';
+      const bufferSize = Math.floor(ctx.sampleRate * 0.035);
+      const buffer = ctx.createBuffer(stereo ? 2 : 1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+      }
+      if (stereo) {                                     // правый канал = тот же шум позже на четверть периода
+        const right = buffer.getChannelData(1), lag = ctx.sampleRate / (4 * centerFreq);
+        for (let i = 0; i < bufferSize; i++) {
+          const x = i - lag, i0 = Math.floor(x), fr = x - i0;
+          const a = i0 >= 0 ? data[i0] : 0, b = i0 + 1 >= 0 && i0 + 1 < bufferSize ? data[i0 + 1] : 0;
+          right[i] = a * (1 - fr) + b * fr;
+        }
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = centerFreq;
+      filter.Q.value = 2.5;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setValueAtTime(velocity * 0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      noise.start(t);
+      track(ctx, [noise], gain, [filter]);
+    }
+
+    // Полный удар по ноте: тон-филд + подмес резонанса Гу + касание
+    function synthNote(ctx, dest, noteObj, velocity, brightness, t) {
+      const mat = getCurrentMaterial();
+      synthToneField(ctx, dest, noteObj, velocity, brightness, t);
+      const guFactor = noteObj.isDing ? 1.0 : 0.35;
+      synthHelmholtz(ctx, dest, calcHelmholtzFreq(getCurrentSize()), velocity * mat.guGain * guFactor * 0.55, 0.42, t);
+      synthTap(ctx, dest, velocity, mat.id, t);
+    }
+
+    function hitGu(amplitude = 0.85, decay = 0.65, withTap = false) {
+      initAudio();
+      const t = audioCtx.currentTime;
+      synthHelmholtz(audioCtx, busIn, calcHelmholtzFreq(getCurrentSize()), amplitude, decay, t);
+      if (withTap) synthTap(audioCtx, busIn, 0.9, state.materialId, t);
+      const shell = document.getElementById('handpan-shell');
+      const size = getCurrentSize();
+      shell.style.transform = `scale(${size.scaleVisual * 0.985})`;
+      setTimeout(() => { shell.style.transform = `scale(${size.scaleVisual})`; }, 120);
+    }
+
+    // Заглушить рукой: плавно (30 мс) гасим всё звучащее, без щелчка
+    function muteAllSounds() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      voices.forEach(v => {
+        const p = v.gain.gain;
+        try {
+          if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
+          else { const val = p.value; p.cancelScheduledValues(now); p.setValueAtTime(val, now); }
+          p.setTargetAtTime(0, now, 0.03);
+          v.srcs.forEach(s => s.stop(now + 0.25));
+        } catch (e) {}
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 5. ИНТЕРФЕЙС
+     * ============================================================================
+     */
+    function setToggle(activeBtn, inactiveBtn, activeClass) {
+      activeBtn.className = activeBtn.className.replace(/\b(bg-\S+|text-\S+|border(-\S+)?|hover:text-white)\b/g, '').replace(/\s+/g, ' ').trim() + ' ' + activeClass;
+      inactiveBtn.className = inactiveBtn.className.replace(/\b(bg-\S+|text-\S+|border(-\S+)?|hover:text-white)\b/g, '').replace(/\s+/g, ' ').trim() + ' text-slate-400 hover:text-white';
+      activeBtn.setAttribute('aria-pressed', 'true');
+      inactiveBtn.setAttribute('aria-pressed', 'false');
+    }
+
+    function renderTuningButtons() {
+      const just = document.getElementById('btn-tuning-just');
+      const tet = document.getElementById('btn-tuning-tet');
+      const on = 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      if (state.tuning === 'just') setToggle(just, tet, on); else setToggle(tet, just, on);
+    }
+
+    function renderOutputButtons() {
+      const st = document.getElementById('btn-out-stereo');
+      const mo = document.getElementById('btn-out-mono');
+      const on = 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+      if (state.output === 'stereo') setToggle(st, mo, on); else setToggle(mo, st, on);
+    }
+
+    function renderModeButtons() {
+      const arp = document.getElementById('btn-play-arp');
+      const strum = document.getElementById('btn-play-strum');
+      const on = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      if (state.chordMode === 'arp') setToggle(arp, strum, on); else setToggle(strum, arp, on);
+    }
+
+    function renderSizeSelector() {
+      const container = document.getElementById('size-selector');
+      container.innerHTML = '';
+      SIZES.forEach(size => {
+        const fH = calcHelmholtzFreq(size).toFixed(1);
+        const isSelected = size.id === state.sizeId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
+          isSelected
+            ? 'bg-sky-500/15 border-sky-400/60 text-white shadow-inner'
+            : 'bg-slate-900/70 border-white/10 text-slate-300 hover:border-white/25'
+        }`;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-xs font-semibold">${size.name}</span>
+            <span class="mono text-[11px] ${isSelected ? 'text-sky-300' : 'text-slate-400'}">${fH} Гц</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">${size.inch} · V=${size.volumeLiters}л</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.sizeId = size.id;
+          saveState();
+          updateAllUI();
+          hitGu(0.65, 0.55);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderMaterialSelector() {
+      const container = document.getElementById('material-selector');
+      container.innerHTML = '';
+      const colorDots = { wood: 'bg-amber-600', copper: 'bg-orange-400', steel: 'bg-slate-400', crystal: 'bg-sky-300' };
+      MATERIALS.forEach(mat => {
+        const isSelected = mat.id === state.materialId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
+          isSelected
+            ? 'bg-amber-500/15 border-amber-400/60 text-white shadow-inner'
+            : 'bg-slate-900/70 border-white/10 text-slate-300 hover:border-white/25'
+        }`;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-xs font-semibold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full ${colorDots[mat.id]}"></span>
+              ${mat.name}
+            </span>
+            <span class="mono text-[11px] ${isSelected ? 'text-amber-300' : 'text-slate-400'}">${mat.rt60}с</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">${mat.subtitle}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.materialId = mat.id;
+          saveState();
+          updateAllUI();
+          triggerNote('D3', 0.72, 0.65);          // пробный мягкий удар по Дингу
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderToneFields() {
+      const container = document.getElementById('tonefields-container');
+      const shell = document.getElementById('handpan-shell');
+      const mat = getCurrentMaterial();
+      const size = getCurrentSize();
+
+      shell.className = `w-full h-full rounded-full ${mat.shellClass} relative flex items-center justify-center transition-all duration-300`;
+      shell.style.transform = `scale(${size.scaleVisual})`;
+      container.innerHTML = '';
+
+      NOTES_DATA.forEach(note => {
+        const freq = getNoteFrequency(note).toFixed(2);
+        const el = document.createElement('div');
+        el.id = `pad-${note.id}`;
+        el.dataset.noteId = note.id;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', `${note.label}, ${freq} Гц`);
+
+        if (note.isDing) {
+          el.className = `tone-field ${mat.dimpleClass} absolute rounded-full flex flex-col items-center justify-center text-center shadow-lg`;
+          el.style.width = '28%';
+          el.style.height = '28%';
+          el.style.left = '36%';
+          el.style.top = '36%';
+          el.innerHTML = `
+            <span class="text-sm sm:text-base font-bold tracking-tight text-white drop-shadow">${note.label}</span>
+            <span class="mono text-[10px] text-white/85">${freq} Гц</span>
+            <span class="mono text-[9px] px-1.5 rounded bg-black/30 text-white/75 mt-0.5">[${note.keyHint}]</span>
+          `;
+        } else {
+          const rad = (note.angle * Math.PI) / 180;
+          const radiusPercent = 33.5;
+          const cx = 50 + radiusPercent * Math.cos(rad);
+          const cy = 50 + radiusPercent * Math.sin(rad);
+          const sizePercent = note.id === 'A4' || note.id === 'G4' ? 18.5 : 20.5;   // высокие ноты чуть меньше
+          el.className = `tone-field ${mat.dimpleClass} absolute rounded-full flex flex-col items-center justify-center text-center shadow-md`;
+          el.style.width = `${sizePercent}%`;
+          el.style.height = `${sizePercent}%`;
+          el.style.left = `${cx - sizePercent / 2}%`;
+          el.style.top = `${cy - sizePercent / 2}%`;
+          el.innerHTML = `
+            <span class="text-xs sm:text-sm font-bold text-white drop-shadow leading-none">${note.label}</span>
+            <span class="mono text-[9px] text-white/85 mt-0.5">${Math.round(freq)} Гц</span>
+            <span class="mono text-[8px] text-white/65">[${note.keyHint}]</span>
+          `;
+        }
+
+        // Удар: мышь, палец (несколько пальцев одновременно), стилус
+        el.addEventListener('pointerdown', e => {
+          if (e.button > 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = el.getBoundingClientRect();
+          // Расстояние от центра тон-филда определяет яркость обертонов
+          const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+          const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+          const distFromCenter = Math.min(1, Math.sqrt(dx * dx + dy * dy));
+          triggerNote(note.id, 0.95 - distFromCenter * 0.25, 0.4 + distFromCenter * 0.6);
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    function renderChordKeyboard() {
+      const container = document.getElementById('chord-keyboard');
+      container.innerHTML = '';
+      CHORDS.forEach(chord => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `chord-btn-${chord.id}`;
+        btn.className = 'chord-btn bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 rounded-xl p-3 text-left flex flex-col justify-between';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full gap-1">
+            <span class="text-xs sm:text-sm font-semibold text-white">${chord.name}</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${chord.keyHint}</span>
+          </div>
+          <div class="mono text-[11px] text-slate-400 mt-1.5">${chord.subtitle}</div>
+        `;
+        btn.addEventListener('pointerdown', e => {
+          if (e.button > 0) return;
+          e.preventDefault();
+          playChord(chord);
+        });
+        btn.addEventListener('click', e => { if (e.detail === 0) playChord(chord); });   // Enter/пробел с клавиатуры
+        container.appendChild(btn);
+      });
+    }
+
+    // Вспышка лепестка и волна
+    function flashPad(noteId) {
+      const pad = document.getElementById(`pad-${noteId}`);
+      const rippleLayer = document.getElementById('ripple-layer');
+      if (!pad || !rippleLayer) return;
+      pad.classList.remove('active-hit');
+      void pad.offsetWidth;
+      pad.classList.add('active-hit');
+      setTimeout(() => pad.classList.remove('active-hit'), 160);
+      const ripple = document.createElement('div');
+      ripple.className = 'hit-ripple';
+      ripple.style.left = `${pad.offsetLeft + pad.offsetWidth / 2}px`;
+      ripple.style.top = `${pad.offsetTop + pad.offsetHeight / 2}px`;
+      ripple.style.width = `${pad.offsetWidth}px`;
+      ripple.style.height = `${pad.offsetHeight}px`;
+      rippleLayer.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 680);
+    }
+
+    // Удар по ноте сейчас или в момент `when` (часы звука)
+    function triggerNote(noteId, velocity = 0.85, brightness = 0.7, when) {
+      const noteObj = NOTES_DATA.find(n => n.id === noteId);
+      if (!noteObj) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const t = when === undefined ? now : Math.max(now, when);
+      synthNote(audioCtx, busIn, noteObj, velocity, brightness, t);
+      const delayMs = Math.max(0, (t - now) * 1000);
+      setTimeout(() => {
+        flashPad(noteId);
+        updateTelemetry(noteObj);
+      }, delayMs);
+    }
+
+    // Аккорд: перебор (85 мс между пальцами) или одновременно; удары ставятся по часам звука
+    function playChord(chord) {
+      const btn = document.getElementById(`chord-btn-${chord.id}`);
+      if (btn) {
+        btn.classList.add('playing');
+        setTimeout(() => btn.classList.remove('playing'), 260);
+      }
+      initAudio();
+      const step = state.chordMode === 'arp' ? 0.085 : 0.012;
+      const t0 = audioCtx.currentTime + 0.005;
+      chord.notes.forEach((noteId, idx) => {
+        triggerNote(noteId, idx === 0 ? 0.9 : 0.76, 0.68, t0 + idx * step);
+      });
+    }
+
+    function settingsSummary() {
+      const size = getCurrentSize(), mat = getCurrentMaterial();
+      return `${mat.name} · ${size.inch.split(' ')[0]} · ${state.tuning === 'just' ? 'JI' : '12-TET'} · ${state.output === 'stereo' ? 'стерео 90°' : 'моно'}`;
+    }
+
+    function updateAllUI() {
+      const size = getCurrentSize();
+      const mat = getCurrentMaterial();
+      const fH = calcHelmholtzFreq(size);
+      const gu = noteNameAt432(fH);
+
+      document.getElementById('helmholtz-badge').textContent = `f_H = ${fH.toFixed(1)} Гц`;
+      document.getElementById('stat-volume').textContent = `${size.volumeLiters.toFixed(1)} л`;
+      document.getElementById('stat-gu').textContent = `${size.guDiameterCm.toFixed(1)} см`;
+      document.getElementById('stat-gu-note').textContent = `${gu.name} ${centsText(gu.cents)}`;
+      document.getElementById('btn-gu-freq').textContent = `${fH.toFixed(1)} Гц`;
+      document.getElementById('telemetry-gu').textContent = fH.toFixed(1);
+
+      const delta = (6.908 / mat.rt60).toFixed(2);
+      document.getElementById('rt60-badge').textContent = `RT60: ${mat.rt60.toFixed(1)} с`;
+      document.getElementById('material-desc').textContent = mat.description;
+      document.getElementById('stat-rt60').textContent = `${mat.rt60.toFixed(2)} с`;
+      document.getElementById('stat-delta').textContent = `${delta} с⁻¹`;
+      document.getElementById('stat-harmonics').textContent = `${mat.harmonics[0]} : ${mat.harmonics[1]} : ${mat.harmonics[2]}`;
+      document.getElementById('settings-summary').textContent = settingsSummary();
+
+      renderTuningButtons();
+      renderOutputButtons();
+      renderModeButtons();
+      renderSizeSelector();
+      renderMaterialSelector();
+      renderToneFields();
+    }
+
+    function updateTelemetry(noteObj) {
+      const f1 = getNoteFrequency(noteObj);
+      document.getElementById('telemetry-note').textContent = `${noteObj.label} · ${f1.toFixed(2)} Гц`;
+      document.getElementById('telemetry-f2').textContent = (f1 * 2).toFixed(1);
+      document.getElementById('telemetry-f3').textContent = (f1 * 3).toFixed(1);
+    }
+
+    /**
+     * ============================================================================
+     * 6. ОСЦИЛЛОГРАФ И СПЕКТР
+     * ============================================================================
+     */
+    function startVisualizer() {
+      const canvas = document.getElementById('visualizer-canvas');
+      const ctx = canvas.getContext('2d');
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.round(rect.width * window.devicePixelRatio));
+        canvas.height = Math.max(1, Math.round(rect.height * window.devicePixelRatio));
+      }
+      resizeCanvas();
+      if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+      else window.addEventListener('resize', resizeCanvas);
+
+      let idleFrames = 0;
+      function draw() {
+        requestAnimationFrame(draw);
+        const quiet = voices.size === 0;
+        idleFrames = quiet ? idleFrames + 1 : 0;
+        if (idleFrames > 90) return;                     // тишина больше 1,5 с: не перерисовываем
+
+        const w = canvas.width, h = canvas.height;
+        ctx.fillStyle = '#070a10';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+        if (!analyser) return;
+
+        analyser.getByteFrequencyData(freqData);
+        const barCount = 64, barWidth = w / barCount;
+        for (let i = 0; i < barCount; i++) {
+          const val = freqData[i] / 255;
+          const barHeight = val * h * 0.78;
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.15 + val * 0.45})`;
+          ctx.fillRect(i * barWidth, h - barHeight, barWidth - 2, barHeight);
+        }
+
+        analyser.getByteTimeDomainData(timeData);
+        const mat = getCurrentMaterial();
+        ctx.lineWidth = 2 * window.devicePixelRatio;
+        ctx.strokeStyle = mat.id === 'wood' ? '#f59e0b' : mat.id === 'copper' ? '#fb923c' : mat.id === 'crystal' ? '#7dd3fc' : '#38bdf8';
+        ctx.beginPath();
+        const sliceWidth = w / timeData.length;
+        for (let i = 0, x = 0; i < timeData.length; i++, x += sliceWidth) {
+          const y = (timeData[i] / 128.0) * h / 2;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      draw();
+    }
+
+    /**
+     * ============================================================================
+     * 7. ЗАПИСЬ ИГРЫ В WAV (16 бит, стерео — сдвиг каналов 90° сохраняется)
+     * ============================================================================
+     */
+    const REC_MAX_SECONDS = 10 * 60;            // 10 минут стерео ≈ 115 МБ
+    const REC_WORKLET = `
+      class HandpanRecorder extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.L = new Float32Array(16384);
+          this.R = new Float32Array(16384);
+          this.n = 0;
+          this.on = true;
+          this.port.onmessage = e => {
+            if (e.data === 'stop') { this.flush(); this.on = false; this.port.postMessage('done'); }
+          };
+        }
+        flush() {
+          if (!this.n) return;
+          const l = this.L.slice(0, this.n), r = this.R.slice(0, this.n);
+          this.port.postMessage({ l, r }, [l.buffer, r.buffer]);
+          this.n = 0;
+        }
+        process(inputs) {
+          if (!this.on) return false;
+          const inp = inputs[0] || [];
+          const l = inp[0], r = inp[1] || inp[0];
+          const len = l ? l.length : 128;
+          for (let i = 0; i < len; i++) {
+            this.L[this.n] = l ? l[i] : 0;
+            this.R[this.n] = r ? r[i] : 0;
+            if (++this.n === this.L.length) this.flush();
+          }
+          return true;
+        }
+      }
+      registerProcessor('handpan-recorder', HandpanRecorder);
+    `;
+    let workletReady = null;
+    const rec = { on: false, stopping: false, node: null, sink: null, chunks: [], samples: 0, sampleRate: 48000, timer: null };
+
+    const toI16 = x => { const s = x > 1 ? 1 : x < -1 ? -1 : x; return Math.round(s < 0 ? s * 32768 : s * 32767); };
+    function onRecChunk(l, r) {                         // каналы чередуются: L, R, L, R…
+      const i16 = new Int16Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) {
+        i16[2 * i] = toI16(l[i]);
+        i16[2 * i + 1] = toI16(r[i]);
+      }
+      rec.chunks.push(i16);
+      rec.samples += l.length;
+      if (rec.samples >= REC_MAX_SECONDS * rec.sampleRate && !rec.stopping) {
+        stopRecording(true);
+      }
+    }
+
+    async function createRecorderNode(ctx) {
+      if (ctx.audioWorklet && window.AudioWorkletNode) {
+        if (!workletReady) {
+          const url = URL.createObjectURL(new Blob([REC_WORKLET], { type: 'application/javascript' }));
+          workletReady = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+        }
+        await workletReady;
+        const node = new AudioWorkletNode(ctx, 'handpan-recorder', {
+          numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+          channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers'
+        });
+        node.port.onmessage = e => {
+          if (e.data === 'done') finishRecording();
+          else onRecChunk(e.data.l, e.data.r);
+        };
+        return { node, stop: () => node.port.postMessage('stop') };
+      }
+      // Запасной вариант для старых браузеров
+      const node = ctx.createScriptProcessor(4096, 2, 2);
+      node.channelCountMode = 'explicit';
+      node.channelCount = 2;
+      node.onaudioprocess = e => {
+        if (rec.on) onRecChunk(e.inputBuffer.getChannelData(0).slice(), e.inputBuffer.getChannelData(1).slice());
+      };
+      return { node, stop: () => setTimeout(finishRecording, 0) };
+    }
+
+    const fmtTime = sec => { sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+
+    function setRecButton(mode) {
+      const btn = document.getElementById('btn-rec');
+      const label = document.getElementById('rec-label');
+      btn.classList.toggle('recording', mode === 'on');
+      btn.disabled = mode === 'busy';
+      if (mode === 'on') { label.textContent = fmtTime(rec.samples / rec.sampleRate); btn.title = 'Остановить запись и сохранить WAV'; }
+      else if (mode === 'busy') { label.textContent = '…'; }
+      else { label.textContent = 'REC'; btn.title = 'Записать то, что вы играете, в WAV-файл'; }
+    }
+
+    async function startRecording() {
+      const ctx = initAudio();
+      setRecButton('busy');
+      try {
+        if (ctx.state === 'suspended') await ctx.resume();
+        const r = await createRecorderNode(ctx);
+        Object.assign(rec, { on: true, stopping: false, chunks: [], samples: 0, sampleRate: ctx.sampleRate, node: r.node, stop: r.stop });
+        rec.sink = ctx.createGain();
+        rec.sink.gain.value = 0;                          // узел должен быть подключён к выходу, но тихо
+        outNode.connect(r.node);
+        r.node.connect(rec.sink);
+        rec.sink.connect(ctx.destination);
+        setRecButton('on');
+        rec.timer = setInterval(() => { if (rec.on) setRecButton('on'); }, 250);
+      } catch (err) {
+        console.error(err);
+        rec.on = false;
+        setRecButton('off');
+        alert('Не удалось начать запись: ' + err.message);
+      }
+    }
+
+    function stopRecording(auto) {
+      if (!rec.on || rec.stopping) return;
+      rec.stopping = true;
+      rec.auto = !!auto;
+      clearInterval(rec.timer);
+      setRecButton('busy');
+      rec.stop();
+    }
+
+    function finishRecording() {
+      if (!rec.on) return;
+      rec.on = false;
+      try { outNode.disconnect(rec.node); } catch (e) {}
+      try { rec.node.disconnect(); } catch (e) {}
+      try { rec.sink.disconnect(); } catch (e) {}
+      rec.node = rec.sink = null;
+
+      const sr = rec.sampleRate;
+      const chunks = rec.chunks;
+      rec.chunks = [];
+      // Убираем тишину до первого звука (оставляем 50 мс)
+      let first = -1, pos = 0;
+      outer: for (const c of chunks) {
+        for (let i = 0; i < c.length; i++) {
+          if (c[i] > 16 || c[i] < -16) { first = pos + i; break outer; }
+        }
+        pos += c.length;
+      }
+      setRecButton('off');
+      if (first < 0) { alert('Запись пустая: за время записи не прозвучало ни одной ноты.'); return; }
+      const skip = Math.max(0, Math.floor(first / 2) - Math.round(sr * 0.05)) * 2;   // целыми кадрами L+R
+
+      const parts = [];
+      let skipped = 0, total = 0;
+      for (const c of chunks) {
+        if (skipped + c.length <= skip) { skipped += c.length; continue; }
+        const from = Math.max(0, skip - skipped);
+        skipped += from;
+        const part = from ? c.subarray(from) : c;
+        parts.push(part);
+        total += part.length;
+      }
+
+      const dataBytes = total * 2;
+      const header = new DataView(new ArrayBuffer(44));
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) header.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, 'RIFF'); header.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE'); str(12, 'fmt ');
+      header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 2, true);
+      header.setUint32(24, sr, true); header.setUint32(28, sr * 4, true); header.setUint16(32, 4, true);
+      header.setUint16(34, 16, true); str(36, 'data'); header.setUint32(40, dataBytes, true);
+      const blob = new Blob([header.buffer, ...parts], { type: 'audio/wav' });
+
+      const d = new Date(), p2 = n => String(n).padStart(2, '0');
+      const name = `Handpan_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}.wav`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
+      if (rec.auto) alert(`Запись остановлена: достигнут предел ${REC_MAX_SECONDS / 60} минут. Файл «${name}» сохранён.`);
+    }
+
+    window.addEventListener('beforeunload', e => {
+      if (rec.on) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    /**
+     * ============================================================================
+     * 8. УПРАВЛЕНИЕ И КЛАВИАТУРА
+     * ============================================================================
+     */
+    function bindControls() {
+      document.getElementById('btn-tuning-just').addEventListener('click', () => {
+        state.tuning = 'just'; saveState(); renderTuningButtons(); renderToneFields();
+        document.getElementById('settings-summary').textContent = settingsSummary();
+      });
+      document.getElementById('btn-tuning-tet').addEventListener('click', () => {
+        state.tuning = 'tet'; saveState(); renderTuningButtons(); renderToneFields();
+        document.getElementById('settings-summary').textContent = settingsSummary();
+      });
+      ['stereo', 'mono'].forEach(mode => document.getElementById('btn-out-' + mode).addEventListener('click', () => {
+        state.output = mode; saveState(); renderOutputButtons();
+        document.getElementById('settings-summary').textContent = settingsSummary();
+        triggerNote('D3', 0.72, 0.65);                  // послушать разницу
+      }));
+      document.getElementById('btn-play-arp').addEventListener('click', () => {
+        state.chordMode = 'arp'; saveState(); renderModeButtons();
+      });
+      document.getElementById('btn-play-strum').addEventListener('click', () => {
+        state.chordMode = 'strum'; saveState(); renderModeButtons();
+      });
+
+      // Настройки: открыть / закрыть
+      const settingsBtn = document.getElementById('btn-settings');
+      const panel = document.getElementById('settings-panel');
+      settingsBtn.addEventListener('click', () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+
+      // Запись
+      document.getElementById('btn-rec').addEventListener('click', () => {
+        if (rec.on) stopRecording(false); else startRecording();
+      });
+
+      // Удар по корпусу (Гу) и глушение
+      const guBtn = document.getElementById('btn-hit-gu');
+      guBtn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); hitGu(0.85, 0.65); });
+      guBtn.addEventListener('click', e => { if (e.detail === 0) hitGu(0.85, 0.65); });
+      document.getElementById('btn-stop-all').addEventListener('click', muteAllSounds);
+
+      // Удар между лепестками: корпус + Гу
+      document.getElementById('tonefields-container').addEventListener('pointerdown', e => {
+        if (e.button > 0 || e.target.closest('.tone-field')) return;
+        e.preventDefault();
+        hitGu(0.75, 0.55, true);
+      });
+
+      // Клавиши: 1–9 ноты, Q–I аккорды, пробел — Гу, Esc — заглушить
+      window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (document.querySelector('.mw-dialog') || document.documentElement.classList.contains('mw-open')) return;
+
+        const noteMatch = NOTES_DATA.find(n => n.keyCode === e.code);
+        if (noteMatch) { triggerNote(noteMatch.id, 0.85, 0.7); return; }
+        const chordMatch = CHORDS.find(c => c.keyCode === e.code);
+        if (chordMatch) { playChord(chordMatch); return; }
+        if (e.code === 'Space') {
+          if (t && t.tagName === 'BUTTON') return;          // пробел на кнопке — нажатие кнопки
+          e.preventDefault();
+          hitGu(0.85, 0.65);
+        } else if (e.code === 'Escape') {
+          muteAllSounds();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAllUI();
+      renderChordKeyboard();
+      bindControls();
+      startVisualizer();
+    });
+  </script>
+  <script src="../pages.js"></script>
+  <script src="../menu.js" data-title="Handpan Acoustic Studio"></script>
+  <script src="../sw-register.js"></script>
+</body>
+</html>

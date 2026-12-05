@@ -336,10 +336,6 @@
           <option value="custom">Свои настройки</option>
         </select>
       </div>
-      <div class="mb-2">
-      	<label class="form-label mb-1"><b>Основная частота (Гц):</b></label>
-      	<input type="number" class="form-control form-control-sm" id="freq" value="528">
-      </div>
       
       <div class="input-group-custom mb-2">
       	<div class="mb-2">
@@ -374,16 +370,16 @@
       <div class="input-group-custom mb-2">
         <div>
           <label class="form-label mb-1"><small>Пауза между ударами (мс)</small></label>
-          <input type="number" class="form-control form-control-sm" id="hitDelay" value="100">
+          <input type="number" class="form-control form-control-sm" id="hitDelay" value="100" step="100">
+          <small id="hitHint" class="text-muted d-block" style="font-size: 11px;"></small>
         </div>
         <div>
           <label class="form-label mb-1"><small>Пауза между циклами (мс)</small></label>
-          <input type="number" class="form-control form-control-sm" id="cycleDelay" value="3000">
+          <input type="number" class="form-control form-control-sm" id="cycleDelay" value="3000" min="0" step="100">
         </div>
       </div>
 
       <div class="btn-group-custom mb-2">
-        <button id="toggle" class="btn btn-success btn-sm">▶️ Старт</button>
         <button id="save" class="btn btn-outline-primary btn-sm">💾 Сохранить WAV</button>
         <button id="playSet" class="btn btn-primary btn-sm">🔔 Проиграть набор</button>
         <button id="saveSetBtn" class="btn btn-outline-secondary btn-sm">💾 Сохранить набор</button>
@@ -739,7 +735,6 @@
   const MAX_PARTIALS = 15;
   const MAX_REPEATS = 20;
   const MAX_DURATION = 600;
-  let VOLUME_MULTIPLIER = 0.8; // Постоянный множитель громкости
   
   const instrumentPresets = {
   bell: '0.5:20, 1:40, 1.1852:15, 1.5:10, 2:5, 4:3',
@@ -769,9 +764,7 @@
   
   // Элементы DOM
   const instrumentSelect = document.getElementById('instrument');
-  const freqInput = document.getElementById('freq');
   const partialsInput = document.getElementById('partials');
-  const toggleBtn = document.getElementById('toggle');
   const saveBtn = document.getElementById('save');
   const playSetBtn = document.getElementById('playSet');
   const setFreqsInput = document.getElementById('setFrequencies');
@@ -845,924 +838,488 @@
   oscilloscopeSvg.appendChild(oscilloscopePath);
   }
   
-  // Функция обновления осциллографа
-  function updateOscilloscope() {
-  if (!analyserLeft || !analyserRight) return;
-  
-  requestAnimationFrame(updateOscilloscope);
-  
-  analyserLeft.getByteTimeDomainData(dataArrayLeft);
-  analyserRight.getByteTimeDomainData(dataArrayRight);
-  
-  const width = oscilloscopeSvg.clientWidth || 800;
-  const height = 200;
-  const centerX = width / 2;
-  const centerY = height / 2;
-  
-  // УМЕНЬШАЕМ масштаб до 60% (было 90%)
-  const scale = Math.min(width, height) * 0.45; // Уменьшено с 0.45 до 0.3
-  
-  let pathData = '';
-  const step = Math.max(1, Math.floor(bufferLength / 400));
-  
-  for (let i = 0; i < bufferLength; i += step) {
-  const x = (dataArrayLeft[i] / 128.0 - 1.0);
-  const y = (dataArrayRight[i] / 128.0 - 1.0);
-  
-  const screenX = centerX + x * scale;
-  const screenY = centerY + y * scale;
-  
-  if (i === 0) {
-  pathData += `M ${screenX} ${screenY} `;
-  } else {
-  pathData += `L ${screenX} ${screenY} `;
+  // ======================= ЗВУКОВОЙ ДВИЖОК =======================
+  // Один и тот же код строит звук и для воспроизведения, и для записи WAV:
+  // те же удары в те же моменты, тот же ревербератор и ограничитель уровня.
+  const FINAL_FADE = 1.0;          // финальное затухание колокола, с
+  const BELL_TAIL = 1.1;           // финальное затухание + запас до остановки генераторов
+  const REVERB_SECONDS = 3;        // длина импульсного отклика (как было)
+  const LOOKAHEAD = 3;             // на сколько секунд вперёд планируются удары
+  const HEADROOM = 0.9;            // уровень одного колокола до ревербератора (с учётом наложений)
+  const REVERB_TRIM = 1.2;         // подстройка уровня после ревербератора (замерено: самый громкий пресет около −3 дБ)
+  const SET_MIN_FREQ = 80, SET_MAX_FREQ = 10000;
+
+  // Повторяемый генератор случайных чисел: удар №k в потоке и в файле звучит одинаково
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
   }
+  const seedFor = n => (Math.imul(n + 1, 2654435761) ^ 0x5bd1e995) >>> 0;
+
+  // Импульсный отклик создаётся один раз (раньше — заново для каждого удара)
+  const irCache = new Map();
+  function getImpulseResponse(sampleRate) {
+    let ir = irCache.get(sampleRate);
+    if (!ir) {
+      const len = Math.round(sampleRate * REVERB_SECONDS);
+      ir = new AudioBuffer({ numberOfChannels: 2, length: len, sampleRate });
+      const rnd = mulberry32(20240518);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / len, 2);
+      }
+      irCache.set(sampleRate, ir);
+    }
+    return ir;
   }
-  
-  oscilloscopePath.setAttribute('d', pathData);
-  
-  // Обновление индикатора громкости
-  updateVolumeIndicator();
-  }
-  
-  // Обновление индикатора громкости - С ЗАЩИТОЙ ОТ КЛИППИНГА
-  function updateVolumeIndicator() {
-  if (!analyserLeft || !volumeBar) return;
-  
-  const timeData = new Uint8Array(bufferLength);
-  analyserLeft.getByteTimeDomainData(timeData);
-  
-  let peak = 0;
-  let sumSquares = 0;
-  
-  for (let i = 0; i < bufferLength; i++) {
-  const amplitude = (timeData[i] - 128) / 128;
-  const absAmplitude = Math.abs(amplitude);
-  
-  if (absAmplitude > peak) peak = absAmplitude;
-  sumSquares += amplitude * amplitude;
-  }
-  
-  const rms = Math.sqrt(sumSquares / bufferLength);
-  
-  // ОСНОВНОЙ АЛГОРИТМ: показываем риск клиппинга
-  let volumePercent;
-  let isClipping = false;
-  
-  if (peak > 0.99) {
-  // КЛИППИНГ - сигнал обрезается
-  volumePercent = 100;
-  isClipping = true;
-  } else if (peak > 0.9) {
-  // ОПАСНАЯ ЗОНА - вот-вот будет клиппинг
-  volumePercent = 90 + (peak - 0.9) * 100; // 90-100%
-  } else if (peak > 0.7) {
-  // ВЫСОКАЯ громкость
-  volumePercent = 70 + (peak - 0.7) * 100; // 70-90%
-  } else if (peak > 0.3) {
-  // СРЕДНЯЯ громкость  
-  volumePercent = 30 + (peak - 0.3) * 100; // 30-70%
-  } else {
-  // НИЗКАЯ громкость
-  volumePercent = peak * 100; // 0-30%
-  }
-  
-  volumePercent = Math.min(100, volumePercent);
-  
-  // ОБНОВЛЕНИЕ ИНДИКАТОРА
-  volumeBar.style.width = `${volumePercent}%`;
-  
-  if (isClipping) {
-  volumeBar.className = 'progress-bar bg-danger';
-  volumeBar.style.background = 'linear-gradient(90deg, #ff0000, #cc0000)';
-  volumeBar.innerHTML = '🔴';
-  
-  // Мигание при клиппинге
-  volumeBar.style.animation = volumeBar.style.animation ? '' : 'blink 0.5s infinite';
-  } else if (volumePercent > 90) {
-  volumeBar.className = 'progress-bar bg-warning';
-  volumeBar.style.background = 'linear-gradient(90deg, #ff8800, #ff6600)';
-  volumeBar.innerHTML = '🟡';
-  volumeBar.style.animation = '';
-  } else if (volumePercent > 70) {
-  volumeBar.className = 'progress-bar bg-success';
-  volumeBar.style.background = 'linear-gradient(90deg, #44ff44, #00cc00)';
-  volumeBar.innerHTML = '🟢';
-  volumeBar.style.animation = '';
-  } else if (volumePercent > 30) {
-  volumeBar.className = 'progress-bar bg-info';
-  volumeBar.style.background = 'linear-gradient(90deg, #4488ff, #0066cc)';
-  volumeBar.innerHTML = '🔵';
-  volumeBar.style.animation = '';
-  } else {
-  volumeBar.className = 'progress-bar bg-secondary';
-  volumeBar.style.background = 'linear-gradient(90deg, #888888, #666666)';
-  volumeBar.innerHTML = '⚫ ';
-  volumeBar.style.animation = '';
-  }
-  
-  // Предупреждение в консоль при клиппинге
-  if (isClipping) {
-  console.error(`🚨 КЛИППИНГ! Peak: ${peak.toFixed(3)}`);
-  } else if (peak > 0.95) {
-  console.warn(`⚠️ ОПАСНОСТЬ КЛИППИНГА! Peak: ${peak.toFixed(3)}`);
-  }
-  }
-  
-  // Очистка осциллографа
-  function stopOscilloscope() {
-  if (oscilloscopePath) {
-  oscilloscopePath.setAttribute('d', '');
-  }
-  if (volumeBar) {
-  volumeBar.style.width = '0%';
-  volumeBar.className = 'progress-bar bg-success';
-  }
-  }
-  
-  // Улучшенная функция нормализации амплитуд
+
+  // Обертона: доли от суммы, чтобы пик одного колокола не превышал 1
   function normalizePartials(partials) {
-  if (!partials || partials.length === 0) return [];
-  
-  // Используем квадраты амплитуд для энергетической нормализации
-  const totalEnergy = partials.reduce((sum, p) => sum + Math.pow(p.amp, 2), 0);
-  const rms = Math.sqrt(totalEnergy);
-  
-  if (rms === 0) return partials;
-  
-  const normalized = partials.map(p => ({
-  ratio: p.ratio,
-  amp: Math.round((p.amp / rms) * 10000) / 10000
-  }));
-  
-  // Проверка суммы амплитуд
-  const sumAmplitudes = normalized.reduce((sum, p) => sum + p.amp, 0);
-  console.log(`Нормализация: RMS=${rms.toFixed(4)}, Сумма амплитуд=${sumAmplitudes.toFixed(4)}`);
-  
-  return normalized;
+    const list = (partials || []).map(p => ({ ratio: Math.abs(p.ratio), amp: Math.abs(p.amp) }))
+      .filter(p => p.ratio > 0 && p.amp > 0).slice(0, MAX_PARTIALS);
+    const sum = list.reduce((s, p) => s + p.amp, 0);
+    return sum > 0 ? list.map(p => ({ ratio: p.ratio, amp: p.amp / sum })) : [];
   }
-  
-  function updateVolumeMultiplier() {
-    const attack = parseFloat(document.getElementById('attack').value);
-    const sustain = parseFloat(document.getElementById('long').value);
-    const release = parseFloat(document.getElementById('release').value);
-    const hitDelay = parseInt(document.getElementById('hitDelay').value);
-    const baseKoef = 0.8;
-    
-    if (hitDelay >= 0) {
-      VOLUME_MULTIPLIER = baseKoef;
-      console.log(`🎚️ Нет наложения, VOLUME_MULTIPLIER = ${VOLUME_MULTIPLIER}`);
-      return;
-    }
-    
-    const duration = attack + sustain + release;
-    const hitDelaySec = Math.abs(hitDelay) / 1000;
-    const kn = duration / (duration - hitDelaySec);
-    
-    if (kn <= 2) {
-      VOLUME_MULTIPLIER = baseKoef / Math.sqrt(2);
-      console.log(`🎚️ Наложение 2 звуков (kn=${kn.toFixed(2)}), VOLUME_MULTIPLIER = ${VOLUME_MULTIPLIER}`);
-    } else if (kn < 3) {
-      VOLUME_MULTIPLIER = baseKoef / Math.sqrt(3);
-      console.log(`🎚️ Наложение 3 звуков (kn=${kn.toFixed(2)}), VOLUME_MULTIPLIER = ${VOLUME_MULTIPLIER}`);
-    } else {
-      VOLUME_MULTIPLIER = baseKoef / Math.sqrt(4);
-      console.log(`🎚️ Наложение 4+ звуков (kn=${kn.toFixed(2)}), VOLUME_MULTIPLIER = ${VOLUME_MULTIPLIER}`);
-    }
+
+  // Огибающая одного обертона (как в прежней формуле: атака, экспоненциальный спад T0/ratio, финальное затухание)
+  function envAt(s, ratio, tau) {
+    if (tau < 0) return 0;
+    if (tau < s.attack) return tau / s.attack;
+    const T0 = s.sustain + s.release, td = tau - s.attack;
+    if (td < T0) return Math.exp(-td * ratio / T0);
+    const tf = td - T0;
+    return tf < FINAL_FADE ? Math.exp(-ratio) * (1 - tf / FINAL_FADE) : 0;
   }
-  
+
+  // Во сколько раз наложение ударов поднимает пик (по огибающим): на это делим громкость
+  function overlapFactor(s) {
+    if (!s.partials.length) return 1;
+    const E = tau => s.partials.reduce((sum, p) => sum + p.amp * envAt(s, p.ratio, tau), 0);
+    let worst = 1;
+    const N = 240;
+    for (let j = 0; j < N; j++) {
+      const tau = s.interval * j / N;
+      let sum = 0;
+      for (let k = 0; tau + k * s.interval < s.bellLen; k++) sum += E(tau + k * s.interval);
+      if (sum > worst) worst = sum;
+    }
+    return worst;
+  }
+
+  function makeSettings(o) {
+    const attack = Math.max(0.001, isFinite(o.attack) ? o.attack : 0.01);
+    const sustain = Math.max(0, isFinite(o.sustain) ? o.sustain : 0);
+    const release = Math.max(0.001, isFinite(o.release) ? o.release : 3.5);
+    const sound = attack + sustain + release;
+    const minHitMs = -Math.floor(sound * 1000 / 3);                 // наложение не больше 1/3 звучания
+    const hitMs = Math.max(minHitMs, Math.round(isFinite(o.hitMs) ? o.hitMs : 0));
+    const cycleMs = Math.max(0, Math.round(isFinite(o.cycleMs) ? o.cycleMs : 0));
+    const bellLen = sound + BELL_TAIL;
+    const s = { attack, sustain, release, sound, bellLen, minHitMs, hitMs, cycleMs,
+                interval: bellLen + hitMs / 1000, mode: o.mode === 'stereo' ? 'stereo' : 'stereo90',
+                partials: normalizePartials(o.partials) };
+    s.overlap = overlapFactor(s);
+    s.gain = HEADROOM / s.overlap;
+    return s;
+  }
+
+  // Цепочка: шина ударов -> ревербератор -> уровень -> ограничитель (не даёт клиппинга)
+  function buildChain(ctx) {
+    const bus = ctx.createGain();
+    const conv = ctx.createConvolver();
+    conv.buffer = getImpulseResponse(ctx.sampleRate);
+    const master = ctx.createGain();
+    master.gain.value = REVERB_TRIM;
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20;
+    lim.attack.value = 0.002; lim.release.value = 0.15;
+    bus.connect(conv); conv.connect(master); master.connect(lim);
+    return { bus, conv, master, lim, out: lim };
+  }
+
+  // Один удар колокола. Огибающая — 5 событий на обертон (раньше ~100 точек каждые 0,1 с)
+  function scheduleBell(ctx, dest, f0, t, s, seed, onEnd) {
+    const rnd = mulberry32(seed);
+    const T0 = s.sustain + s.release;
+    const tPeak = t + s.attack, tFade = tPeak + T0, tEnd = tFade + FINAL_FADE, tStop = tEnd + 0.05;
+    const sources = [], nodes = [];
+    const total = s.partials.length;
+    s.partials.forEach((p, index) => {
+      const freq = f0 * p.ratio + (rnd() * 2 - 1);
+      const vibRate = 5 + rnd() * 2, vibDepth = 1 + rnd();
+      if (!(freq > 0) || freq >= ctx.sampleRate / 2) return;          // выше половины частоты дискретизации не слышно
+      const peak = p.amp * s.gain;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(peak, tPeak);
+      env.gain.setTargetAtTime(0, tPeak, T0 / p.ratio);               // точная экспонента
+      env.gain.setValueAtTime(peak * Math.exp(-p.ratio), tFade);       // то же значение, без скачка
+      env.gain.linearRampToValueAtTime(0, tEnd);                       // до нуля, без щелчка
+      const vib = ctx.createOscillator(), vibGain = ctx.createGain();
+      vib.frequency.value = vibRate; vibGain.gain.value = vibDepth;
+      vib.connect(vibGain);
+      if (s.mode === 'stereo90') {
+        const oL = ctx.createOscillator(), oR = ctx.createOscillator(), merger = ctx.createChannelMerger(2);
+        oL.frequency.value = freq; oR.frequency.value = freq;
+        oL.frequency.automationRate = 'k-rate'; oR.frequency.automationRate = 'k-rate';
+        vibGain.connect(oL.frequency); vibGain.connect(oR.frequency);
+        oL.connect(merger, 0, 0); oR.connect(merger, 0, 1);
+        merger.connect(env); env.connect(dest);
+        const shift = 1 / (4 * freq);                                    // правый канал на 90°
+        oL.start(t); oR.start(t + shift); oL.stop(tStop); oR.stop(tStop + shift);
+        sources.push(oL, oR); nodes.push(merger);
+      } else {
+        const o = ctx.createOscillator(), pan = ctx.createStereoPanner();
+        o.frequency.value = freq; o.frequency.automationRate = 'k-rate'; vibGain.connect(o.frequency);
+        pan.pan.value = total > 1 ? (index / total) * 2 - 1 : 0;
+        o.connect(env); env.connect(pan); pan.connect(dest);
+        o.start(t); o.stop(tStop);
+        sources.push(o); nodes.push(pan);
+      }
+      vib.start(t); vib.stop(tStop);
+      sources.push(vib); nodes.push(env, vibGain);
+    });
+    if (sources.length) {
+      sources[sources.length - 1].onended = () => {
+        sources.forEach(n => { try { n.disconnect(); } catch (e) {} });
+        nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+        if (onEnd) onEnd(sources);
+      };
+    }
+    return { sources, end: tStop };
+  }
+
+  // План ударов для записи: те же правила, что и при воспроизведении
+  function buildPlan(freqs, repeats, s) {
+    const plan = [];
+    const cycle = (freqs.length - 1) * s.interval + s.bellLen + s.cycleMs / 1000;
+    for (let r = 0; r < repeats; r++)
+      for (let i = 0; i < freqs.length; i++) plan.push({ t: r * cycle + i * s.interval, f: freqs[i] });
+    return { plan, duration: repeats * cycle };
+  }
+
   function parsePartials(inputText) {
-  return inputText.split(',').map(p => {
-  const [r, a] = p.trim().split(':').map(Number);
-  return (!isNaN(r) && !isNaN(a)) ? { ratio: r, amp: a } : null;
-  }).filter(Boolean);
+    return inputText.split(',').map(p => {
+      const [r, a] = p.trim().split(':').map(Number);
+      return (!isNaN(r) && !isNaN(a)) ? { ratio: r, amp: a } : null;
+    }).filter(Boolean);
   }
-  
-  function createImpulseResponse(ctx, duration = 3, decay = 2) {
-  const len = ctx.sampleRate * duration;
-  const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-  const data = buffer.getChannelData(ch);
-  for (let i = 0; i < len; i++) {
-  data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+
+  function readSettings() {
+    const num = id => parseFloat(document.getElementById(id).value);
+    return makeSettings({
+      attack: num('attack'), sustain: num('long'), release: num('release'),
+      hitMs: num('hitDelay'), cycleMs: num('cycleDelay'),
+      mode: document.getElementById('audioMode').value,
+      partials: parsePartials(partialsInput.value)
+    });
   }
+
+  function parseSet() {
+    const all = setFreqsInput.value.split(/[,;\s]+/).map(v => MW.csv.num(v)).filter(v => !isNaN(v));
+    const freqs = all.filter(v => v >= SET_MIN_FREQ && v <= SET_MAX_FREQ);
+    return { freqs, dropped: all.length - freqs.length };
   }
-  return buffer;
+
+  // Подсказка и нижняя граница паузы между ударами: наложение до 1/3 звучания
+  const hitHint = document.getElementById('hitHint');
+  function updateHitLimit(clamp) {
+    const s = readSettings();
+    hitDelayInput.min = s.minHitMs;
+    if (hitHint) hitHint.textContent = 'от ' + s.minHitMs + ' (минус — наложение звуков)';
+    if (clamp && parseFloat(hitDelayInput.value) < s.minHitMs) hitDelayInput.value = s.minHitMs;
   }
-  
-  // НОВАЯ ФУНКЦИЯ: расчёт затухания по экспоненциальной формуле
-  function calculateExponentialDecay(partial, T0, currentTime) {
-  const Wn = T0 / partial.ratio;
-  return partial.amp * Math.exp(-currentTime / Wn);
+  ['attack', 'long', 'release'].forEach(id => document.getElementById(id).addEventListener('input', () => updateHitLimit(false)));
+  ['attack', 'long', 'release', 'hitDelay'].forEach(id => document.getElementById(id).addEventListener('change', () => updateHitLimit(true)));
+  updateHitLimit(false);
+
+  // ---------- осциллограф и индикатор уровня: один цикл отрисовки ----------
+  let scopeOn = false, scopeStopTimer = null;
+  function startScope() {
+    clearTimeout(scopeStopTimer);
+    if (scopeOn) return;
+    scopeOn = true;
+    requestAnimationFrame(updateOscilloscope);
   }
-  
-  // Широкополосное стерео со сдвигом фазы 90° - ОБНОВЛЕННАЯ С НОВОЙ ФОРМУЛОЙ
-  function createStereo90Bell(f0, partial, index, total, startTime, attack, sustain, release, convolver, nodeList) {
-  const oscLeft = audioCtx.createOscillator();
-  const gainLeft = audioCtx.createGain();
-  const oscRight = audioCtx.createOscillator();
-  const gainRight = audioCtx.createGain();
-  
-  oscLeft.type = 'sine';
-  oscRight.type = 'sine';
-  
-  const baseFreq = f0 * partial.ratio + (Math.random() * 2 - 1);
-  oscLeft.frequency.value = baseFreq;
-  oscRight.frequency.value = baseFreq;
-  
-  const vibrato = audioCtx.createOscillator();
-  const vibratoGain = audioCtx.createGain();
-  vibrato.frequency.value = 5 + Math.random() * 2;
-  vibratoGain.gain.value = 1 + Math.random();
-  
-  vibrato.connect(vibratoGain);
-  vibratoGain.connect(oscLeft.frequency);
-  vibratoGain.connect(oscRight.frequency);
-  
-  const T0 = sustain + release; // Время звучания + затухание
-  const finalFadeTime = 1; // Финальное затухание 0.5 сек
-  const endTime = startTime + attack + T0 + finalFadeTime;
-  
-  // Расчет точек для экспоненциального затухания
-  const points = [];
-  const step = 0.1; // Шаг в секундах для расчёта кривой
-  
-  // Атака
-  points.push({ time: startTime, value: 0 });
-  points.push({ time: startTime + attack, value: partial.amp * VOLUME_MULTIPLIER });
-  
-  // Экспоненциальное затухание от attack до T0
-  for (let t = attack; t <= T0; t += step) {
-  const currentTime = startTime + t;
-  const decayValue = calculateExponentialDecay(partial, T0, t) * VOLUME_MULTIPLIER;
-  points.push({ time: currentTime, value: decayValue });
+  function stopScopeLater(seconds) {
+    clearTimeout(scopeStopTimer);
+    scopeStopTimer = setTimeout(() => { scopeOn = false; stopOscilloscope(); }, seconds * 1000);
   }
-  
-  // Добавляем точку в конце T0
-  const valueAtT0 = calculateExponentialDecay(partial, T0, T0) * VOLUME_MULTIPLIER;
-  points.push({ time: startTime + attack + T0, value: valueAtT0 });
-  
-  // Финальное затухание до 0
-  points.push({ time: endTime, value: 0.001 });
-  
-  // Применяем кривую к gain
-  for (let i = 0; i < points.length; i++) {
-  const point = points[i];
-  if (i === 0) {
-  gainLeft.gain.setValueAtTime(point.value, point.time);
-  gainRight.gain.setValueAtTime(point.value, point.time);
-  } else {
-  const prevPoint = points[i-1];
-  // Для плавных переходов используем exponentialRamp
-  if (point.value < prevPoint.value) {
-  gainLeft.gain.exponentialRampToValueAtTime(point.value, point.time);
-  gainRight.gain.exponentialRampToValueAtTime(point.value, point.time);
-  } else {
-  gainLeft.gain.linearRampToValueAtTime(point.value, point.time);
-  gainRight.gain.linearRampToValueAtTime(point.value, point.time);
-  }
-  }
-  }
-  
-  const phaseShiftTime = 1 / (4 * baseFreq);
-  
-  oscLeft.connect(gainLeft);
-  oscRight.connect(gainRight);
-  
-  const merger = audioCtx.createChannelMerger(2);
-  gainLeft.connect(merger, 0, 0);
-  gainRight.connect(merger, 0, 1);
-  merger.connect(convolver);
-  
-  oscLeft.start(startTime);
-  oscRight.start(startTime + phaseShiftTime);
-  vibrato.start(startTime);
-  
-  oscLeft.stop(endTime + 0.1);
-  oscRight.stop(endTime + 0.1 + phaseShiftTime);
-  vibrato.stop(endTime + 0.1);
-  
-  nodeList.push(oscLeft, oscRight, gainLeft, gainRight, vibrato, vibratoGain, merger);
-  }
-  
-  // Обычное стерео - ОБНОВЛЕННАЯ С НОВОЙ ФОРМУЛОЙ
-  function createStereoBell(f0, partial, index, total, startTime, attack, sustain, release, convolver, nodeList) {
-  const panPosition = (index / total) * 2 - 1;
-  
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  const panner = audioCtx.createStereoPanner();
-  
-  osc.type = 'sine';
-  osc.frequency.value = f0 * partial.ratio + (Math.random() * 2 - 1);
-  panner.pan.value = panPosition;
-  
-  const vibrato = audioCtx.createOscillator();
-  const vibratoGain = audioCtx.createGain();
-  vibrato.frequency.value = 5 + Math.random() * 2;
-  vibratoGain.gain.value = 1 + Math.random();
-  
-  vibrato.connect(vibratoGain).connect(osc.frequency);
-  
-  const T0 = sustain + release;
-  const finalFadeTime = 1;
-  const endTime = startTime + attack + T0 + finalFadeTime;
-  
-  // Расчет точек для экспоненциального затухания
-  const points = [];
-  const step = 0.1;
-  
-  // Атака
-  points.push({ time: startTime, value: 0 });
-  points.push({ time: startTime + attack, value: partial.amp * VOLUME_MULTIPLIER });
-  
-  // Экспоненциальное затухание
-  for (let t = attack; t <= T0; t += step) {
-  const currentTime = startTime + t;
-  const decayValue = calculateExponentialDecay(partial, T0, t) * VOLUME_MULTIPLIER;
-  points.push({ time: currentTime, value: decayValue });
-  }
-  
-  const valueAtT0 = calculateExponentialDecay(partial, T0, T0) * VOLUME_MULTIPLIER;
-  points.push({ time: startTime + attack + T0, value: valueAtT0 });
-  
-  // Финальное затухание
-  points.push({ time: endTime, value: 0.001 });
-  
-  // Применяем кривую к gain
-  for (let i = 0; i < points.length; i++) {
-  const point = points[i];
-  if (i === 0) {
-  gain.gain.setValueAtTime(point.value, point.time);
-  } else {
-  const prevPoint = points[i-1];
-  if (point.value < prevPoint.value) {
-  gain.gain.exponentialRampToValueAtTime(point.value, point.time);
-  } else {
-  gain.gain.linearRampToValueAtTime(point.value, point.time);
-  }
-  }
-  }
-  
-  osc.connect(gain).connect(panner).connect(convolver);
-  osc.start(startTime);
-  osc.stop(endTime + 0.1);
-  vibrato.start(startTime);
-  vibrato.stop(endTime + 0.1);
-  
-  nodeList.push(osc, gain, panner, vibrato, vibratoGain);
-  }
-  
-  // Основная функция генерации звука с обработкой ошибок
-  function startBell(f0, partials) {
-  return new Promise((resolve, reject) => {
-  try {
-  const attackTime = parseFloat(document.getElementById('attack').value) || 0.01;
-  const sustainTime = parseFloat(document.getElementById('long').value) || 0;
-  const releaseTime = parseFloat(document.getElementById('release').value) || 3.5;
-  const audioMode = document.getElementById('audioMode').value;
-  
-  if (!audioCtx) {
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  initOscilloscope();
-  }
-  
-  const normalizedPartials = normalizePartials(partials);
-  
-  const convolver = audioCtx.createConvolver();
-  convolver.buffer = createImpulseResponse(audioCtx);
-  
-  // Создаем два анализатора для стерео каналов
-  analyserLeft = audioCtx.createAnalyser();
-  analyserRight = audioCtx.createAnalyser();
-  
-  analyserLeft.fftSize = 2048;
-  analyserRight.fftSize = 2048;
-  
-  bufferLength = analyserLeft.frequencyBinCount;
-  dataArrayLeft = new Uint8Array(bufferLength);
-  dataArrayRight = new Uint8Array(bufferLength);
-  
-  const masterGain = audioCtx.createGain();
-  masterGain.gain.value = 1.0;
-  
-  const splitter = audioCtx.createChannelSplitter(2);
-  convolver.connect(splitter);
-  splitter.connect(analyserLeft, 0);
-  splitter.connect(analyserRight, 1);
-  splitter.connect(masterGain);
-  masterGain.connect(audioCtx.destination);
-  
-  const now = audioCtx.currentTime;
-  const currentNodes = [];
-  
-  const limitedPartials = normalizedPartials.slice(0, MAX_PARTIALS);
-  
-  limitedPartials.forEach((p, index) => {
-  if (audioMode === 'stereo90') {
-  createStereo90Bell(f0, p, index, limitedPartials.length, now, 
-  attackTime, sustainTime, releaseTime, convolver, currentNodes);
-  } else {
-  createStereoBell(f0, p, index, limitedPartials.length, now,
-  attackTime, sustainTime, releaseTime, convolver, currentNodes);
-  }
-  });
-  
-  updateOscilloscope();
-  
-  const totalDuration = attackTime + sustainTime + releaseTime + 1.1;
-  setTimeout(() => {
-  try {
-  currentNodes.forEach(node => {
-  try {
-  if (node.stop) node.stop();
-  node.disconnect();
-  } catch(e) {
-  console.warn('Ошибка при остановке узла:', e);
-  }
-  });
-  stopOscilloscope();
-  resolve();
-  } catch (error) {
-  reject(error);
-  }
-  }, totalDuration * 1000);
-  
-  } catch (error) {
-  reject(error);
-  }
-  });
-  }
-  
-  // ОБНОВЛЕННАЯ функция для offline-рендеринга с новой формулой затухания
-  function createStereo90BellOffline(ctx, f0, partial, index, total, startTime, attack, sustain, release, convolver) {
-  const oscLeft = ctx.createOscillator();
-  const gainLeft = ctx.createGain();
-  const oscRight = ctx.createOscillator();
-  const gainRight = ctx.createGain();
-  
-  oscLeft.type = 'sine';
-  oscRight.type = 'sine';
-  
-  const baseFreq = f0 * partial.ratio + (Math.random() * 2 - 1);
-  oscLeft.frequency.value = baseFreq;
-  oscRight.frequency.value = baseFreq;
-  
-  const vibrato = ctx.createOscillator();
-  const vibratoGain = ctx.createGain();
-  vibrato.frequency.value = 5 + Math.random() * 2;
-  vibratoGain.gain.value = 1 + Math.random();
-  
-  vibrato.connect(vibratoGain);
-  vibratoGain.connect(oscLeft.frequency);
-  vibratoGain.connect(oscRight.frequency);
-  
-  const T0 = sustain + release;
-  const finalFadeTime = 1;
-  const endTime = startTime + attack + T0 + finalFadeTime;
-  
-  // Расчет точек для экспоненциального затухания
-  const points = [];
-  const step = 0.1;
-  
-  points.push({ time: startTime, value: 0 });
-  points.push({ time: startTime + attack, value: partial.amp * VOLUME_MULTIPLIER });
-  
-  for (let t = attack; t <= T0; t += step) {
-  const currentTime = startTime + t;
-  const decayValue = calculateExponentialDecay(partial, T0, t) * VOLUME_MULTIPLIER;
-  points.push({ time: currentTime, value: decayValue });
-  }
-  
-  const valueAtT0 = calculateExponentialDecay(partial, T0, T0) * VOLUME_MULTIPLIER;
-  points.push({ time: startTime + attack + T0, value: valueAtT0 });
-  points.push({ time: endTime, value: 0.001 });
-  
-  // Применяем кривую к gain
-  for (let i = 0; i < points.length; i++) {
-  const point = points[i];
-  if (i === 0) {
-  gainLeft.gain.setValueAtTime(point.value, point.time);
-  gainRight.gain.setValueAtTime(point.value, point.time);
-  } else {
-  const prevPoint = points[i-1];
-  if (point.value < prevPoint.value) {
-  gainLeft.gain.exponentialRampToValueAtTime(point.value, point.time);
-  gainRight.gain.exponentialRampToValueAtTime(point.value, point.time);
-  } else {
-  gainLeft.gain.linearRampToValueAtTime(point.value, point.time);
-  gainRight.gain.linearRampToValueAtTime(point.value, point.time);
-  }
-  }
-  }
-  
-  const phaseShiftTime = 1 / (4 * baseFreq);
-  
-  oscLeft.connect(gainLeft);
-  oscRight.connect(gainRight);
-  
-  const merger = ctx.createChannelMerger(2);
-  gainLeft.connect(merger, 0, 0);
-  gainRight.connect(merger, 0, 1);
-  merger.connect(convolver);
-  
-  oscLeft.start(startTime);
-  oscRight.start(startTime + phaseShiftTime);
-  vibrato.start(startTime);
-  
-  oscLeft.stop(endTime + 0.1);
-  oscRight.stop(endTime + 0.1 + phaseShiftTime);
-  vibrato.stop(endTime + 0.1);
-  }
-  
-  // ОБНОВЛЕННАЯ функция для обычного стерео offline
-  function createStereoBellOffline(ctx, f0, partial, index, total, startTime, attack, sustain, release, convolver) {
-  const panPosition = (index / total) * 2 - 1;
-  
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  const panner = ctx.createStereoPanner();
-  
-  osc.type = 'sine';
-  osc.frequency.value = f0 * partial.ratio + (Math.random() * 2 - 1);
-  panner.pan.value = panPosition;
-  
-  const vibrato = ctx.createOscillator();
-  const vibratoGain = ctx.createGain();
-  vibrato.frequency.value = 5 + Math.random() * 2;
-  vibratoGain.gain.value = 1 + Math.random();
-  
-  vibrato.connect(vibratoGain).connect(osc.frequency);
-  
-  const T0 = sustain + release;
-  const finalFadeTime = 1;
-  const endTime = startTime + attack + T0 + finalFadeTime;
-  
-  // Расчет точек для экспоненциального затухания
-  const points = [];
-  const step = 0.1;
-  
-  points.push({ time: startTime, value: 0 });
-  points.push({ time: startTime + attack, value: partial.amp * VOLUME_MULTIPLIER });
-  
-  for (let t = attack; t <= T0; t += step) {
-  const currentTime = startTime + t;
-  const decayValue = calculateExponentialDecay(partial, T0, t) * VOLUME_MULTIPLIER;
-  points.push({ time: currentTime, value: decayValue });
-  }
-  
-  const valueAtT0 = calculateExponentialDecay(partial, T0, T0) * VOLUME_MULTIPLIER;
-  points.push({ time: startTime + attack + T0, value: valueAtT0 });
-  points.push({ time: endTime, value: 0.001 });
-  
-  // Применяем кривую к gain
-  for (let i = 0; i < points.length; i++) {
-  const point = points[i];
-  if (i === 0) {
-  gain.gain.setValueAtTime(point.value, point.time);
-  } else {
-  const prevPoint = points[i-1];
-  if (point.value < prevPoint.value) {
-  gain.gain.exponentialRampToValueAtTime(point.value, point.time);
-  } else {
-  gain.gain.linearRampToValueAtTime(point.value, point.time);
-  }
-  }
-  }
-  
-  osc.connect(gain).connect(panner).connect(convolver);
-  osc.start(startTime);
-  osc.stop(endTime + 0.1);
-  vibrato.start(startTime);
-  vibrato.stop(endTime + 0.1);
-  }
-  
-  // ОБНОВЛЕННАЯ основная функция генерации для offline
-  function generateBellForOffline(ctx, startTime, f0, partials, convolverBuffer) {
-  const audioMode = document.getElementById('audioMode').value;
-  const attackTime = parseFloat(document.getElementById('attack').value) || 0.01;
-  const sustainTime = parseFloat(document.getElementById('long').value) || 0;
-  const releaseTime = parseFloat(document.getElementById('release').value) || 3.5;
-  
-  const normalizedPartials = normalizePartials(partials);
-  
-  const convolver = ctx.createConvolver();
-  convolver.buffer = convolverBuffer;
-  
-  const masterGain = ctx.createGain();
-  masterGain.gain.value = 1.0;
-  
-  convolver.connect(masterGain);
-  masterGain.connect(ctx.destination);
-  
-  const limitedPartials = normalizedPartials.slice(0, MAX_PARTIALS);
-  
-  limitedPartials.forEach((p, index) => {
-  if (audioMode === 'stereo90') {
-  createStereo90BellOffline(ctx, f0, p, index, limitedPartials.length, startTime, 
-  attackTime, sustainTime, releaseTime, convolver);
-  } else {
-  createStereoBellOffline(ctx, f0, p, index, limitedPartials.length, startTime,
-  attackTime, sustainTime, releaseTime, convolver);
-  }
-  });
-  }
-  
-  // Функции для WAV экспорта
-  function bufferToWav(buffer) {
-  const numChannels = buffer.numberOfChannels;
-  const sampleRate = buffer.sampleRate;
-  const format = 3; // 32-bit float
-  const bitDepth = 32;
-  const bytesPerSample = bitDepth / 8;
-  const blockAlign = numChannels * bytesPerSample;
-  
-  const dataLength = buffer.length * numChannels * bytesPerSample;
-  const bufferSize = 44 + dataLength;
-  const arrayBuffer = new ArrayBuffer(bufferSize);
-  const view = new DataView(arrayBuffer);
-  
-  writeString(view, 0, 'RIFF');
-  view.setUint32(4, 36 + dataLength, true);
-  writeString(view, 8, 'WAVE');
-  writeString(view, 12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, format, true);
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bitDepth, true);
-  writeString(view, 36, 'data');
-  view.setUint32(40, dataLength, true);
-  
-  let offset = 44;
-  for (let i = 0; i < buffer.length; i++) {
-  for (let ch = 0; ch < numChannels; ch++) {
-  const sample = buffer.getChannelData(ch)[i];
-  view.setFloat32(offset, sample, true);
-  offset += 4;
-  }
-  }
-  
-  return new Blob([view], { type: 'audio/wav' });
-  }
-  
-  function writeString(view, offset, string) {
-  for (let i = 0; i < string.length; i++) {
-  view.setUint8(offset + i, string.charCodeAt(i));
-  }
-  }
-  
-  function downloadWav(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  }, 100);
-  }
-  
-  // Функция обновления прогресса
-  function updateProgress(percent, message) {
-  if (saveProgressBar) {
-  saveProgressBar.style.width = percent + '%';
-  saveProgressBar.textContent = Math.round(percent) + '%';
-  }
-  if (progressInfo) {
-  progressInfo.textContent = message;
-  }
-  }
-  
-  // ОБНОВЛЕННАЯ функция сохранения WAV с прогресс-баром
-  saveBtn.onclick = async () => {
-    updateVolumeMultiplier();
-    let freqs = setFreqsInput.value.split(/[,;]+/)
-    .map(v => parseFloat(v.trim()))
-    .filter(v => !isNaN(v));
-    
-    if (freqs.length === 0) {
-    alert("Набор частот пуст. Добавьте частоты.");
-    return;
+
+  function updateOscilloscope() {
+    if (!scopeOn || !analyserLeft || !analyserRight || !oscilloscopePath) return;
+    requestAnimationFrame(updateOscilloscope);
+    analyserLeft.getFloatTimeDomainData(dataArrayLeft);
+    analyserRight.getFloatTimeDomainData(dataArrayRight);
+    const width = oscilloscopeSvg.clientWidth || 800, height = 200;
+    const centerX = width / 2, centerY = height / 2, scale = Math.min(width, height) * 0.45;
+    const step = Math.max(1, Math.floor(bufferLength / 400));
+    let pathData = '';
+    for (let i = 0; i < bufferLength; i += step) {
+      const x = centerX + dataArrayLeft[i] * scale, y = centerY + dataArrayRight[i] * scale;
+      pathData += (i === 0 ? 'M ' : 'L ') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
     }
-    
-    if (freqs.length > MAX_FREQUENCIES) {
-    alert(`Превышено максимальное количество частот: ${MAX_FREQUENCIES}`);
-    return;
+    oscilloscopePath.setAttribute('d', pathData);
+    updateVolumeIndicator();
+  }
+
+  function updateVolumeIndicator() {
+    if (!volumeBar) return;
+    let peak = 0;
+    for (let i = 0; i < bufferLength; i++) {
+      const a = Math.max(Math.abs(dataArrayLeft[i]), Math.abs(dataArrayRight[i]));
+      if (a > peak) peak = a;
     }
-    
-    const repeats = await MW.prompt("Введите количество повторов набора частот:", "1");
-    if (!repeats || isNaN(repeats) || parseInt(repeats) <= 0) {
-    return;
+    const clipping = peak >= 0.99;
+    const pct = Math.min(100, peak * 100);
+    volumeBar.style.width = pct + '%';
+    volumeBar.style.animation = clipping ? 'blink 0.5s infinite' : '';
+    volumeBar.innerHTML = clipping ? '🔴' : '';
+    volumeBar.style.background = clipping ? 'linear-gradient(90deg, #ff0000, #cc0000)'
+      : pct > 90 ? 'linear-gradient(90deg, #ff8800, #ff6600)'
+      : pct > 30 ? 'linear-gradient(90deg, #44ff44, #00cc00)' : 'linear-gradient(90deg, #888888, #666666)';
+    if (clipping) console.warn('Клиппинг на выходе: пик ' + peak.toFixed(3));
+  }
+
+  function stopOscilloscope() {
+    if (oscilloscopePath) oscilloscopePath.setAttribute('d', '');
+    if (volumeBar) { volumeBar.style.width = '0%'; volumeBar.innerHTML = ''; volumeBar.style.animation = ''; }
+  }
+
+  // ---------- воспроизведение набора: удары планируются по часам звуковой карты ----------
+  const player = { ctx: null, chain: null, fader: null, timer: null, finishTimer: null, playing: false,
+                   sources: new Set(), freqs: [], idx: 0, n: 0, nextTime: 0, lastEnd: 0 };
+
+  function connectChain() {
+    player.chain = buildChain(player.ctx);
+    player.chain.out.connect(player.fader);
+  }
+
+  function ensureAudio() {
+    if (!player.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      player.ctx = new AC({ latencyHint: 'playback' });        // больший буфер: меньше срывов и треска
+      player.fader = player.ctx.createGain();
+      player.fader.connect(player.ctx.destination);
+      const split = player.ctx.createChannelSplitter(2);
+      analyserLeft = player.ctx.createAnalyser();
+      analyserRight = player.ctx.createAnalyser();
+      analyserLeft.fftSize = analyserRight.fftSize = 2048;
+      bufferLength = analyserLeft.fftSize;
+      dataArrayLeft = new Float32Array(bufferLength);
+      dataArrayRight = new Float32Array(bufferLength);
+      player.fader.connect(split);
+      split.connect(analyserLeft, 0); split.connect(analyserRight, 1);
+      connectChain();
     }
-    const repeatCount = parseInt(repeats);
-    
-    if (repeatCount > MAX_REPEATS) {
-    alert(`Превышено максимальное количество повторов: ${MAX_REPEATS}`);
-    return;
+    return player.ctx;
+  }
+
+  function setPlayButton(playing) {
+    playSetBtn.textContent = playing ? '⏹ Остановить' : '🔔 Проиграть набор';
+    playSetBtn.classList.toggle('btn-danger', playing);
+    playSetBtn.classList.toggle('btn-primary', !playing);
+  }
+
+  function tick() {
+    const ctx = player.ctx;
+    while (player.playing && player.nextTime < ctx.currentTime + LOOKAHEAD) {
+      const s = readSettings();                                 // настройки читаются для каждого удара, как раньше
+      if (!s.partials.length) { stopSet(); alert('Не заданы обертона.'); return; }
+      const t = Math.max(player.nextTime, ctx.currentTime + 0.05);
+      const bell = scheduleBell(ctx, player.chain.bus, player.freqs[player.idx], t, s, seedFor(player.n),
+                                srcs => srcs.forEach(x => player.sources.delete(x)));
+      bell.sources.forEach(x => player.sources.add(x));
+      player.lastEnd = Math.max(player.lastEnd, bell.end);
+      player.n++; player.idx++;
+      if (player.idx >= player.freqs.length) {
+        player.idx = 0;
+        if (!loopCheckbox.checked) { finishSet(); return; }
+        player.nextTime = t + s.bellLen + s.cycleMs / 1000;   // пауза между циклами — после конца последнего удара
+      } else {
+        player.nextTime = t + s.interval;                     // интервал = длина удара + пауза (может быть отрицательной)
+      }
     }
-    
-    let filenamePrefix = "";
-    switch (instrumentSelect.value) {
-    case "bell": filenamePrefix = "Колокол"; break;
-    case "bowl": filenamePrefix = "Чаша"; break;
-    case "smallbell": filenamePrefix = "Колокольчики"; break;
-    default: filenamePrefix = "Звук";
-    }
-    
-    const additionalName = await MW.prompt("Введите дополнительное название для файла:", "");
-    const filename = (filenamePrefix ? filenamePrefix + "-" : "") + 
-    (additionalName || "звук") + ".wav";
-    
-    const partials = parsePartials(partialsInput.value);
-    if (partials.length === 0) {
-    alert("Ошибка: не заданы обертона.");
-    return;
-    }
-    
-    const hitDelay = parseInt(hitDelayInput.value) || 0;
-    const cycleDelay = parseInt(cycleDelayInput.value) || 0;
-    
-    const attackTime = parseFloat(document.getElementById('attack').value) || 0.01;
-    const sustainTime = parseFloat(document.getElementById('long').value) || 0;
-    const releaseTime = parseFloat(document.getElementById('release').value) || 3.5;
-    const bellDuration = attackTime + sustainTime + releaseTime + 1.1;
-    
-    const hitDelayInSeconds = hitDelay / 1000;
-    const cycleDelayInSeconds = cycleDelay / 1000;
-    
-    const cycleDuration = freqs.length * bellDuration + 
-    (freqs.length - 1) * hitDelayInSeconds + 
-    cycleDelayInSeconds;
-    const totalDuration = cycleDuration * repeatCount;
-    
-    if (totalDuration > MAX_DURATION) {
-    alert(`Превышена максимальная длительность (${MAX_DURATION} сек). Уменьшите количество частот или повторов.`);
-    return;
-    }
-    
-    if (totalDuration < 0.1) {
-    alert("Длительность слишком мала для генерации файла.");
-    return;
-    }
-    
-    // Показываем прогресс-бар
-    updateProgress(0, "Подготовка к генерации...");
-    progressModal.show();
-    
-    try {
-    const sampleRate = 44100;
-    const totalSamples = Math.ceil(totalDuration * sampleRate);
-    
-    console.log(`Генерация аудио: ${totalDuration.toFixed(2)} сек, ${totalSamples} сэмплов`);
-    
-    // ИСПРАВЛЕНИЕ: Возвращаем старый синтаксис который работал
-    const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
-    
-    updateProgress(10, "Создание импульсного ответа...");
-    
-    const convolverBuffer = createImpulseResponse(offlineCtx);
-    
-    updateProgress(20, "Генерация звуков...");
-    
-    // Генерация всех звуков
-    for (let repeat = 0; repeat < repeatCount; repeat++) {
-    const cycleStartTime = repeat * cycleDuration;
-    
-    for (let i = 0; i < freqs.length; i++) {
-    const bellStartTime = cycleStartTime + i * (bellDuration + hitDelayInSeconds);
-    const progress = 20 + (repeat * freqs.length + i) / (repeatCount * freqs.length) * 70;
-    updateProgress(progress, `Генерация ${repeat * freqs.length + i + 1} из ${repeatCount * freqs.length} звуков...`);
-    
-    generateBellForOffline(offlineCtx, bellStartTime, freqs[i], partials, convolverBuffer);
-    }
-    }
-    
-    updateProgress(90, "Финальный рендеринг...");
-    
-    // Рендеринг аудио
-    const renderedBuffer = await offlineCtx.startRendering();
-    
-    updateProgress(95, "Создание WAV файла...");
-    
-    // Создание WAV файла
-    const wavBlob = bufferToWav(renderedBuffer);
-    
-    updateProgress(100, "Сохранение файла...");
-    
-    // Скачивание файла
-    downloadWav(wavBlob, filename);
-    
+  }
+
+  function finishSet() {                                      // набор доигран без повтора
+    player.playing = false;
+    clearInterval(player.timer);
+    const left = Math.max(0, player.lastEnd - player.ctx.currentTime);
+    clearTimeout(player.finishTimer);
+    player.finishTimer = setTimeout(() => setPlayButton(false), left * 1000);
+    stopScopeLater(left + REVERB_SECONDS);
+  }
+
+  function stopSet() {                                        // «Остановить»: плавно гасим за 0,15 с, без щелчка
+    player.playing = false;
+    clearInterval(player.timer); clearTimeout(player.finishTimer);
+    setPlayButton(false);
+    if (!player.ctx) return;
+    const ctx = player.ctx, now = ctx.currentTime, g = player.fader.gain;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + 0.15);
+    const srcs = [...player.sources]; player.sources.clear();
+    const oldChain = player.chain;
     setTimeout(() => {
-    progressModal.hide();
-    alert(`Файл "${filename}" успешно создан! Длительность: ${totalDuration.toFixed(1)} сек.`);
-    }, 500);
-    
-    } catch (error) {
-    console.error("Ошибка генерации:", error);
-    progressModal.hide();
-    alert("Ошибка при создании файла: " + error.message);
-    }
-    };
-  
-  // Обработчики кнопок с улучшенной обработкой ошибок
-  toggleBtn.onclick = () => {
-  const f0 = parseFloat(freqInput.value);
-  const partials = parsePartials(partialsInput.value);
-  if (isPlaying || isNaN(f0) || !partials.length) return;
-  
-  isPlaying = true;
-  toggleBtn.textContent = '⏳ Звук...';
-  toggleBtn.classList.remove('btn-success');
-  toggleBtn.classList.add('btn-secondary');
-  
-  startBell(f0, partials).then(() => {
-  isPlaying = false;
-  toggleBtn.textContent = '▶️ Старт';
-  toggleBtn.classList.remove('btn-secondary');
-  toggleBtn.classList.add('btn-success');
-  }).catch(error => {
-  console.error('Ошибка воспроизведения:', error);
-  isPlaying = false;
-  toggleBtn.textContent = '▶️ Старт';
-  toggleBtn.classList.remove('btn-secondary');
-  toggleBtn.classList.add('btn-success');
-  alert('Ошибка при воспроизведении звука: ' + error.message);
-  });
-  };
-  
+      srcs.forEach(o => { try { o.stop(); } catch (e) {} });
+      try { oldChain.out.disconnect(); } catch (e) {}       // хвост ревербератора не должен вернуться
+      connectChain();
+      const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(1, t + 0.02);
+    }, 250);
+    stopScopeLater(0.3);
+  }
+
   playSetBtn.onclick = async () => {
-    updateVolumeMultiplier(); 
-    if (isPlayingSet) {
-    isPlayingSet = false;
-    playSetBtn.textContent = '🔔 Проиграть набор';
-    playSetBtn.classList.remove('btn-danger');
-    playSetBtn.classList.add('btn-primary');
-    return;
+    if (player.playing) { stopSet(); return; }
+    const { freqs } = parseSet();
+    if (freqs.length === 0) { alert(`Набор частот пуст. Допустимы частоты от ${SET_MIN_FREQ} до ${SET_MAX_FREQ} Гц.`); return; }
+    if (freqs.length > MAX_FREQUENCIES) { alert(`Превышено максимальное количество частот: ${MAX_FREQUENCIES}`); return; }
+    if (!readSettings().partials.length) { alert('Ошибка: не заданы обертона.'); return; }
+    const ctx = ensureAudio();
+    if (ctx.state === 'suspended') await ctx.resume();
+    updateHitLimit(true);
+    Object.assign(player, { freqs, idx: 0, n: 0, playing: true, lastEnd: 0, nextTime: ctx.currentTime + 0.1 });
+    setPlayButton(true);
+    startScope();
+    clearInterval(player.timer);
+    player.timer = setInterval(tick, 100);
+    tick();
+  };
+
+  // ---------- запись WAV: тот же план ударов и та же цепочка, что и при воспроизведении ----------
+  function updateProgress(percent, message) {
+    if (saveProgressBar) {
+      saveProgressBar.style.width = percent + '%';
+      saveProgressBar.textContent = Math.round(percent) + '%';
     }
-    
-    if (!oscilloscopeSvg || oscilloscopeSvg.children.length === 0) {
-    initOscilloscope();
-    }
-    
-    isPlayingSet = true;
-    playSetBtn.textContent = '⏹ Остановить';
-    playSetBtn.classList.remove('btn-primary');
-    playSetBtn.classList.add('btn-danger');
-    
-    let freqs = setFreqsInput.value
-    .split(/[,;]+/)
-    .map(v => parseFloat(v.trim()))
-    .filter(v => !isNaN(v))
-    .filter(v => v >= 80 && v <= 10000);
-    
-    if (freqs.length === 0) {
-    isPlayingSet = false;
-    playSetBtn.textContent = '🔔 Проиграть набор';
-    playSetBtn.classList.remove('btn-danger');
-    playSetBtn.classList.add('btn-primary');
-    return;
-    }
-    
-    const partials = parsePartials(partialsInput.value);
-    if (partials.length === 0) {
-    isPlayingSet = false;
-    playSetBtn.textContent = '🔔 Проиграть набор';
-    playSetBtn.classList.remove('btn-danger');
-    playSetBtn.classList.add('btn-primary');
-    return;
-    }
-    
-    const hitDelay = parseInt(hitDelayInput.value) || 0;
-    const cycleDelay = parseInt(cycleDelayInput.value) || 0;
-    
-    try {
-    do {
-    for (const freq of freqs) {
-    if (!isPlayingSet) break;
-    await startBell(freq, partials);
-    if (!isPlayingSet) break;
-    await new Promise(resolve => setTimeout(resolve, hitDelay));
-    }
-    if (!isPlayingSet) break;
-    if (!loopCheckbox.checked) break;
-    await new Promise(resolve => setTimeout(resolve, cycleDelay));
-    } while (isPlayingSet && loopCheckbox.checked);
-    } catch (error) {
-    console.error('Ошибка воспроизведения набора:', error);
-    alert('Ошибка при воспроизведении набора: ' + error.message);
-    } finally {
-    isPlayingSet = false;
-    playSetBtn.textContent = '🔔 Проиграть набор';
-    playSetBtn.classList.remove('btn-danger');
-    playSetBtn.classList.add('btn-primary');
-    }
+    if (progressInfo) progressInfo.textContent = message;
+  }
+  const fmtTime = sec => { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+
+  async function renderSet(freqs, repeats, s, onProgress) {
+    const sr = 44100;
+    const { plan, duration } = buildPlan(freqs, repeats, s);
+    const ctx = new OfflineAudioContext(2, Math.ceil(duration * sr), sr);
+    const chain = buildChain(ctx);
+    chain.out.connect(ctx.destination);
+    // Удары создаются порциями по ходу записи: в памяти только звучащие колокола
+    const WINDOW = 2, quantum = 128 / sr;
+    let next = 0;
+    const scheduleUntil = tEnd => {
+      while (next < plan.length && plan[next].t < tEnd) {
+        scheduleBell(ctx, chain.bus, plan[next].f, plan[next].t, s, seedFor(next));
+        next++;
+      }
     };
-  
+    scheduleUntil(WINDOW * 2);
+    for (let k = 1; k * WINDOW < duration; k++) {
+      const at = Math.floor(k * WINDOW / quantum) * quantum;
+      ctx.suspend(at).then(() => {
+        scheduleUntil(at + WINDOW * 2);
+        onProgress(at / duration);
+        ctx.resume();
+      });
+    }
+    const buffer = await ctx.startRendering();
+    // Страховка: если пик всё же дошёл до 0 дБ, весь файл чуть убавляется (без искажений)
+    let peak = 0;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const d = buffer.getChannelData(c);
+      for (let i = 0; i < d.length; i++) { const a = d[i] < 0 ? -d[i] : d[i]; if (a > peak) peak = a; }
+    }
+    if (peak > 0.99) {
+      const k = 0.98 / peak;
+      for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
+    }
+    return { buffer, duration, peak };
+  }
+
+  // WAV 32 бит с плавающей точкой (как раньше), сборка частями — быстро и без лишней памяти
+  function bufferToWav(buffer) {
+    const ch = buffer.numberOfChannels, sr = buffer.sampleRate, n = buffer.length;
+    const dataBytes = n * ch * 4;
+    const header = new DataView(new ArrayBuffer(44));
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) header.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); header.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE'); str(12, 'fmt ');
+    header.setUint32(16, 16, true); header.setUint16(20, 3, true); header.setUint16(22, ch, true);
+    header.setUint32(24, sr, true); header.setUint32(28, sr * ch * 4, true); header.setUint16(32, ch * 4, true);
+    header.setUint16(34, 32, true); str(36, 'data'); header.setUint32(40, dataBytes, true);
+    const parts = [header.buffer], chans = [];
+    for (let c = 0; c < ch; c++) chans.push(buffer.getChannelData(c));
+    const CHUNK = 1 << 16;
+    for (let i = 0; i < n; i += CHUNK) {
+      const m = Math.min(CHUNK, n - i), out = new Float32Array(m * ch);
+      for (let j = 0; j < m; j++) for (let c = 0; c < ch; c++) out[j * ch + c] = chans[c][i + j];
+      parts.push(out.buffer);
+    }
+    return new Blob(parts, { type: 'audio/wav' });
+  }
+
+  function downloadWav(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);   // большим файлам нужно время на скачивание
+  }
+
+  saveBtn.onclick = async () => {
+    const { freqs, dropped } = parseSet();
+    if (freqs.length === 0) { alert(`Набор частот пуст. Допустимы частоты от ${SET_MIN_FREQ} до ${SET_MAX_FREQ} Гц.`); return; }
+    if (freqs.length > MAX_FREQUENCIES) { alert(`Превышено максимальное количество частот: ${MAX_FREQUENCIES}`); return; }
+    updateHitLimit(true);
+    const s = readSettings();
+    if (!s.partials.length) { alert('Ошибка: не заданы обертона.'); return; }
+
+    const repeats = await MW.prompt('Введите количество повторов набора частот:', '1');
+    if (repeats === null) return;
+    const repeatCount = parseInt(repeats, 10);
+    if (!(repeatCount > 0)) { alert('Количество повторов должно быть целым числом больше нуля.'); return; }
+    if (repeatCount > MAX_REPEATS) { alert(`Превышено максимальное количество повторов: ${MAX_REPEATS}`); return; }
+
+    const { duration } = buildPlan(freqs, repeatCount, s);
+    if (duration > MAX_DURATION) { alert(`Длительность ${fmtTime(duration)} больше допустимых ${fmtTime(MAX_DURATION)}. Уменьшите количество частот или повторов.`); return; }
+
+    const prefix = { bell: 'Колокол', bowl: 'Чаша', smallbell: 'Колокольчики' }[instrumentSelect.value] || 'Звук';
+    const extra = await MW.prompt('Введите дополнительное название для файла:', '');
+    if (extra === null) return;
+    const filename = MW.csv.fileName(prefix + '-' + (extra.trim() || 'звук'), 'звук').replace(/\.csv$/, '.wav');
+
+    saveBtn.disabled = true;
+    updateProgress(0, 'Подготовка…');
+    progressModal.show();
+    try {
+      const started = performance.now();
+      const { buffer, peak } = await renderSet(freqs, repeatCount, s, part => {
+        const spent = (performance.now() - started) / 1000;
+        const left = part > 0.02 ? spent / part - spent : null;
+        updateProgress(2 + part * 90, `Запись: ${fmtTime(part * duration)} из ${fmtTime(duration)}` + (left !== null ? ` · осталось ≈ ${fmtTime(left)}` : ''));
+      });
+      updateProgress(93, 'Создание WAV-файла…');
+      await new Promise(r => setTimeout(r, 30));
+      const wavBlob = bufferToWav(buffer);
+      updateProgress(100, 'Сохранение файла…');
+      downloadWav(wavBlob, filename);
+      setTimeout(() => {
+        progressModal.hide();
+        alert(`Файл «${filename}» создан. Длительность ${fmtTime(duration)}.` +
+              (dropped ? `\nЧастот вне диапазона ${SET_MIN_FREQ}–${SET_MAX_FREQ} Гц пропущено: ${dropped}.` : '') +
+              (peak > 0.99 ? '\nУровень был уменьшен, чтобы не было перегрузки.' : ''));
+      }, 400);
+    } catch (error) {
+      console.error('Ошибка генерации:', error);
+      progressModal.hide();
+      alert('Ошибка при создании файла: ' + error.message);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  };
+
+
   // Инициализация
   document.addEventListener('DOMContentLoaded', function() {
   initOscilloscope();
