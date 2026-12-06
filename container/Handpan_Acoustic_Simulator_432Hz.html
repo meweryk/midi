@@ -31,6 +31,7 @@
     --color-sky-300: oklch(82.8% 0.111 230.318);
     --color-sky-400: oklch(74.6% 0.16 232.661);
     --color-sky-500: oklch(68.5% 0.169 237.323);
+    --color-violet-400: oklch(70.2% 0.183 293.541);
     --color-purple-300: oklch(82.7% 0.119 306.383);
     --color-purple-400: oklch(71.4% 0.203 305.504);
     --color-purple-500: oklch(62.7% 0.265 303.9);
@@ -341,6 +342,9 @@
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
+  .h-8 {
+    height: calc(var(--spacing) * 8);
+  }
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
@@ -359,11 +363,26 @@
   .w-4 {
     width: calc(var(--spacing) * 4);
   }
+  .w-8 {
+    width: calc(var(--spacing) * 8);
+  }
+  .w-9 {
+    width: calc(var(--spacing) * 9);
+  }
+  .w-16 {
+    width: calc(var(--spacing) * 16);
+  }
   .w-full {
     width: 100%;
   }
   .max-w-7xl {
     max-width: var(--container-7xl);
+  }
+  .min-w-0 {
+    min-width: 0px;
+  }
+  .min-w-40 {
+    min-width: calc(var(--spacing) * 40);
   }
   .flex-1 {
     flex: 1;
@@ -373,6 +392,9 @@
   }
   .transform {
     transform: var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,);
+  }
+  .cursor-pointer {
+    cursor: pointer;
   }
   .resize {
     resize: both;
@@ -431,6 +453,11 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 2.5) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 2.5) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-3 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
   }
   .truncate {
     overflow: hidden;
@@ -614,6 +641,15 @@
       background-color: color-mix(in oklab, var(--color-slate-950) 70%, transparent);
     }
   }
+  .bg-slate-950\/80 {
+    background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 80%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-950) 80%, transparent);
+    }
+  }
+  .bg-violet-400 {
+    background-color: var(--color-violet-400);
+  }
   .bg-white\/10 {
     background-color: color-mix(in srgb, #fff 10%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -634,6 +670,9 @@
   }
   .px-1\.5 {
     padding-inline: calc(var(--spacing) * 1.5);
+  }
+  .px-2 {
+    padding-inline: calc(var(--spacing) * 2);
   }
   .px-2\.5 {
     padding-inline: calc(var(--spacing) * 2.5);
@@ -659,6 +698,9 @@
   .pt-2 {
     padding-top: calc(var(--spacing) * 2);
   }
+  .pt-3 {
+    padding-top: calc(var(--spacing) * 3);
+  }
   .pb-6 {
     padding-bottom: calc(var(--spacing) * 6);
   }
@@ -667,6 +709,9 @@
   }
   .text-left {
     text-align: left;
+  }
+  .text-right {
+    text-align: right;
   }
   .text-sm {
     font-size: var(--text-sm);
@@ -715,6 +760,9 @@
   .tracking-tight {
     --tw-tracking: var(--tracking-tight);
     letter-spacing: var(--tracking-tight);
+  }
+  .whitespace-nowrap {
+    white-space: nowrap;
   }
   .text-amber-300 {
     color: var(--color-amber-300);
@@ -769,6 +817,9 @@
   }
   .accent-sky-400 {
     accent-color: var(--color-sky-400);
+  }
+  .accent-violet-400 {
+    accent-color: var(--color-violet-400);
   }
   .shadow-2xl {
     --tw-shadow: 0 25px 50px -12px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
@@ -888,8 +939,14 @@
     .sm\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .sm\:gap-2 {
+      gap: calc(var(--spacing) * 2);
+    }
     .sm\:p-5 {
       padding: calc(var(--spacing) * 5);
+    }
+    .sm\:px-3 {
+      padding-inline: calc(var(--spacing) * 3);
     }
     .sm\:px-4 {
       padding-inline: calc(var(--spacing) * 4);
@@ -1174,6 +1231,12 @@
     /* Состояния кнопок записи и настроек — тоже поверх фоновых классов */
     #btn-rec.recording { background-color: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.55); color: #fecdd3; }
     #btn-settings[aria-expanded="true"] { background-color: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+    #btn-seq[aria-expanded="true"] { background-color: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+    #btn-seq-play.playing, #bg-play.playing { background-color: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+    #btn-seq-play .ic-stop, #bg-play .ic-stop { display: none; }
+    #btn-seq-play.playing .ic-play, #bg-play.playing .ic-play { display: none; }
+    #btn-seq-play.playing .ic-stop, #bg-play.playing .ic-stop { display: block; }
+    #bg-play:disabled { opacity: 0.4; }
 
     @layer components {
       :root {
@@ -1314,12 +1377,12 @@
     </p>
 
     <!-- Панель: режим аккордов, запись, настройки -->
-    <div id="toolbar" class="sticky z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 mb-3 bg-[#0b0e14]/95 border-b border-white/5 flex items-center gap-2">
+    <div id="toolbar" class="sticky z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 mb-3 bg-[#0b0e14]/95 border-b border-white/5 flex items-center gap-1.5 sm:gap-2">
       <div class="flex bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs" role="group" aria-label="Режим аккордов">
-        <button id="btn-play-arp" type="button" class="px-3 py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition" title="Плавный перебор пальцами">
+        <button id="btn-play-arp" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition" title="Плавный перебор пальцами">
           Перебор
         </button>
-        <button id="btn-play-strum" type="button" class="px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition" title="Одновременный аккорд">
+        <button id="btn-play-strum" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition" title="Одновременный аккорд">
           Аккорд
         </button>
       </div>
@@ -1329,12 +1392,72 @@
         <span id="rec-label" class="mono">REC</span>
       </button>
 
+      <button id="btn-seq" type="button" aria-expanded="false" aria-controls="seq-panel" class="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900/90 border border-white/10 text-slate-300 transition" title="Последовательность касаний и фоновое аудио">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span class="sr-only">Последовательность</span>
+      </button>
+      <button id="btn-seq-play" type="button" class="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900/90 border border-white/10 text-slate-300 transition" title="Сыграть последовательность">
+        <svg class="ic-play w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ic-stop w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        <span class="sr-only">Сыграть</span>
+      </button>
+
       <button id="btn-settings" type="button" aria-expanded="false" aria-controls="settings-panel" class="ml-auto flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 text-xs text-slate-300 transition" title="Настройки: строй, размер корпуса, материал">
         <span id="settings-summary" class="hidden sm:inline mono text-[11px] text-slate-400"></span>
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="sr-only">Настройки</span>
       </button>
     </div>
+
+    <!-- ПОСЛЕДОВАТЕЛЬНОСТЬ И ФОН (раскрываются по кнопке ♫) -->
+    <section id="seq-panel" hidden class="mb-4 bg-[#131822] border border-white/10 rounded-2xl p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+          Последовательность
+        </h2>
+        <span id="seq-pos" class="mono text-[11px] text-slate-400 whitespace-nowrap"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="seq-preset" class="flex-1 min-w-40 px-2 py-1.5 text-xs bg-slate-950/80 border border-white/10 rounded-lg text-slate-200"></select>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-400">BPM
+          <input id="seq-bpm" type="number" min="30" max="240" step="1" inputmode="numeric" class="w-16 px-2 py-1 mono text-xs bg-slate-950/80 border border-white/10 rounded-lg text-slate-200">
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <input id="seq-loop" type="checkbox" class="accent-violet-400"> повтор
+        </label>
+      </div>
+      <textarea id="seq-text" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" class="w-full p-2.5 mono text-xs leading-relaxed rounded-xl bg-slate-950/80 border border-white/10 text-slate-200"></textarea>
+      <p id="seq-error" hidden class="text-[11px] text-rose-300"></p>
+      <p class="text-[10px] text-slate-500 leading-relaxed">
+        Запись как в нотах для хендпана: <span class="mono text-slate-300">D</span> — Динг, <span class="mono text-slate-300">1</span>–<span class="mono text-slate-300">8</span> — ноты снизу вверх (A3 … A4),
+        <span class="mono text-slate-300">T</span> — так по краю, <span class="mono text-slate-300">t</span> — тихий так, <span class="mono text-slate-300">d</span> — удар по плечу, <span class="mono text-slate-300">G</span> — по Гу,
+        <span class="mono text-slate-300">-</span> — пауза. Один знак — восьмая. <span class="mono text-slate-300">D+5</span> — вместе,
+        <span class="mono text-slate-300">[dm]</span> — аккорд с клавиатуры (перебором или сразу — как выбрано), <span class="mono text-slate-300">:2</span> — вдвое дольше,
+        <span class="mono text-slate-300">!</span> — акцент, <span class="mono text-slate-300">~</span> — тихо. <span class="mono text-slate-300">|</span> и <span class="mono text-slate-300">#</span> — пометки для себя. Аккорды: dm gm am bb c6 dsus2 d5 fmaj7.
+      </p>
+
+      <div class="border-t border-white/5 pt-3 space-y-2">
+        <div class="flex items-center gap-2">
+          <label class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slate-900/70 text-slate-200 cursor-pointer">
+            Фон: файл…<input id="bg-file" type="file" accept="audio/*" class="sr-only">
+          </label>
+          <span id="bg-name" class="flex-1 min-w-0 truncate text-[11px] text-slate-400">не выбран</span>
+          <button id="bg-play" type="button" disabled class="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900/90 border border-white/10 text-slate-300 transition" title="Фон отдельно — играйте поверх него">
+            <svg class="ic-play w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ic-stop w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+            <span class="sr-only">Фон</span>
+          </button>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-slate-400">
+          <span class="shrink-0">Громкость фона</span>
+          <input id="bg-vol" type="range" min="0" max="1" step="0.05" class="flex-1 accent-violet-400">
+          <span id="bg-vol-val" class="mono w-9 text-right text-slate-300">60%</span>
+        </label>
+        <label class="flex items-center gap-2 text-[11px] text-slate-400">
+          <input id="bg-with-seq" type="checkbox" class="accent-violet-400"> запускать фон вместе с ▶
+        </label>
+        <p class="text-[10px] text-slate-500 leading-snug">Фон звучит вместе с хендпаном и попадает в запись REC. Файл хранится только до перезагрузки страницы.</p>
+      </div>
+    </section>
 
     <!-- НАСТРОЙКИ (раскрываются по кнопке) -->
     <section id="settings-panel" hidden class="mb-4 grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -1639,6 +1762,8 @@
       sizeId: 'standard', materialId: 'steel', tuning: 'just', chordMode: 'arp', output: 'stereo',
       custom: { volumeLiters: 30.0, guDiameterCm: 8.5 },             // свой корпус
       lap: false,                                                    // играю на коленях (горло Гу длиннее)
+      seq: { preset: 'lullaby', text: '', bpm: 72, loop: true },     // последовательность касаний
+      bgVolume: 0.6, bgWithSeq: true,                                // фоновое аудио
       thickness: Object.fromEntries(MATERIALS.map(m => [m.id, m.thick.def]))   // толщина оболочки, мм
     };
     const clampNum = (v, lo, hi, def) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
@@ -1657,6 +1782,14 @@
       if (saved.chordMode === 'arp' || saved.chordMode === 'strum') state.chordMode = saved.chordMode;
       if (saved.output === 'stereo' || saved.output === 'mono') state.output = saved.output;
       if (typeof saved.lap === 'boolean') state.lap = saved.lap;
+      if (saved.seq && typeof saved.seq.text === 'string') {
+        state.seq.text = saved.seq.text.slice(0, 4000);
+        state.seq.preset = typeof saved.seq.preset === 'string' ? saved.seq.preset : 'custom';
+        state.seq.bpm = Math.round(clampNum(saved.seq.bpm, 30, 240, 72));
+        state.seq.loop = saved.seq.loop !== false;
+      }
+      state.bgVolume = clampNum(saved.bgVolume, 0, 1, 0.6);
+      if (typeof saved.bgWithSeq === 'boolean') state.bgWithSeq = saved.bgWithSeq;
     } catch (e) {}
     function saveState() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -2035,15 +2168,28 @@
       synthTap(ctx, dest, velocity, mat.id, t);
     }
 
-    function hitGu(amplitude = 0.85, decay = 0.65, withTap = false) {
+    function hitGu(amplitude = 0.85, decay = 0.65, withTap = false, when) {
       initAudio();
-      const t = audioCtx.currentTime;
+      const now = audioCtx.currentTime;
+      const t = when === undefined ? now : Math.max(now, when);
       synthHelmholtz(audioCtx, busIn, calcHelmholtzFreq(getCurrentSize()), amplitude, decay, t);
       if (withTap) synthTap(audioCtx, busIn, 0.9, state.materialId, t);
+      setTimeout(() => shakeShell(0.985), (t - now) * 1000);
+    }
+    function shakeShell(k) {
       const shell = document.getElementById('handpan-shell');
       const size = getCurrentSize();
-      shell.style.transform = `scale(${size.scaleVisual * 0.985})`;
-      setTimeout(() => { shell.style.transform = `scale(${size.scaleVisual})`; }, 120);
+      shell.style.transform = `scale(${size.scaleVisual * k})`;
+      setTimeout(() => { shell.style.transform = `scale(${size.scaleVisual})`; }, 110);
+    }
+    // «Так»: резкий удар кончиком пальца по краю — щелчок и лёгкий отклик воздуха
+    function hitTak(velocity, when) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const t = when === undefined ? now : Math.max(now, when);
+      synthTap(audioCtx, busIn, 2.4 * velocity, state.materialId, t);
+      synthHelmholtz(audioCtx, busIn, calcHelmholtzFreq(getCurrentSize()), 0.16 * velocity, 0.3, t);
+      setTimeout(() => shakeShell(0.993), (t - now) * 1000);
     }
 
     // Заглушить рукой: плавно (30 мс) гасим всё звучащее, без щелчка
@@ -2283,18 +2429,320 @@
     }
 
     // Аккорд: перебор (85 мс между пальцами) или одновременно; удары ставятся по часам звука
-    function playChord(chord) {
+    function playChord(chord, when, velScale = 1) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const t0 = when === undefined ? now + 0.005 : Math.max(now, when);
       const btn = document.getElementById(`chord-btn-${chord.id}`);
-      if (btn) {
+      if (btn) setTimeout(() => {
         btn.classList.add('playing');
         setTimeout(() => btn.classList.remove('playing'), 260);
+      }, (t0 - now) * 1000);
+      const step = state.chordMode === 'arp' ? 0.085 : 0.012;
+      chord.notes.forEach((noteId, idx) => {
+        triggerNote(noteId, (idx === 0 ? 0.9 : 0.76) * velScale, 0.68, t0 + idx * step);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 5б. ПОСЛЕДОВАТЕЛЬНОСТЬ КАСАНИЙ (автоигра) И ФОНОВОЕ АУДИО
+     * ============================================================================
+     * Запись — как в нотах для хендпана: D — Динг, 1…8 — ноты снизу вверх, T — так, d — плечо.
+     * Удары ставятся по часам звука на 150 мс вперёд (таймер раз в 25 мс), с лёгкой «живой»
+     * неточностью: ±8 мс и ±6% силы — как будто играет человек.
+     * Примеры ниже — свои, в строе D Kurd; темп записан для каждого.
+     */
+    const SEQ_PRESETS = [
+      { id: 'lullaby', name: 'Колыбельная · 72', bpm: 72, text:
+`# Колыбельная: Dm — Bb — C — Dm
+D+4:2 6 5 4:2 1:2 |
+D 2 4 6 5:2 4:2 |
+T 3 5 7 6:2 5 4 |
+D+1 3:2 2 1 D:2 - |` },
+      { id: 'groove', name: 'Первый грув · 80', bpm: 80, text:
+`# Динг — так — нота: основа большинства грувов
+D T 1 T D T 2 T |
+D T 3 T D T 4 T |
+D T 5 4 D T 3 2 |
+D T 1 t G - !D - |` },
+      { id: 'cascade', name: 'Каскад · 96', bpm: 96, text:
+`# Арпеджио вверх и вниз
+D 1 3 5 8 5 3 1 |
+D 2 4 6 8 6 4 2 |
+D 1 3 5 7 5 3 1 |
+!D+8 - 7 6 5 4 3 1 |` },
+      { id: 'chords', name: 'Аккорды · 66', bpm: 66, text:
+`# Dm — Bb — C — Am, затем Gm — Bb — Dsus2 — D5
+[dm]:4 [bb]:4 [c6]:4 [am]:4 |
+[gm]:4 [bb]:4 [dsus2]:4 !D+[d5]:4 |` },
+      { id: 'rain', name: 'Дождь · 108', bpm: 108, text:
+`# Лёгкие касания с тихими таками
+D t 5 t 4 t 5 t | D t 6 t 5 t 4 t |
+d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
+    ];
+    if (!state.seq.text) {
+      const p0 = SEQ_PRESETS[0];
+      Object.assign(state.seq, { preset: p0.id, text: p0.text, bpm: p0.bpm });
+    }
+
+    const NOTE_BY_NUM = ['D3', 'A3', 'Bb3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4'];   // 0 = Динг
+    const CHORD_ALIAS = { fmaj7: 'f_maj7', f_maj7: 'f_maj7' };
+
+    // Текст → [{ step, hits, vel }] (step — в восьмых от начала), total — длина круга
+    function parseSequence(text) {
+      const events = [], bad = [];
+      let step = 0;
+      text.split('\n').forEach(rawLine => {
+        rawLine.replace(/#.*/, '').split(/[\s|]+/).forEach(tok => {
+          if (!tok) return;
+          const m = tok.match(/^(.*?)(?::(\d*\.?\d+))?$/);
+          let body = m[1];
+          const len = m[2] ? parseFloat(m[2]) : 1;
+          if (!(len > 0 && len <= 32)) { bad.push(tok); return; }
+          if (/^-+$/.test(body)) { step += body.length * len; return; }
+          let vel = 0.8;
+          if (body[0] === '!') { vel = 1.0; body = body.slice(1); }
+          else if (body[0] === '~') { vel = 0.5; body = body.slice(1); }
+          const hits = [];
+          for (const part of body.split('+')) {
+            let h = null;
+            if (part === 'D' || part === '0') h = { kind: 'note', id: 'D3' };
+            else if (/^[1-8]$/.test(part)) h = { kind: 'note', id: NOTE_BY_NUM[+part] };
+            else if (part === 'T') h = { kind: 'tak', soft: false };
+            else if (part === 't') h = { kind: 'tak', soft: true };
+            else if (part === 'd') h = { kind: 'body' };
+            else if (part === 'G' || part === 'g') h = { kind: 'gu' };
+            else {
+              const cm = part.match(/^\[(.+)\]$/);
+              if (cm) {
+                const key = cm[1].toLowerCase();
+                const chord = CHORDS.find(c => c.id === (CHORD_ALIAS[key] || key));
+                if (chord) h = { kind: 'chord', chord };
+              }
+            }
+            if (!h) { bad.push(tok); hits.length = 0; break; }
+            hits.push(h);
+          }
+          if (hits.length) events.push({ step, hits, vel });
+          step += len;
+        });
+      });
+      return { events, total: step, bad };
+    }
+
+    const seq = { playing: false, timer: null, startT: 0, idx: 0, round: 1, parsed: null, stepDur: 0.5, bgWith: false };
+
+    function playSeqEvent(ev, t) {
+      const human = () => (Math.random() - 0.5) * 0.016;
+      ev.hits.forEach((h, i) => {
+        const tt = t + (i === 0 ? 0 : human()) + (ev.step === 0 ? 0 : human() * 0.5);
+        const v = Math.min(1, ev.vel * (0.94 + Math.random() * 0.12));
+        if (h.kind === 'note') triggerNote(h.id, v, 0.55 + 0.25 * v, tt);
+        else if (h.kind === 'tak') hitTak(h.soft ? v * 0.45 : v, tt);
+        else if (h.kind === 'body') hitGu(0.6 * v, 0.5, true, tt);
+        else if (h.kind === 'gu') hitGu(0.9 * v, 0.65, false, tt);
+        else if (h.kind === 'chord') playChord(h.chord, tt, v / 0.8);
+      });
+    }
+
+    function showSeqErrors(parsed) {
+      const el = document.getElementById('seq-error');
+      if (parsed.bad.length) {
+        el.textContent = 'Не понял и пропущу: ' + [...new Set(parsed.bad)].slice(0, 8).join('  ');
+        el.hidden = false;
+      } else el.hidden = true;
+    }
+
+    function seqTick() {
+      if (!seq.playing) return;
+      const now = audioCtx.currentTime, ahead = now + 0.15;
+      while (seq.playing) {
+        const evs = seq.parsed.events;
+        const ev = evs[seq.idx];
+        const t = seq.startT + ev.step * seq.stepDur;
+        if (t > ahead) break;
+        if (t > now - 0.05) playSeqEvent(ev, t);       // если вкладка «спала» — старое не догоняем
+        seq.idx++;
+        if (seq.idx >= evs.length) {
+          const end = seq.startT + seq.parsed.total * seq.stepDur;
+          if (!state.seq.loop) {
+            seq.playing = false;
+            seq.endTimer = setTimeout(() => stopSequence(), Math.max(0, end - now) * 1000 + 1200);
+            break;
+          }
+          // Новый круг: подхватываем правки текста и темпа
+          const parsed = parseSequence(state.seq.text);
+          showSeqErrors(parsed);
+          if (parsed.events.length) seq.parsed = parsed;
+          seq.stepDur = 30 / state.seq.bpm;
+          seq.startT = end;
+          seq.idx = 0;
+          seq.round++;
+        }
+      }
+      const total = seq.parsed.total;
+      let cur = Math.floor((now - seq.startT) / seq.stepDur);
+      if (cur < 0) cur += total;
+      document.getElementById('seq-pos').textContent = cur >= 0 && cur < total
+        ? `такт ${Math.floor(cur / 8) + 1} · ${cur + 1}/${total}${state.seq.loop ? ` · ×${seq.round}` : ''}` : '';
+    }
+
+    function startSequence() {
+      const parsed = parseSequence(state.seq.text);
+      showSeqErrors(parsed);
+      if (!parsed.events.length) {
+        document.getElementById('seq-panel').hidden = false;
+        document.getElementById('btn-seq').setAttribute('aria-expanded', 'true');
+        return;
       }
       initAudio();
-      const step = state.chordMode === 'arp' ? 0.085 : 0.012;
-      const t0 = audioCtx.currentTime + 0.005;
-      chord.notes.forEach((noteId, idx) => {
-        triggerNote(noteId, idx === 0 ? 0.9 : 0.76, 0.68, t0 + idx * step);
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      clearTimeout(seq.endTimer);
+      Object.assign(seq, { playing: true, parsed, idx: 0, round: 1, stepDur: 30 / state.seq.bpm, startT: audioCtx.currentTime + 0.12 });
+      seq.bgWith = !!(bg.buffer && state.bgWithSeq);
+      if (seq.bgWith) startBackground(seq.startT);
+      clearInterval(seq.timer);
+      seq.timer = setInterval(seqTick, 25);
+      seqTick();
+      renderSeqButton(true);
+    }
+
+    function stopSequence() {
+      seq.playing = false;
+      clearInterval(seq.timer); seq.timer = null;
+      clearTimeout(seq.endTimer);
+      if (seq.bgWith) stopBackground();
+      seq.bgWith = false;
+      document.getElementById('seq-pos').textContent = '';
+      renderSeqButton(false);
+    }
+
+    function renderSeqButton(on) {
+      const b = document.getElementById('btn-seq-play');
+      b.classList.toggle('playing', on);
+      b.title = on ? 'Остановить последовательность' : 'Сыграть последовательность';
+    }
+
+    // ---- Фон: файл декодируется в память и звучит по тем же часам, что и хендпан ----
+    const bg = { buffer: null, src: null, gain: null };
+    function bgGainNode() {
+      if (!bg.gain) {
+        bg.gain = audioCtx.createGain();
+        bg.gain.connect(outNode);                          // после обработки: фон не «качает» компрессор
+      }
+      bg.gain.gain.value = state.bgVolume;
+      return bg.gain;
+    }
+    function startBackground(when) {
+      if (!bg.buffer) return;
+      initAudio();
+      stopBackground(true);
+      const s = audioCtx.createBufferSource();
+      s.buffer = bg.buffer;
+      s.connect(bgGainNode());
+      s.start(when === undefined ? audioCtx.currentTime + 0.02 : when);
+      s.onended = () => { if (bg.src === s) { bg.src = null; renderBgButton(); } };
+      bg.src = s;
+      renderBgButton();
+    }
+    function stopBackground(quiet) {
+      if (bg.src) {
+        const s = bg.src;
+        bg.src = null;
+        try { s.stop(); } catch (e) {}
+        try { s.disconnect(); } catch (e) {}
+      }
+      if (!quiet) renderBgButton();
+    }
+    function renderBgButton() {
+      const b = document.getElementById('bg-play');
+      b.disabled = !bg.buffer;
+      b.classList.toggle('playing', !!bg.src);
+      b.title = bg.src ? 'Остановить фон' : 'Фон отдельно — играйте поверх него';
+    }
+    async function loadBackground(file) {
+      const nameEl = document.getElementById('bg-name');
+      nameEl.textContent = 'загрузка…';
+      try {
+        initAudio();
+        const data = await file.arrayBuffer();
+        const buffer = await new Promise((res, rej) => {
+          const p = audioCtx.decodeAudioData(data, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+        stopBackground();
+        bg.buffer = buffer;
+        nameEl.textContent = `${file.name} · ${fmtTime(buffer.duration)}`;
+        nameEl.title = file.name;
+      } catch (err) {
+        bg.buffer = null;
+        nameEl.textContent = 'не удалось прочитать файл';
+        console.warn(err);
+      }
+      renderBgButton();
+    }
+
+    function renderSeqPanel() {
+      const sel = document.getElementById('seq-preset');
+      sel.innerHTML = SEQ_PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join('') + '<option value="custom">Своя</option>';
+      sel.value = SEQ_PRESETS.some(p => p.id === state.seq.preset) ? state.seq.preset : 'custom';
+      document.getElementById('seq-text').value = state.seq.text;
+      document.getElementById('seq-bpm').value = state.seq.bpm;
+      document.getElementById('seq-loop').checked = state.seq.loop;
+      document.getElementById('bg-vol').value = state.bgVolume;
+      document.getElementById('bg-vol-val').textContent = Math.round(state.bgVolume * 100) + '%';
+      document.getElementById('bg-with-seq').checked = state.bgWithSeq;
+      showSeqErrors(parseSequence(state.seq.text));
+      renderBgButton();
+    }
+
+    function bindSeqControls() {
+      const seqBtn = document.getElementById('btn-seq'), seqPanel = document.getElementById('seq-panel');
+      seqBtn.addEventListener('click', () => {
+        const open = seqPanel.hidden;
+        seqPanel.hidden = !open;
+        seqBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
+      document.getElementById('btn-seq-play').addEventListener('click', () => (seq.playing || seq.timer ? stopSequence() : startSequence()));
+
+      const sel = document.getElementById('seq-preset'), txt = document.getElementById('seq-text'), bpm = document.getElementById('seq-bpm');
+      sel.addEventListener('change', () => {
+        const p = SEQ_PRESETS.find(x => x.id === sel.value);
+        if (!p) return;
+        Object.assign(state.seq, { preset: p.id, text: p.text, bpm: p.bpm });
+        txt.value = p.text; bpm.value = p.bpm;
+        showSeqErrors(parseSequence(p.text));
+        saveState();
+      });
+      txt.addEventListener('input', () => {
+        state.seq.text = txt.value.slice(0, 4000);
+        const p = SEQ_PRESETS.find(x => x.id === state.seq.preset);
+        if (!p || p.text !== state.seq.text) { state.seq.preset = 'custom'; sel.value = 'custom'; }
+        showSeqErrors(parseSequence(state.seq.text));
+        saveState();
+      });
+      bpm.addEventListener('change', () => {
+        state.seq.bpm = Math.round(clampNum(parseFloat(bpm.value), 30, 240, state.seq.bpm));
+        bpm.value = state.seq.bpm;
+        saveState();
+      });
+      document.getElementById('seq-loop').addEventListener('change', e => { state.seq.loop = e.target.checked; saveState(); });
+
+      document.getElementById('bg-file').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) loadBackground(f);
+        e.target.value = '';
+      });
+      document.getElementById('bg-play').addEventListener('click', () => (bg.src ? stopBackground() : startBackground()));
+      const vol = document.getElementById('bg-vol');
+      vol.addEventListener('input', () => {
+        state.bgVolume = parseFloat(vol.value);
+        document.getElementById('bg-vol-val').textContent = Math.round(state.bgVolume * 100) + '%';
+        if (bg.gain) bg.gain.gain.setTargetAtTime(state.bgVolume, audioCtx.currentTime, 0.03);
+      });
+      vol.addEventListener('change', saveState);
+      document.getElementById('bg-with-seq').addEventListener('change', e => { state.bgWithSeq = e.target.checked; saveState(); });
     }
 
     function settingsSummary() {
@@ -2718,6 +3166,8 @@
       updateAllUI();
       renderChordKeyboard();
       bindControls();
+      renderSeqPanel();
+      bindSeqControls();
       startVisualizer();
       // Звук готовится заранее: первый удар не ждёт загрузки обработчика и таблиц
       try { prepareSounds(initAudio(false)); } catch (e) { console.warn(e); }
