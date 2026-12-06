@@ -27,6 +27,7 @@
     --color-emerald-300: oklch(84.5% 0.143 164.978);
     --color-emerald-400: oklch(76.5% 0.177 163.223);
     --color-emerald-500: oklch(69.6% 0.17 162.48);
+    --color-sky-200: oklch(90.1% 0.058 230.902);
     --color-sky-300: oklch(82.8% 0.111 230.318);
     --color-sky-400: oklch(74.6% 0.16 232.661);
     --color-sky-500: oklch(68.5% 0.169 237.323);
@@ -862,6 +863,21 @@
     --tw-scale-z: 95%;
     scale: var(--tw-scale-x) var(--tw-scale-y);
   }
+  .aria-pressed\:border-sky-400\/60[aria-pressed="true"] {
+    border-color: color-mix(in srgb, oklch(74.6% 0.16 232.661) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-sky-400) 60%, transparent);
+    }
+  }
+  .aria-pressed\:bg-sky-500\/15[aria-pressed="true"] {
+    background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-sky-500) 15%, transparent);
+    }
+  }
+  .aria-pressed\:text-sky-200[aria-pressed="true"] {
+    color: var(--color-sky-200);
+  }
   @media (width >= 40rem) {
     .sm\:-mx-4 {
       margin-inline: calc(var(--spacing) * -4);
@@ -1144,7 +1160,6 @@
     }
   }
 }
-
   </style>
   <style>
     /* Цвета страницы поверх общей темы сайта (у хендпана своя гамма) */
@@ -1386,7 +1401,8 @@
             </span>
             <input id="in-gu" type="range" min="4" max="16" step="0.1" class="w-full accent-sky-400">
           </label>
-          <p class="text-[10px] text-slate-500 leading-snug">Больше объём или меньше отверстие — ниже резонанс Гу. Ползунки включают корпус «Свой».</p>
+          <button id="btn-lap" type="button" aria-pressed="false" class="w-full py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slate-900/70 text-slate-300 transition aria-pressed:bg-sky-500/15 aria-pressed:border-sky-400/60 aria-pressed:text-sky-200">На коленях: нет</button>
+          <p class="text-[10px] text-slate-500 leading-snug">Больше объём, меньше отверстие или игра на коленях — ниже резонанс Гу (удар по Гу и подхват Динга). Высота нот не меняется: их настраивает мастер. Ползунки включают корпус «Свой».</p>
         </div>
 
         <div class="bg-slate-950/70 border border-white/5 rounded-xl p-3 text-xs space-y-2">
@@ -1431,7 +1447,7 @@
           </span>
           <input id="in-thick" type="range" class="w-full accent-amber-400">
           <span class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-            <span>тоньше: теплее, короче</span><span>толще: ярче, дольше</span>
+            <span>тоньше: больше обертонов, металличнее</span><span>толще: мягче, дольше</span>
           </span>
         </label>
 
@@ -1516,10 +1532,12 @@
     // f_H = (c / (2 * pi)) * sqrt(S / (V * L_eff)), где c = 343 м/с (при 20°C),
     // S = pi * r^2, L_eff = l + 1.7 * r (l — толщина стенки в метрах)
     const SIZES = [
-      { id: 'compact', name: 'Компактный', inch: '19" (48 см)', diameterCm: 48, volumeLiters: 20.0, guDiameterCm: 8.0, scaleVisual: 0.88 },
-      { id: 'standard', name: 'Стандартный', inch: '21" (53 см)', diameterCm: 53, volumeLiters: 26.0, guDiameterCm: 9.0, scaleVisual: 0.95 },
-      { id: 'deep', name: 'Глубокий', inch: '23" (58 см)', diameterCm: 58, volumeLiters: 32.0, guDiameterCm: 9.5, scaleVisual: 1.0 },
-      { id: 'bass', name: 'Басовый XL', inch: '24.5" (62 см)', diameterCm: 62, volumeLiters: 38.0, guDiameterCm: 10.0, scaleVisual: 1.04 }
+      // Объёмы подобраны так, чтобы стандартный корпус давал ~85–88 Гц: столько намерено у настоящих хендпанов
+      // (85 Гц на подставке, 74 Гц на коленях — колени удлиняют горло Гу).
+      { id: 'compact', name: 'Компактный', inch: '19" (48 см)', diameterCm: 48, volumeLiters: 24.0, guDiameterCm: 8.0, scaleVisual: 0.88 },
+      { id: 'standard', name: 'Стандартный', inch: '21" (53 см)', diameterCm: 53, volumeLiters: 30.0, guDiameterCm: 8.5, scaleVisual: 0.95 },
+      { id: 'deep', name: 'Глубокий', inch: '23" (58 см)', diameterCm: 58, volumeLiters: 36.0, guDiameterCm: 9.0, scaleVisual: 1.0 },
+      { id: 'bass', name: 'Басовый XL', inch: '24.5" (62 см)', diameterCm: 62, volumeLiters: 42.0, guDiameterCm: 9.0, scaleVisual: 1.04 }
     ];
 
     function calcHelmholtzFreq(sizeObj, thicknessMm) {
@@ -1528,8 +1546,20 @@
       const r = (sizeObj.guDiameterCm / 100.0) / 2.0;    // радиус Гу, м
       const l = (thicknessMm === undefined ? currentThickness() : thicknessMm) / 1000;   // толщина стенки, м
       const S = Math.PI * r * r;
-      const L_eff = l + 1.7 * r;
+      const L_eff = (l + 1.7 * r) * (state.lap ? LAP_NECK : 1);   // на коленях горло длиннее
       return (c / (2 * Math.PI)) * Math.sqrt(S / (V * L_eff));
+    }
+
+    const LAP_NECK = 1.32;   // (85/74)^2: колени понижают резонанс Гу с 85 до 74 Гц
+
+    /**
+     * Связь Динга с воздухом полости: отклик резонатора Гельмгольца на частоте f (добротность ~6).
+     * Чем ближе f_H к Дингу, тем сильнее воздух подхватывает его основной тон — громче и дольше.
+     * Высоту нот это не меняет: каждую ноту мастер настраивает тюнером.
+     */
+    function cavityResponse(f, fH) {
+      const x = f / fH, Q = 6;
+      return Math.min(3, Math.max(0.2, 1 / Math.sqrt((1 - x * x) ** 2 + (x / Q) ** 2)));
     }
 
     // Название ближайшей ноты при A4 = 432 Гц и отклонение в центах
@@ -1546,25 +1576,25 @@
     const MATERIALS = [
       {
         id: 'wood', name: 'Дерево', subtitle: 'Падук / Орех', shellClass: 'shell-wood', dimpleClass: 'dimple-wood',
-        rt60: 1.45, attack: 0.014, harmonics: [1.0, 0.30, 0.07], harmonicDecayMult: [1.0, 2.0, 3.2], guGain: 0.55,
+        rt60: 1.45, attack: 0.014, harmonics: [1.0, 0.30, 0.07], harmonicDecayMult: [1.0, 2.0, 3.2], guGain: 0.55, inharm: 0.012,
         thick: { def: 6.0, min: 3.0, max: 12.0, step: 0.5 },
         description: 'Дерево (Падук / Орех): высокий коэффициент внутреннего трения η, тёплый маримбовый тембр, быстрый спад высоких обертонов и короткий уютный сустейн.'
       },
       {
         id: 'copper', name: 'Медь', subtitle: 'Copper / Бронза', shellClass: 'shell-copper', dimpleClass: 'dimple-copper',
-        rt60: 2.85, attack: 0.008, harmonics: [1.0, 0.50, 0.14], harmonicDecayMult: [1.0, 1.6, 2.4], guGain: 0.45,
+        rt60: 2.85, attack: 0.008, harmonics: [1.0, 0.50, 0.14], harmonicDecayMult: [1.0, 1.6, 2.4], guGain: 0.45, inharm: 0.035,
         thick: { def: 1.0, min: 0.6, max: 1.6, step: 0.05 },
         description: 'Медь (Copper): бархатистый, плотный и певучий металлический отклик с ярко выраженной первой октавой (2f) и мягким золотистым затуханием.'
       },
       {
         id: 'steel', name: 'Сталь', subtitle: 'Азотированная', shellClass: 'shell-steel', dimpleClass: 'dimple-steel',
-        rt60: 4.20, attack: 0.005, harmonics: [1.0, 0.42, 0.14], harmonicDecayMult: [1.0, 1.5, 2.2], guGain: 0.38,
+        rt60: 4.20, attack: 0.005, harmonics: [1.0, 0.42, 0.14], harmonicDecayMult: [1.0, 1.5, 2.2], guGain: 0.38, inharm: 0.045,
         thick: { def: 1.2, min: 0.8, max: 1.6, step: 0.05 },
         description: 'Азотированная сталь: классическое звучание хендпана со сбалансированным аккордом гармоник 1f : 2f : 3f, чёткой артикуляцией и долгим сустейном.'
       },
       {
         id: 'crystal', name: 'Хрусталь', subtitle: 'Кварцевое стекло', shellClass: 'shell-crystal', dimpleClass: 'dimple-crystal',
-        rt60: 7.50, attack: 0.011, harmonics: [1.0, 0.50, 0.24], harmonicDecayMult: [1.0, 1.2, 1.45], guGain: 0.30,
+        rt60: 7.50, attack: 0.011, harmonics: [1.0, 0.50, 0.24], harmonicDecayMult: [1.0, 1.2, 1.45], guGain: 0.30, inharm: 0.07,
         thick: { def: 3.0, min: 2.0, max: 6.0, step: 0.1 },
         description: 'Хрусталь (Кварцевое стекло): сверхнизкое внутреннее затухание, длительный «космический» сустейн до 7.5 секунд и прозрачные звенящие обертоны.'
       }
@@ -1607,7 +1637,8 @@
     const STORE_KEY = 'handpan_settings';
     const state = {
       sizeId: 'standard', materialId: 'steel', tuning: 'just', chordMode: 'arp', output: 'stereo',
-      custom: { volumeLiters: 26.0, guDiameterCm: 9.0 },             // свой корпус
+      custom: { volumeLiters: 30.0, guDiameterCm: 8.5 },             // свой корпус
+      lap: false,                                                    // играю на коленях (горло Гу длиннее)
       thickness: Object.fromEntries(MATERIALS.map(m => [m.id, m.thick.def]))   // толщина оболочки, мм
     };
     const clampNum = (v, lo, hi, def) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
@@ -1615,8 +1646,8 @@
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
       if (SIZES.some(s => s.id === saved.sizeId) || saved.sizeId === 'custom') state.sizeId = saved.sizeId;
       if (saved.custom) {
-        state.custom.volumeLiters = clampNum(saved.custom.volumeLiters, 10, 60, 26);
-        state.custom.guDiameterCm = clampNum(saved.custom.guDiameterCm, 4, 16, 9);
+        state.custom.volumeLiters = clampNum(saved.custom.volumeLiters, 10, 60, 30);
+        state.custom.guDiameterCm = clampNum(saved.custom.guDiameterCm, 4, 16, 8.5);
       }
       if (saved.thickness) MATERIALS.forEach(m => {
         state.thickness[m.id] = clampNum(saved.thickness[m.id], m.thick.min, m.thick.max, m.thick.def);
@@ -1625,6 +1656,7 @@
       if (saved.tuning === 'just' || saved.tuning === 'tet') state.tuning = saved.tuning;
       if (saved.chordMode === 'arp' || saved.chordMode === 'strum') state.chordMode = saved.chordMode;
       if (saved.output === 'stereo' || saved.output === 'mono') state.output = saved.output;
+      if (typeof saved.lap === 'boolean') state.lap = saved.lap;
     } catch (e) {}
     function saveState() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1642,19 +1674,24 @@
     const currentThickness = () => state.thickness[state.materialId];
 
     /**
-     * Влияние толщины оболочки (модель, приближённо): строитель настраивает ноту на нужную частоту
-     * при любой толщине, поэтому высота не меняется. Толще оболочка — больше масса на площадь, меньше
-     * потери на излучение: звук дольше (RT60 ~ h^0.75), обертоны 2f и 3f ярче, нужен удар сильнее (тише).
-     * Тоньше — теплее, короче, отзывчивее.
+     * Влияние толщины оболочки (модель, приближённо). Высоту нот толщина не меняет: мастер доводит
+     * каждую ноту тюнером при любой толщине. Меняется тембр: у тонкой оболочки (0.8–1.0 мм у стали)
+     * больше высоких призвуков, звук металличнее и отзывчивее; толстая (1.2 мм и больше) беднее обертонами,
+     * мягче, тянется дольше и требует удара сильнее (при том же касании тише).
+     * k — толщина относительно обычной для материала.
      */
     function effectiveMaterial() {
       const m = getCurrentMaterial();
       const k = currentThickness() / m.thick.def;
       return {
         ...m,
-        rt60: m.rt60 * Math.pow(k, 0.75),
-        harmonics: [1, Math.min(1, m.harmonics[1] * Math.pow(k, 0.5)), Math.min(1, m.harmonics[2] * Math.pow(k, 0.7))],
-        level: Math.pow(k, -0.25)
+        k,
+        rt60: m.rt60 * Math.pow(k, 0.5),
+        attack: m.attack * Math.pow(k, 0.3),
+        harmonics: [1, Math.min(0.95, m.harmonics[1] * Math.pow(k, -0.9)), Math.min(0.8, m.harmonics[2] * Math.pow(k, -1.8))],
+        harmonicDecayMult: [1, m.harmonicDecayMult[1] * Math.pow(k, 0.4), m.harmonicDecayMult[2] * Math.pow(k, 0.8)],
+        inharm: Math.min(0.25, m.inharm * Math.pow(k, -2.5)),    // нестроенный призвук (~7.5f), «металл»
+        level: Math.pow(k, -0.3)
       };
     }
     const getNoteFrequency = noteObj => (state.tuning === 'just' ? noteObj.justFreq : noteObj.tetFreq);
@@ -1877,15 +1914,22 @@
     function synthToneField(ctx, dest, noteObj, velocity, brightness, t) {
       const mat = effectiveMaterial();
       const f1 = getNoteFrequency(noteObj);
-      const frequencies = [f1, f1 * 2, f1 * 3];
+      // Динг связан с воздухом полости: его основной тон усиливается и тянется дольше, если f_H рядом
+      const R = noteObj.isDing ? cavityResponse(f1, calcHelmholtzFreq(getCurrentSize())) : 1;
+      const dingBoost = noteObj.isDing ? 0.7 + 0.3 * R : 1;
+      const dingSustain = noteObj.isDing ? 1 + 0.2 * (R - 0.6) : 1;
+      // 1f : 2f : 3f — строенные моды; 7.5f — нестроенная мода (2,1), у Hang измерена ~7.5×
+      const frequencies = [f1, f1 * 2, f1 * 3, f1 * 7.5];
+      const decayMult = [...mat.harmonicDecayMult, 7 * Math.pow(mat.k, 0.5)];
       const harmWeights = [
-        mat.harmonics[0],
+        mat.harmonics[0] * dingBoost,
         mat.harmonics[1] * (0.65 + 0.55 * brightness),
-        mat.harmonics[2] * (0.45 + 0.85 * brightness)
+        mat.harmonics[2] * (0.45 + 0.85 * brightness),
+        mat.inharm * (0.4 + 1.2 * brightness)
       ];
 
       frequencies.forEach((freq, idx) => {
-        if (freq >= ctx.sampleRate / 2) return;
+        if (freq >= ctx.sampleRate / 2 || harmWeights[idx] < 0.004) return;
         // Основной тон — синус; для меди и дерева на 2f — треугольник (теплее).
         // Лёгкая расстройка в момент сильного удара.
         const type = (idx === 1 && (mat.id === 'copper' || mat.id === 'wood')) ? 'triangle' : 'sine';
@@ -1896,7 +1940,7 @@
         gainNode.gain.value = 0;                          // до момента удара — тишина (иначе щелчок в первом сэмпле)
 
         const amp = velocity * harmWeights[idx] * VOICE_GAIN * mat.level;
-        const harmonicRT60 = Math.max(0.25, mat.rt60 / mat.harmonicDecayMult[idx]);
+        const harmonicRT60 = Math.max(idx === 3 ? 0.12 : 0.25, mat.rt60 / decayMult[idx] * (idx === 0 ? dingSustain : 1));
 
         gainNode.gain.setValueAtTime(0.0001, t);
         gainNode.gain.linearRampToValueAtTime(amp, t + mat.attack);
@@ -1910,19 +1954,25 @@
     }
 
     // Резонатор Гельмгольца (Гу): характерный «ух»
+    // Основной тон 60–110 Гц телефон почти не воспроизводит, поэтому есть и призвуки 2f_H и 3f_H
+    // (поток воздуха в горле Гу нелинеен) — по ним ухо слышит высоту «уха» даже на маленьком динамике.
+    const HELM_PARTIALS = [[1, 1, 1], [2, 0.34, 0.55], [3, 0.14, 0.4]];   // [кратность, уровень, доля длительности]
     function synthHelmholtz(ctx, dest, freq, amplitude, decayTime, t) {
-      const osc = makeOsc(ctx, 'sine');
-      osc.set(freq * 1.12, t);
-      osc.ramp(freq, t + 0.055);
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(amplitude, t + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + decayTime);
-      osc.out.connect(gain);
-      gain.connect(dest);
-      osc.srcs.forEach(o => { o.start(t); o.stop(t + decayTime + 0.04); });
-      track(ctx, osc.srcs, gain, osc.extra);
+      HELM_PARTIALS.forEach(([mult, lvl, dur]) => {
+        const f = freq * mult, d = decayTime * dur;
+        const osc = makeOsc(ctx, 'sine');
+        osc.set(f * 1.12, t);
+        osc.ramp(f, t + 0.055);
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(amplitude * lvl, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        osc.out.connect(gain);
+        gain.connect(dest);
+        osc.srcs.forEach(o => { o.start(t); o.stop(t + d + 0.04); });
+        track(ctx, osc.srcs, gain, osc.extra);
+      });
     }
 
     // Призвук касания подушечкой пальца: мягкий «тук» (короткий отфильтрованный шум).
@@ -1963,7 +2013,7 @@
       noise.buffer = variants[(Math.random() * variants.length) | 0];
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.value = TAP_FREQ[materialId];
+      filter.frequency.value = TAP_FREQ[materialId] * Math.pow(state.thickness[materialId] / MATERIALS.find(m => m.id === materialId).thick.def, -0.6);
       filter.Q.value = 1.4;
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -2283,6 +2333,9 @@
       document.getElementById('stat-harmonics').textContent = `1 : ${eff.harmonics[1].toFixed(2)} : ${eff.harmonics[2].toFixed(2)}`;
       document.getElementById('material-desc').textContent = mat.description;
       document.getElementById('settings-summary').textContent = settingsSummary();
+      const lapBtn = document.getElementById('btn-lap');
+      lapBtn.textContent = state.lap ? 'На коленях: да (горло Гу длиннее)' : 'На коленях: нет';
+      lapBtn.setAttribute('aria-pressed', state.lap ? 'true' : 'false');
       document.getElementById('handpan-shell').style.transform = `scale(${size.scaleVisual})`;
     }
 
@@ -2601,6 +2654,9 @@
         const el = document.getElementById(id);
         el.addEventListener('input', onSizeInput);
         el.addEventListener('change', () => { onSizeInput(); saveState(); hitGu(0.65, 0.55); });
+      });
+      document.getElementById('btn-lap').addEventListener('click', () => {
+        state.lap = !state.lap; saveState(); renderSizeSelector(); updateStats(); hitGu(0.65, 0.55);
       });
       // Толщина оболочки текущего материала
       const thickIn = document.getElementById('in-thick');
