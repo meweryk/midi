@@ -63,7 +63,6 @@
     --radius-xl: 0.75rem;
     --radius-2xl: 1rem;
     --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-    --blur-md: 12px;
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --default-font-family: var(--font-sans);
@@ -257,6 +256,9 @@
   .z-20 {
     z-index: 20;
   }
+  .col-span-2 {
+    grid-column: span 2 / span 2;
+  }
   .container {
     width: 100%;
     @media (width >= 40rem) {
@@ -301,6 +303,9 @@
   }
   .mt-4 {
     margin-top: calc(var(--spacing) * 4);
+  }
+  .mb-1 {
+    margin-bottom: var(--spacing);
   }
   .mb-3 {
     margin-bottom: calc(var(--spacing) * 3);
@@ -515,8 +520,8 @@
       border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
     }
   }
-  .bg-\[\#0b0e14\]\/90 {
-    background-color: color-mix(in oklab, #0b0e14 90%, transparent);
+  .bg-\[\#0b0e14\]\/95 {
+    background-color: color-mix(in oklab, #0b0e14 95%, transparent);
   }
   .bg-\[\#131822\] {
     background-color: #131822;
@@ -758,6 +763,12 @@
       color: color-mix(in oklab, var(--color-white) 85%, transparent);
     }
   }
+  .accent-amber-400 {
+    accent-color: var(--color-amber-400);
+  }
+  .accent-sky-400 {
+    accent-color: var(--color-sky-400);
+  }
   .shadow-2xl {
     --tw-shadow: 0 25px 50px -12px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -789,11 +800,6 @@
   }
   .filter {
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
-  .backdrop-blur-md {
-    --tw-backdrop-blur: blur(var(--blur-md));
-    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
   }
   .transition {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
@@ -1067,42 +1073,6 @@
   syntax: "*";
   inherits: false;
 }
-@property --tw-backdrop-blur {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-brightness {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-contrast {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-grayscale {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-hue-rotate {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-invert {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-opacity {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-saturate {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-sepia {
-  syntax: "*";
-  inherits: false;
-}
 @property --tw-duration {
   syntax: "*";
   inherits: false;
@@ -1166,15 +1136,6 @@
       --tw-drop-shadow-color: initial;
       --tw-drop-shadow-alpha: 100%;
       --tw-drop-shadow-size: initial;
-      --tw-backdrop-blur: initial;
-      --tw-backdrop-brightness: initial;
-      --tw-backdrop-contrast: initial;
-      --tw-backdrop-grayscale: initial;
-      --tw-backdrop-hue-rotate: initial;
-      --tw-backdrop-invert: initial;
-      --tw-backdrop-opacity: initial;
-      --tw-backdrop-saturate: initial;
-      --tw-backdrop-sepia: initial;
       --tw-duration: initial;
       --tw-ease: initial;
       --tw-scale-x: 1;
@@ -1338,7 +1299,7 @@
     </p>
 
     <!-- Панель: режим аккордов, запись, настройки -->
-    <div id="toolbar" class="sticky z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 mb-3 bg-[#0b0e14]/90 backdrop-blur-md border-b border-white/5 flex items-center gap-2">
+    <div id="toolbar" class="sticky z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 mb-3 bg-[#0b0e14]/95 border-b border-white/5 flex items-center gap-2">
       <div class="flex bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs" role="group" aria-label="Режим аккордов">
         <button id="btn-play-arp" type="button" class="px-3 py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition" title="Плавный перебор пальцами">
           Перебор
@@ -1412,6 +1373,22 @@
 
         <div id="size-selector" class="grid grid-cols-2 gap-2 mb-3"></div>
 
+        <div class="space-y-2.5 mb-3">
+          <label class="block">
+            <span class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+              <span>Объём полости V</span><span id="val-volume" class="mono text-slate-200">26.0 л</span>
+            </span>
+            <input id="in-volume" type="range" min="10" max="60" step="0.5" class="w-full accent-sky-400">
+          </label>
+          <label class="block">
+            <span class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+              <span>Диаметр отверстия Гу</span><span id="val-gu" class="mono text-slate-200">9.0 см</span>
+            </span>
+            <input id="in-gu" type="range" min="4" max="16" step="0.1" class="w-full accent-sky-400">
+          </label>
+          <p class="text-[10px] text-slate-500 leading-snug">Больше объём или меньше отверстие — ниже резонанс Гу. Ползунки включают корпус «Свой».</p>
+        </div>
+
         <div class="bg-slate-950/70 border border-white/5 rounded-xl p-3 text-xs space-y-2">
           <div class="flex items-center justify-between text-slate-400">
             <span>Формула Гельмгольца:</span>
@@ -1447,6 +1424,16 @@
         </div>
 
         <div id="material-selector" class="grid grid-cols-2 gap-2 mb-3"></div>
+
+        <label class="block mb-3">
+          <span class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+            <span>Толщина оболочки</span><span id="val-thick" class="mono text-slate-200">1.20 мм</span>
+          </span>
+          <input id="in-thick" type="range" class="w-full accent-amber-400">
+          <span class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+            <span>тоньше: теплее, короче</span><span>толще: ярче, дольше</span>
+          </span>
+        </label>
 
         <div class="bg-slate-950/70 border border-white/5 rounded-xl p-3 text-xs space-y-2.5">
           <p id="material-desc" class="text-slate-300 leading-relaxed"></p>
@@ -1527,7 +1514,7 @@
 
     // 4 размера корпуса хендпана с расчётом частоты Гельмгольца:
     // f_H = (c / (2 * pi)) * sqrt(S / (V * L_eff)), где c = 343 м/с (при 20°C),
-    // S = pi * r^2, L_eff = l + 1.7 * r (l = 0.0012 м — толщина стенки)
+    // S = pi * r^2, L_eff = l + 1.7 * r (l — толщина стенки в метрах)
     const SIZES = [
       { id: 'compact', name: 'Компактный', inch: '19" (48 см)', diameterCm: 48, volumeLiters: 20.0, guDiameterCm: 8.0, scaleVisual: 0.88 },
       { id: 'standard', name: 'Стандартный', inch: '21" (53 см)', diameterCm: 53, volumeLiters: 26.0, guDiameterCm: 9.0, scaleVisual: 0.95 },
@@ -1535,11 +1522,11 @@
       { id: 'bass', name: 'Басовый XL', inch: '24.5" (62 см)', diameterCm: 62, volumeLiters: 38.0, guDiameterCm: 10.0, scaleVisual: 1.04 }
     ];
 
-    function calcHelmholtzFreq(sizeObj) {
+    function calcHelmholtzFreq(sizeObj, thicknessMm) {
       const c = 343.0;                                   // скорость звука при 20°C (м/с)
       const V = sizeObj.volumeLiters / 1000.0;           // м^3
       const r = (sizeObj.guDiameterCm / 100.0) / 2.0;    // радиус Гу, м
-      const l = 0.0012;                                  // толщина стенки 1.2 мм
+      const l = (thicknessMm === undefined ? currentThickness() : thicknessMm) / 1000;   // толщина стенки, м
       const S = Math.PI * r * r;
       const L_eff = l + 1.7 * r;
       return (c / (2 * Math.PI)) * Math.sqrt(S / (V * L_eff));
@@ -1559,22 +1546,26 @@
     const MATERIALS = [
       {
         id: 'wood', name: 'Дерево', subtitle: 'Падук / Орех', shellClass: 'shell-wood', dimpleClass: 'dimple-wood',
-        rt60: 1.45, attack: 0.014, harmonics: [1.0, 0.32, 0.09], harmonicDecayMult: [1.0, 1.85, 2.9], guGain: 0.55,
+        rt60: 1.45, attack: 0.014, harmonics: [1.0, 0.30, 0.07], harmonicDecayMult: [1.0, 2.0, 3.2], guGain: 0.55,
+        thick: { def: 6.0, min: 3.0, max: 12.0, step: 0.5 },
         description: 'Дерево (Падук / Орех): высокий коэффициент внутреннего трения η, тёплый маримбовый тембр, быстрый спад высоких обертонов и короткий уютный сустейн.'
       },
       {
         id: 'copper', name: 'Медь', subtitle: 'Copper / Бронза', shellClass: 'shell-copper', dimpleClass: 'dimple-copper',
-        rt60: 2.85, attack: 0.008, harmonics: [1.0, 0.62, 0.22], harmonicDecayMult: [1.0, 1.35, 2.0], guGain: 0.45,
+        rt60: 2.85, attack: 0.008, harmonics: [1.0, 0.50, 0.14], harmonicDecayMult: [1.0, 1.6, 2.4], guGain: 0.45,
+        thick: { def: 1.0, min: 0.6, max: 1.6, step: 0.05 },
         description: 'Медь (Copper): бархатистый, плотный и певучий металлический отклик с ярко выраженной первой октавой (2f) и мягким золотистым затуханием.'
       },
       {
         id: 'steel', name: 'Сталь', subtitle: 'Азотированная', shellClass: 'shell-steel', dimpleClass: 'dimple-steel',
-        rt60: 4.20, attack: 0.005, harmonics: [1.0, 0.50, 0.25], harmonicDecayMult: [1.0, 1.25, 1.75], guGain: 0.38,
+        rt60: 4.20, attack: 0.005, harmonics: [1.0, 0.42, 0.14], harmonicDecayMult: [1.0, 1.5, 2.2], guGain: 0.38,
+        thick: { def: 1.2, min: 0.8, max: 1.6, step: 0.05 },
         description: 'Азотированная сталь: классическое звучание хендпана со сбалансированным аккордом гармоник 1f : 2f : 3f, чёткой артикуляцией и долгим сустейном.'
       },
       {
         id: 'crystal', name: 'Хрусталь', subtitle: 'Кварцевое стекло', shellClass: 'shell-crystal', dimpleClass: 'dimple-crystal',
-        rt60: 7.50, attack: 0.011, harmonics: [1.0, 0.58, 0.36], harmonicDecayMult: [1.0, 1.08, 1.22], guGain: 0.30,
+        rt60: 7.50, attack: 0.011, harmonics: [1.0, 0.50, 0.24], harmonicDecayMult: [1.0, 1.2, 1.45], guGain: 0.30,
+        thick: { def: 3.0, min: 2.0, max: 6.0, step: 0.1 },
         description: 'Хрусталь (Кварцевое стекло): сверхнизкое внутреннее затухание, длительный «космический» сустейн до 7.5 секунд и прозрачные звенящие обертоны.'
       }
     ];
@@ -1614,10 +1605,22 @@
      * ============================================================================
      */
     const STORE_KEY = 'handpan_settings';
-    const state = { sizeId: 'standard', materialId: 'steel', tuning: 'just', chordMode: 'arp', output: 'stereo' };
+    const state = {
+      sizeId: 'standard', materialId: 'steel', tuning: 'just', chordMode: 'arp', output: 'stereo',
+      custom: { volumeLiters: 26.0, guDiameterCm: 9.0 },             // свой корпус
+      thickness: Object.fromEntries(MATERIALS.map(m => [m.id, m.thick.def]))   // толщина оболочки, мм
+    };
+    const clampNum = (v, lo, hi, def) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-      if (SIZES.some(s => s.id === saved.sizeId)) state.sizeId = saved.sizeId;
+      if (SIZES.some(s => s.id === saved.sizeId) || saved.sizeId === 'custom') state.sizeId = saved.sizeId;
+      if (saved.custom) {
+        state.custom.volumeLiters = clampNum(saved.custom.volumeLiters, 10, 60, 26);
+        state.custom.guDiameterCm = clampNum(saved.custom.guDiameterCm, 4, 16, 9);
+      }
+      if (saved.thickness) MATERIALS.forEach(m => {
+        state.thickness[m.id] = clampNum(saved.thickness[m.id], m.thick.min, m.thick.max, m.thick.def);
+      });
       if (MATERIALS.some(m => m.id === saved.materialId)) state.materialId = saved.materialId;
       if (saved.tuning === 'just' || saved.tuning === 'tet') state.tuning = saved.tuning;
       if (saved.chordMode === 'arp' || saved.chordMode === 'strum') state.chordMode = saved.chordMode;
@@ -1627,24 +1630,52 @@
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    const getCurrentSize = () => SIZES.find(s => s.id === state.sizeId);
+    function customSize() {
+      const V = state.custom.volumeLiters;
+      return {
+        id: 'custom', name: 'Свой', inch: `V=${V}л`, volumeLiters: V, guDiameterCm: state.custom.guDiameterCm,
+        scaleVisual: Math.min(1.06, Math.max(0.8, Math.cbrt(V / 32)))     // вид купола по объёму
+      };
+    }
+    const getCurrentSize = () => (state.sizeId === 'custom' ? customSize() : SIZES.find(s => s.id === state.sizeId));
     const getCurrentMaterial = () => MATERIALS.find(m => m.id === state.materialId);
+    const currentThickness = () => state.thickness[state.materialId];
+
+    /**
+     * Влияние толщины оболочки (модель, приближённо): строитель настраивает ноту на нужную частоту
+     * при любой толщине, поэтому высота не меняется. Толще оболочка — больше масса на площадь, меньше
+     * потери на излучение: звук дольше (RT60 ~ h^0.75), обертоны 2f и 3f ярче, нужен удар сильнее (тише).
+     * Тоньше — теплее, короче, отзывчивее.
+     */
+    function effectiveMaterial() {
+      const m = getCurrentMaterial();
+      const k = currentThickness() / m.thick.def;
+      return {
+        ...m,
+        rt60: m.rt60 * Math.pow(k, 0.75),
+        harmonics: [1, Math.min(1, m.harmonics[1] * Math.pow(k, 0.5)), Math.min(1, m.harmonics[2] * Math.pow(k, 0.7))],
+        level: Math.pow(k, -0.25)
+      };
+    }
     const getNoteFrequency = noteObj => (state.tuning === 'just' ? noteObj.justFreq : noteObj.tetFreq);
 
     /**
      * ============================================================================
      * 4. ЗВУК: ФИЗИЧЕСКАЯ МОДЕЛЬ ЗАТУХАНИЯ И РЕЗОНАТОР ГЕЛЬМГОЛЬЦА
      * ============================================================================
-     * Цепочка: голоса → компрессор (как было) → общий уровень → ограничитель → выход.
-     * Ограничитель не даёт сумме аккордов уйти в клиппинг; с него же идёт запись WAV.
+     * Цепочка: голоса → компрессор и мягкий ограничитель пиков (свой обработчик, без задержки) → выход.
+     * Встроенные компрессоры браузера держат звук по 6 мс каждый; свой обработчик — 0 мс.
+     * Если браузер не умеет AudioWorklet, работает прежняя цепочка (компрессор → уровень → ограничитель).
+     * С выхода цепочки идёт и запись WAV.
      * В режиме «Стерео 90°» правый канал каждого звука отстаёт на четверть периода; в «Моно» — один канал.
      */
     const VOICE_GAIN = 0.42;
     const MASTER_GAIN = 0.85;
 
     let audioCtx = null;
-    let busIn = null;        // вход цепочки (компрессор)
-    let outNode = null;      // выход цепочки (ограничитель)
+    let busIn = null;        // вход цепочки
+    let outNode = null;      // выход цепочки (к нему подключены анализатор, динамики и запись)
+    let chainKind = 'нет';   // какая цепочка работает: 'без задержки' или 'встроенная'
     let analyser = null;
     let freqData = null, timeData = null;
     const voices = new Set();   // звучащие источники: для «Заглушить» и уборки
@@ -1672,13 +1703,91 @@
       return { input: compressor, output: limiter };
     }
 
-    function initAudio() {
+    // Компрессор (те же настройки, что были) + мягкое ограничение пиков, без упреждающей задержки
+    const DYN_PARAMS = { threshold: -14, knee: 18, ratio: 4, attack: 0.003, release: 0.25,
+                         makeupDb: 7.5, outGain: MASTER_GAIN, clipKnee: 0.85, ceiling: 0.98 };
+    const DYN_WORKLET = `
+      class HandpanDynamics extends AudioWorkletProcessor {
+        constructor(options) {
+          super();
+          const p = options.processorOptions;
+          this.T = p.threshold; this.W = p.knee; this.R = p.ratio;
+          this.att = Math.exp(-1 / (sampleRate * p.attack));
+          this.rel = Math.exp(-1 / (sampleRate * p.release));
+          this.gain = Math.pow(10, p.makeupDb / 20) * p.outGain;
+          this.k = p.clipKnee; this.c = p.ceiling;
+          this.g = 0;                                       // текущее ослабление, дБ (≤ 0)
+        }
+        clip(x) {                                           // выше 0.85 — плавное скругление к 0.98
+          const a = x < 0 ? -x : x;
+          if (a <= this.k) return x;
+          const s = this.k + (this.c - this.k) * Math.tanh((a - this.k) / (this.c - this.k));
+          return x < 0 ? -s : s;
+        }
+        process(inputs, outputs) {
+          const inp = inputs[0], out = outputs[0];
+          const L = inp[0], R = inp[1] || inp[0];
+          const oL = out[0], oR = out[1];
+          if (!L) { oL.fill(0); oR.fill(0); return true; }
+          const T = this.T, W = this.W, Rt = this.R;
+          for (let i = 0; i < L.length; i++) {
+            const lv = Math.max(L[i] < 0 ? -L[i] : L[i], R[i] < 0 ? -R[i] : R[i]);
+            const x = lv > 1e-6 ? 20 * Math.log10(lv) : -120;
+            const d = x - T;
+            let y;
+            if (2 * d < -W) y = x;
+            else if (2 * d > W) y = T + d / Rt;
+            else { const q = d + W / 2; y = x + (1 / Rt - 1) * q * q / (2 * W); }
+            const gr = y - x;
+            this.g = gr < this.g ? this.att * this.g + (1 - this.att) * gr : this.rel * this.g + (1 - this.rel) * gr;
+            const g = Math.pow(10, this.g / 20) * this.gain;
+            oL[i] = this.clip(L[i] * g);
+            oR[i] = this.clip(R[i] * g);
+          }
+          return true;
+        }
+      }
+      registerProcessor('handpan-dynamics', HandpanDynamics);
+    `;
+    const workletModules = new WeakMap();
+    function loadWorklets(ctx) {
+      if (!ctx.audioWorklet || !window.AudioWorkletNode) return Promise.reject(new Error('AudioWorklet недоступен'));
+      let p = workletModules.get(ctx);
+      if (!p) {
+        const url = URL.createObjectURL(new Blob([DYN_WORKLET + REC_WORKLET], { type: 'application/javascript' }));
+        p = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+        workletModules.set(ctx, p);
+      }
+      return p;
+    }
+    function createDynamicsNode(ctx) {
+      return new AudioWorkletNode(ctx, 'handpan-dynamics', {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+        channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers',
+        processorOptions: DYN_PARAMS
+      });
+    }
+
+    // resume = false — подготовить звук заранее (при открытии страницы), не запуская его
+    function initAudio(resume = true) {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
-        const chain = buildOutputChain(audioCtx);
-        busIn = chain.input;
-        outNode = chain.output;
+        busIn = audioCtx.createGain();
+        outNode = audioCtx.createGain();
+        // Пока свой обработчик загружается (доли секунды) — прежняя цепочка
+        const fallback = buildOutputChain(audioCtx);
+        busIn.connect(fallback.input);
+        fallback.output.connect(outNode);
+        chainKind = 'встроенная';
+        loadWorklets(audioCtx).then(() => {
+          const dyn = createDynamicsNode(audioCtx);
+          busIn.connect(dyn);
+          dyn.connect(outNode);
+          busIn.disconnect(fallback.input);
+          chainKind = 'без задержки';
+          setTimeout(() => { try { fallback.output.disconnect(); } catch (e) {} }, 100);
+        }).catch(err => console.warn('Обработчик без задержки недоступен, используется встроенный:', err.message));
 
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 1024;
@@ -1689,7 +1798,7 @@
         outNode.connect(analyser);
         analyser.connect(audioCtx.destination);
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (resume && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       return audioCtx;
     }
 
@@ -1766,7 +1875,7 @@
      * 3 гармоники (1f, 2f, 3f), экспоненциальное затухание по RT60 материала.
      */
     function synthToneField(ctx, dest, noteObj, velocity, brightness, t) {
-      const mat = getCurrentMaterial();
+      const mat = effectiveMaterial();
       const f1 = getNoteFrequency(noteObj);
       const frequencies = [f1, f1 * 2, f1 * 3];
       const harmWeights = [
@@ -1786,7 +1895,7 @@
         const gainNode = ctx.createGain();
         gainNode.gain.value = 0;                          // до момента удара — тишина (иначе щелчок в первом сэмпле)
 
-        const amp = velocity * harmWeights[idx] * VOICE_GAIN;
+        const amp = velocity * harmWeights[idx] * VOICE_GAIN * mat.level;
         const harmonicRT60 = Math.max(0.25, mat.rt60 / mat.harmonicDecayMult[idx]);
 
         gainNode.gain.setValueAtTime(0.0001, t);
@@ -1816,33 +1925,49 @@
       track(ctx, osc.srcs, gain, osc.extra);
     }
 
-    // Призвук касания подушечкой пальца (короткий отфильтрованный шум)
+    // Призвук касания подушечкой пальца: мягкий «тук» (короткий отфильтрованный шум).
+    // Шумы готовятся заранее (по 6 вариантов), чтобы при ударе ничего не вычислять.
+    const TAP_FREQ = { wood: 500, copper: 750, steel: 900, crystal: 2000 };
+    const tapCache = new WeakMap();
+    function tapBuffers(ctx, materialId, stereo) {
+      let c = tapCache.get(ctx);
+      if (!c) { c = {}; tapCache.set(ctx, c); }
+      const key = materialId + (stereo ? '2' : '1');
+      if (!c[key]) {
+        const centerFreq = TAP_FREQ[materialId];
+        const bufferSize = Math.floor(ctx.sampleRate * 0.035);
+        c[key] = Array.from({ length: 6 }, () => {
+          const buffer = ctx.createBuffer(stereo ? 2 : 1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+          if (stereo) {                                 // правый канал = тот же шум позже на четверть периода
+            const right = buffer.getChannelData(1), lag = ctx.sampleRate / (4 * centerFreq);
+            for (let i = 0; i < bufferSize; i++) {
+              const x = i - lag, i0 = Math.floor(x), fr = x - i0;
+              const a = i0 >= 0 ? data[i0] : 0, b = i0 + 1 >= 0 && i0 + 1 < bufferSize ? data[i0 + 1] : 0;
+              right[i] = a * (1 - fr) + b * fr;
+            }
+          }
+          return buffer;
+        });
+      }
+      return c[key];
+    }
+    function prepareSounds(ctx) {                       // таблицы волн и шумы — до первого удара
+      phaseTable(ctx, 'sine'); phaseTable(ctx, 'triangle');
+      MATERIALS.forEach(m => { tapBuffers(ctx, m.id, true); tapBuffers(ctx, m.id, false); });
+    }
     function synthTap(ctx, dest, velocity, materialId, t) {
-      const centerFreq = materialId === 'wood' ? 950 : materialId === 'crystal' ? 3200 : 1850;
-      const stereo = state.output === 'stereo';
-      const bufferSize = Math.floor(ctx.sampleRate * 0.035);
-      const buffer = ctx.createBuffer(stereo ? 2 : 1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
-      }
-      if (stereo) {                                     // правый канал = тот же шум позже на четверть периода
-        const right = buffer.getChannelData(1), lag = ctx.sampleRate / (4 * centerFreq);
-        for (let i = 0; i < bufferSize; i++) {
-          const x = i - lag, i0 = Math.floor(x), fr = x - i0;
-          const a = i0 >= 0 ? data[i0] : 0, b = i0 + 1 >= 0 && i0 + 1 < bufferSize ? data[i0 + 1] : 0;
-          right[i] = a * (1 - fr) + b * fr;
-        }
-      }
+      const variants = tapBuffers(ctx, materialId, state.output === 'stereo');
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = variants[(Math.random() * variants.length) | 0];
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.value = centerFreq;
-      filter.Q.value = 2.5;
+      filter.frequency.value = TAP_FREQ[materialId];
+      filter.Q.value = 1.4;
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.gain.setValueAtTime(velocity * 0.16, t);
+      gain.gain.setValueAtTime(velocity * 0.13, t);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
       noise.connect(filter);
       filter.connect(gain);
@@ -1855,8 +1980,8 @@
     function synthNote(ctx, dest, noteObj, velocity, brightness, t) {
       const mat = getCurrentMaterial();
       synthToneField(ctx, dest, noteObj, velocity, brightness, t);
-      const guFactor = noteObj.isDing ? 1.0 : 0.35;
-      synthHelmholtz(ctx, dest, calcHelmholtzFreq(getCurrentSize()), velocity * mat.guGain * guFactor * 0.55, 0.42, t);
+      const guFactor = noteObj.isDing ? 1.0 : 0.45;
+      synthHelmholtz(ctx, dest, calcHelmholtzFreq(getCurrentSize()), velocity * mat.guGain * guFactor * 0.55, 0.6, t);
       synthTap(ctx, dest, velocity, mat.id, t);
     }
 
@@ -1922,12 +2047,12 @@
     function renderSizeSelector() {
       const container = document.getElementById('size-selector');
       container.innerHTML = '';
-      SIZES.forEach(size => {
+      [...SIZES, customSize()].forEach(size => {
         const fH = calcHelmholtzFreq(size).toFixed(1);
         const isSelected = size.id === state.sizeId;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
+        btn.className = `p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${size.id === 'custom' ? 'col-span-2' : ''} ${
           isSelected
             ? 'bg-sky-500/15 border-sky-400/60 text-white shadow-inner'
             : 'bg-slate-900/70 border-white/10 text-slate-300 hover:border-white/25'
@@ -1938,7 +2063,7 @@
             <span class="text-xs font-semibold">${size.name}</span>
             <span class="mono text-[11px] ${isSelected ? 'text-sky-300' : 'text-slate-400'}">${fH} Гц</span>
           </div>
-          <div class="text-[11px] text-slate-400 mt-1">${size.inch} · V=${size.volumeLiters}л</div>
+          <div class="text-[11px] text-slate-400 mt-1">${size.id === 'custom' ? `V=${size.volumeLiters}л · Гу ${size.guDiameterCm.toFixed(1)} см` : `${size.inch} · V=${size.volumeLiters}л`}</div>
         `;
         btn.addEventListener('click', () => {
           state.sizeId = size.id;
@@ -2074,20 +2199,22 @@
     }
 
     // Вспышка лепестка и волна
+    // Вспышка лепестка и волна: без чтения размеров страницы (это тормозило отклик)
     function flashPad(noteId) {
       const pad = document.getElementById(`pad-${noteId}`);
       const rippleLayer = document.getElementById('ripple-layer');
       if (!pad || !rippleLayer) return;
-      pad.classList.remove('active-hit');
-      void pad.offsetWidth;
-      pad.classList.add('active-hit');
-      setTimeout(() => pad.classList.remove('active-hit'), 160);
+      if (pad.animate) {
+        pad.animate([{ transform: 'scale(0.94)', filter: 'brightness(1.38)' }, { transform: 'scale(1)', filter: 'brightness(1)' }],
+                    { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      }
+      const l = parseFloat(pad.style.left), tp = parseFloat(pad.style.top), w = parseFloat(pad.style.width);
       const ripple = document.createElement('div');
       ripple.className = 'hit-ripple';
-      ripple.style.left = `${pad.offsetLeft + pad.offsetWidth / 2}px`;
-      ripple.style.top = `${pad.offsetTop + pad.offsetHeight / 2}px`;
-      ripple.style.width = `${pad.offsetWidth}px`;
-      ripple.style.height = `${pad.offsetHeight}px`;
+      ripple.style.left = `${l + w / 2}%`;
+      ripple.style.top = `${tp + w / 2}%`;
+      ripple.style.width = `${w}%`;
+      ripple.style.height = `${w}%`;
       rippleLayer.appendChild(ripple);
       setTimeout(() => ripple.remove(), 680);
     }
@@ -2100,11 +2227,9 @@
       const now = audioCtx.currentTime;
       const t = when === undefined ? now : Math.max(now, when);
       synthNote(audioCtx, busIn, noteObj, velocity, brightness, t);
-      const delayMs = Math.max(0, (t - now) * 1000);
-      setTimeout(() => {
-        flashPad(noteId);
-        updateTelemetry(noteObj);
-      }, delayMs);
+      const delayMs = (t - now) * 1000;
+      if (delayMs < 4) { flashPad(noteId); updateTelemetry(noteObj); }
+      else setTimeout(() => { flashPad(noteId); updateTelemetry(noteObj); }, delayMs);
     }
 
     // Аккорд: перебор (85 мс между пальцами) или одновременно; удары ставятся по часам звука
@@ -2124,7 +2249,41 @@
 
     function settingsSummary() {
       const size = getCurrentSize(), mat = getCurrentMaterial();
-      return `${mat.name} · ${size.inch.split(' ')[0]} · ${state.tuning === 'just' ? 'JI' : '12-TET'} · ${state.output === 'stereo' ? 'стерео 90°' : 'моно'}`;
+      return `${mat.name} ${currentThickness()} мм · ${size.id === 'custom' ? size.inch : size.inch.split(' ')[0]} · ${state.tuning === 'just' ? 'JI' : '12-TET'} · ${state.output === 'stereo' ? 'стерео 90°' : 'моно'}`;
+    }
+
+    // Цифры корпуса, материала и ползунки (без перерисовки лепестков — быстро, для ползунков)
+    function updateStats() {
+      const size = getCurrentSize();
+      const mat = getCurrentMaterial();
+      const eff = effectiveMaterial();
+      const fH = calcHelmholtzFreq(size);
+      const gu = noteNameAt432(fH);
+      const h = currentThickness();
+
+      document.getElementById('helmholtz-badge').textContent = `f_H = ${fH.toFixed(1)} Гц`;
+      document.getElementById('stat-volume').textContent = `${size.volumeLiters.toFixed(1)} л`;
+      document.getElementById('stat-gu').textContent = `${size.guDiameterCm.toFixed(1)} см`;
+      document.getElementById('stat-gu-note').textContent = `${gu.name} ${centsText(gu.cents)}`;
+      document.getElementById('btn-gu-freq').textContent = `${fH.toFixed(1)} Гц`;
+      document.getElementById('telemetry-gu').textContent = fH.toFixed(1);
+
+      const vIn = document.getElementById('in-volume'), gIn = document.getElementById('in-gu'), tIn = document.getElementById('in-thick');
+      if (document.activeElement !== vIn) vIn.value = size.volumeLiters;
+      if (document.activeElement !== gIn) gIn.value = size.guDiameterCm;
+      document.getElementById('val-volume').textContent = `${size.volumeLiters.toFixed(1)} л`;
+      document.getElementById('val-gu').textContent = `${size.guDiameterCm.toFixed(1)} см`;
+      tIn.min = mat.thick.min; tIn.max = mat.thick.max; tIn.step = mat.thick.step;
+      if (document.activeElement !== tIn) tIn.value = h;
+      document.getElementById('val-thick').textContent = `${h.toFixed(2)} мм${h === mat.thick.def ? ' (обычная)' : ''}`;
+
+      document.getElementById('rt60-badge').textContent = `RT60: ${eff.rt60.toFixed(1)} с`;
+      document.getElementById('stat-rt60').textContent = `${eff.rt60.toFixed(2)} с`;
+      document.getElementById('stat-delta').textContent = `${(6.908 / eff.rt60).toFixed(2)} с⁻¹`;
+      document.getElementById('stat-harmonics').textContent = `1 : ${eff.harmonics[1].toFixed(2)} : ${eff.harmonics[2].toFixed(2)}`;
+      document.getElementById('material-desc').textContent = mat.description;
+      document.getElementById('settings-summary').textContent = settingsSummary();
+      document.getElementById('handpan-shell').style.transform = `scale(${size.scaleVisual})`;
     }
 
     function updateAllUI() {
@@ -2154,6 +2313,7 @@
       renderSizeSelector();
       renderMaterialSelector();
       renderToneFields();
+      updateStats();
     }
 
     function updateTelemetry(noteObj) {
@@ -2180,12 +2340,13 @@
       if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
       else window.addEventListener('resize', resizeCanvas);
 
-      let idleFrames = 0;
+      let idleFrames = 0, frame = 0;
       function draw() {
         requestAnimationFrame(draw);
+        if ((frame++ & 1) === 1) return;                 // 30 кадров в секунду достаточно
         const quiet = voices.size === 0;
         idleFrames = quiet ? idleFrames + 1 : 0;
-        if (idleFrames > 90) return;                     // тишина больше 1,5 с: не перерисовываем
+        if (idleFrames > 45) return;                     // тишина больше 1,5 с: не перерисовываем
 
         const w = canvas.width, h = canvas.height;
         ctx.fillStyle = '#070a10';
@@ -2213,7 +2374,7 @@
         ctx.strokeStyle = mat.id === 'wood' ? '#f59e0b' : mat.id === 'copper' ? '#fb923c' : mat.id === 'crystal' ? '#7dd3fc' : '#38bdf8';
         ctx.beginPath();
         const sliceWidth = w / timeData.length;
-        for (let i = 0, x = 0; i < timeData.length; i++, x += sliceWidth) {
+        for (let i = 0, x = 0; i < timeData.length; i += 2, x += 2 * sliceWidth) {
           const y = (timeData[i] / 128.0) * h / 2;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
@@ -2261,7 +2422,6 @@
       }
       registerProcessor('handpan-recorder', HandpanRecorder);
     `;
-    let workletReady = null;
     const rec = { on: false, stopping: false, node: null, sink: null, chunks: [], samples: 0, sampleRate: 48000, timer: null };
 
     const toI16 = x => { const s = x > 1 ? 1 : x < -1 ? -1 : x; return Math.round(s < 0 ? s * 32768 : s * 32767); };
@@ -2280,11 +2440,7 @@
 
     async function createRecorderNode(ctx) {
       if (ctx.audioWorklet && window.AudioWorkletNode) {
-        if (!workletReady) {
-          const url = URL.createObjectURL(new Blob([REC_WORKLET], { type: 'application/javascript' }));
-          workletReady = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
-        }
-        await workletReady;
+        await loadWorklets(ctx);
         const node = new AudioWorkletNode(ctx, 'handpan-recorder', {
           numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
           channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers'
@@ -2433,6 +2589,27 @@
         state.chordMode = 'strum'; saveState(); renderModeButtons();
       });
 
+      // Свой корпус: объём и отверстие Гу
+      const onSizeInput = () => {
+        state.sizeId = 'custom';
+        state.custom.volumeLiters = parseFloat(document.getElementById('in-volume').value);
+        state.custom.guDiameterCm = parseFloat(document.getElementById('in-gu').value);
+        renderSizeSelector();
+        updateStats();
+      };
+      ['in-volume', 'in-gu'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', onSizeInput);
+        el.addEventListener('change', () => { onSizeInput(); saveState(); hitGu(0.65, 0.55); });
+      });
+      // Толщина оболочки текущего материала
+      const thickIn = document.getElementById('in-thick');
+      thickIn.addEventListener('input', () => { state.thickness[state.materialId] = parseFloat(thickIn.value); updateStats(); });
+      thickIn.addEventListener('change', () => {
+        state.thickness[state.materialId] = parseFloat(thickIn.value);
+        saveState(); updateStats(); triggerNote('D3', 0.72, 0.65);
+      });
+
       // Настройки: открыть / закрыть
       const settingsBtn = document.getElementById('btn-settings');
       const panel = document.getElementById('settings-panel');
@@ -2486,6 +2663,8 @@
       renderChordKeyboard();
       bindControls();
       startVisualizer();
+      // Звук готовится заранее: первый удар не ждёт загрузки обработчика и таблиц
+      try { prepareSounds(initAudio(false)); } catch (e) { console.warn(e); }
     });
   </script>
   <script src="../pages.js"></script>
