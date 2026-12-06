@@ -113,13 +113,17 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
             <div class="brightness">
                 <span>🔆</span>
                 <input type="range" id="brightnessSlider" min="0.3" max="3.0" step="0.02" value="2.1">
+                <span title="Длина луча 100% на экране, см">📏</span>
+                <input type="number" id="rayCmInput" value="4" min="1" max="12" step="0.5" title="Длина луча 100%, см"
+                       style="width: 46px; background: var(--panel-2); color: white; border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; font-size: 12px; font-family: monospace; text-align: center; user-select: text;">
+                <span style="font-size: 11px; color: var(--muted);">см</span>
             </div>
             <button id="summaryBtn" class="summary-btn" disabled>📊 Резюме</button>
             <div class="analysis-settings" title="Меньше окно = точнее по времени. Шаг = частота обновления экрана.">
                 <span>Окно:</span>
                 <input type="number" id="winSecInput" value="7.0" min="0.5" max="30" step="0.1" title="Размер окна в секундах">
                 <span>Шаг:</span>
-                <input type="number" id="stepSecInput" value="5.0" min="0.1" max="30" step="0.1" title="Шаг между кадрами в секундах">
+                <input type="number" id="stepSecInput" value="1.0" min="0.1" max="30" step="0.1" title="Шаг между кадрами в секундах">
                 <span>с</span>
                 <button id="reanalyzeBtn" disabled title="Пересчитать">↻</button>
             </div>
@@ -229,7 +233,8 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
         </ul>
         <p><strong>Спектрограмма</strong> показывает реальные пики. Длина луча нелинейно сжимается в зависимости от амплитуды, но цвета остаются привязанными к абсолютной шкале.</p>
         <p><strong>Сброс</strong> масштаба и значений порога по нажатию кнопки ⟳ "сброс"</p>
-        <p><strong>Наклон (G,H,J,K,L):</strong> помогает визуально выделить пики. J – вид сверху (точные измерения).</p>
+        <p><strong>Наклон (G,H,J,K,L):</strong> помогает визуально выделить пики. J – вид сверху (точные измерения). Луч выходит из каждой вершины карты (один луч на резонанс), сильные лучи рисуются поверх слабых.</p>
+        <p><strong>📏 Длина луча:</strong> длина луча при 100% в сантиметрах экрана (по умолчанию 4 см). Размер экрана браузер точно не сообщает, поэтому подстройте значение под свой телефон или монитор.</p>
         <p><strong>Яркость:</strong> регулирует общую интенсивность.</p>
         
         <p style="color:#ffaa44; margin-top:15px;"><strong>⏱️ Окно и Шаг:</strong></p>
@@ -242,8 +247,10 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
         </ul>
         
         <p style="color:#ffaa44; margin-top:15px;"><strong>⏳ Время анализа, память и прогноз:</strong></p>
-        <p>Кол-во снимков = (Длительность − Окно) / Шаг + 1. Уменьшение шага в 2 раза удваивает и время анализа, и потребление памяти. Все спектры хранятся в памяти воркера, чтобы можно было мгновенно переключаться между кадрами.</p>
-        <p><b>Калибровка и прогноз времени:</b> прямо во время старта анализа движок замеряет скорость обработки первых 5 кадров. На основе этой скорости и поправочного коэффициента (для мобильных устройств учитывается нагрев процессора) показывается всплывающее окно с примерным временем ожидания. В процессе обработки статусная строка показывает точный обратный отсчет.</p>
+        <p>Кол-во снимков = (Длительность − Окно) / Шаг + 1. Уменьшение шага в 2 раза удваивает и время анализа, и потребление памяти. Спектры хранятся в памяти воркеров, чтобы можно было мгновенно переключаться между кадрами.</p>
+        <p><b>Потоковый анализ:</b> файл считается кусками сразу в нескольких потоках (по числу ядер), начиная с начала. Первый кадр появляется почти сразу; готовые кадры можно листать и слушать, пока остальные досчитываются. Ещё не готовый кадр показан надписью «считается». СТОП оставляет готовые кадры.</p>
+        <p><b>Ускорение:</b> всё нужное лежит ниже 2.53 кГц, поэтому сигнал сначала прореживается до ~5.5 кГц (фильтр с подавлением 90 дБ). Частотное разрешение не меняется, а преобразование Фурье в 8 раз короче; оба канала считаются одним комплексным преобразованием. Шаг округляется до кратного 8 отсчётам (доли миллисекунды).</p>
+        <p><b>Прогноз времени:</b> после первых кадров показывается всплывающее окно с ожидаемым временем, статусная строка ведёт обратный отсчёт.</p>
         <p><b>Мягкое предупреждение (> 3000 снимков):</b> появляется жёлтый Toast при загрузке файла. Анализ продолжается, но на слабых устройствах возможны подвисания.</p>
         <p><b>Жёсткий лимит (50 000 снимков):</b> при превышении анализ останавливается с сообщением в статусной строке. Это защита от падения браузера. Программа не «падает» — она корректно прерывается.</p>
         <p><b>Правило:</b> <code>Длительность / Шаг &lt; 3000</code> для комфортной работы. Окно 1–2с + шаг 0.5–1с — оптимум для синхронизации с плеером.</p>
@@ -358,7 +365,7 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
     const BEAT_STEP = 0.1;
     const CARRIER_BINS = Math.floor((MAX_CARRIER - MIN_CARRIER) / CARRIER_STEP) + 1;
     const BEAT_BINS = Math.floor((MAX_BEAT - MIN_BEAT) / BEAT_STEP) + 1;
-    const MAP_CACHE_SIZE = 24;
+    const MAP_CACHE_SIZE = 6;          // карта ~5.5 МБ, держим немного
 
     function parseWavFile(arrayBuffer) {
         const view = new DataView(arrayBuffer);
@@ -438,51 +445,45 @@ const CARRIER_STEP = ${CARRIER_STEP};
 const BEAT_STEP = ${BEAT_STEP};
 const CARRIER_BINS = ${CARRIER_BINS};
 const BEAT_BINS = ${BEAT_BINS};
+// ===== Ядро анализа (работает в каждом Web Worker) =====
+// Идея ускорения: всё нужное лежит ниже ~2.53 кГц, поэтому сигнал сначала прореживается
+// (фильтр + каждый 2-й отсчёт, несколько раз) до ~5.5 кГц. Разрешение по частоте то же
+// (окно и шаг по Гц не меняются), а БПФ в 8 раз короче. Оба канала считаются одним
+// комплексным БПФ (L — действительная часть, R — мнимая).
 
 class FFT {
   constructor(size) {
     this.size = size;
-    this.bitReversal = new Uint32Array(size);
-    this.sinCos = new Float64Array(size * 2);
     const bits = Math.log2(size);
     if (!Number.isInteger(bits)) throw new Error('FFT size must be power of 2');
+    this.rev = new Uint32Array(size);
     for (let i = 0; i < size; i++) {
-      let rev = 0;
-      for (let j = 0; j < bits; j++) {
-        if (i & (1 << j)) rev |= 1 << (bits - 1 - j);
-      }
-      this.bitReversal[i] = rev;
+      let r = 0;
+      for (let j = 0; j < bits; j++) if (i & (1 << j)) r |= 1 << (bits - 1 - j);
+      this.rev[i] = r;
     }
-    for (let i = 0; i < size; i++) {
-      const angle = -2 * Math.PI * i / size;
-      this.sinCos[i * 2] = Math.cos(angle);
-      this.sinCos[i * 2 + 1] = Math.sin(angle);
+    this.cos = new Float64Array(size / 2);
+    this.sin = new Float64Array(size / 2);
+    for (let i = 0; i < size / 2; i++) {
+      const a = -2 * Math.PI * i / size;
+      this.cos[i] = Math.cos(a);
+      this.sin[i] = Math.sin(a);
     }
   }
-  forward(samples, real, imag) {
-    const n = this.size;
-    for (let i = 0; i < n; i++) {
-      real[i] = samples[this.bitReversal[i]] || 0;
-      imag[i] = 0;
-    }
-    for (let len = 2; len <= n; len *= 2) {
-      const half = len / 2;
-      const step = n / len;
+  // На входе xr, xi (длина size), на выходе re, im
+  forward(xr, xi, re, im) {
+    const n = this.size, rev = this.rev, C = this.cos, S = this.sin;
+    for (let i = 0; i < n; i++) { const r = rev[i]; re[i] = xr[r]; im[i] = xi[r]; }
+    for (let len = 2; len <= n; len <<= 1) {
+      const half = len >> 1, step = n / len;
       for (let i = 0; i < n; i += len) {
-        for (let j = 0; j < half; j++) {
-          const idx = i + j;
-          const revIdx = i + j + half;
-          const angleIdx = j * step;
-          const cos = this.sinCos[angleIdx * 2];
-          const sin = this.sinCos[angleIdx * 2 + 1];
-          const re = real[revIdx];
-          const im = imag[revIdx];
-          const tre = re * cos - im * sin;
-          const tim = re * sin + im * cos;
-          real[revIdx] = real[idx] - tre;
-          imag[revIdx] = imag[idx] - tim;
-          real[idx] += tre;
-          imag[idx] += tim;
+        for (let j = 0, k = 0; j < half; j++, k += step) {
+          const a = i + j, b = a + half;
+          const c = C[k], s = S[k];
+          const br = re[b], bi = im[b];
+          const tr = br * c - bi * s, ti = br * s + bi * c;
+          re[b] = re[a] - tr; im[b] = im[a] - ti;
+          re[a] += tr; im[a] += ti;
         }
       }
     }
@@ -490,8 +491,8 @@ class FFT {
 }
 
 function blackmanWindow(length) {
-  if (length <= 1) return new Float32Array([1]);
-  const win = new Float32Array(length);
+  if (length <= 1) return new Float64Array([1]);
+  const win = new Float64Array(length);
   for (let n = 0; n < length; n++) {
     const t = (2 * Math.PI * n) / (length - 1);
     win[n] = 0.42 - 0.5 * Math.cos(t) + 0.08 * Math.cos(2 * t);
@@ -499,11 +500,61 @@ function blackmanWindow(length) {
   return win;
 }
 
+function besselI0(x) {
+  let s = 1, t = 1;
+  for (let k = 1; k < 50; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; if (t < 1e-12 * s) break; }
+  return s;
+}
+
+// ФНЧ с окном Кайзера, симметричный (нулевая фаза относительно центра)
+function designLowpass(fs, fPass, fStop, atten) {
+  const dw = (fStop - fPass) / fs;
+  let N = Math.ceil((atten - 7.95) / (14.36 * dw)) + 1;
+  if (N % 2 === 0) N++;
+  const beta = atten > 50 ? 0.1102 * (atten - 8.7) : 0.5842 * Math.pow(atten - 21, 0.4) + 0.07886 * (atten - 21);
+  const fc = (fPass + fStop) / 2 / fs;
+  const M = (N - 1) / 2, h = new Float64Array(N), i0b = besselI0(beta);
+  let sum = 0;
+  for (let k = 0; k < N; k++) {
+    const m = k - M;
+    const sinc = m === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * m) / (Math.PI * m);
+    const w = besselI0(beta * Math.sqrt(1 - (m / M) * (m / M))) / i0b;
+    h[k] = sinc * w; sum += h[k];
+  }
+  for (let k = 0; k < N; k++) h[k] /= sum;
+  return h;
+}
+
+// План прореживания: сколько раз делить на 2 и какими фильтрами
+function decimationPlan(sampleRate, fMax) {
+  const stages = [];
+  let fs = sampleRate;
+  while (fs / 2 >= 2 * fMax + 150) {
+    const fsOut = fs / 2;
+    stages.push(designLowpass(fs, fMax, fsOut - fMax, 90));
+    fs = fsOut;
+  }
+  return { stages, factor: Math.round(sampleRate / fs), rate: fs };
+}
+
+// Фильтр + каждый 2-й отсчёт. y[m] соответствует x[2m] (фильтр по центру, без сдвига)
+function decimate2(x, h) {
+  const n = x.length, outLen = n >> 1, N = h.length, M = (N - 1) >> 1;
+  const y = new Float64Array(outLen);
+  for (let m = 0; m < outLen; m++) {
+    const c = 2 * m;
+    let acc = 0;
+    const k0 = Math.max(0, M - c), k1 = Math.min(N - 1, M + (n - 1 - c));
+    let idx = c - M + k0;
+    for (let k = k0; k <= k1; k++, idx++) acc += h[k] * x[idx];
+    y[m] = acc;
+  }
+  return y;
+}
+
 function pickFftSize(winSamples) {
   let size = 1;
   while (size < winSamples) size *= 2;
-  if (size < 32768) size = 32768;
-  if (size > 524288) size = 524288;
   return size;
 }
 
@@ -515,8 +566,7 @@ function wrapPi(x) {
 
 function refineFreqByPhase(fTarget, phaseCur, phasePrev, freqStartHz, stepHz, freqCount, dt) {
   if (!phasePrev) return null;
-  const binF = (fTarget - freqStartHz) / stepHz;
-  const binIdx = Math.round(binF);
+  const binIdx = Math.round((fTarget - freqStartHz) / stepHz);
   if (binIdx < 0 || binIdx >= freqCount) return null;
   const fBin = freqStartHz + binIdx * stepHz;
   const dphi = wrapPi(phaseCur[binIdx] - phasePrev[binIdx]);
@@ -527,327 +577,212 @@ function refineFreqByPhase(fTarget, phaseCur, phasePrev, freqStartHz, stepHz, fr
   return refined;
 }
 
-// Возвращает плоский Float32Array: [carrier1, beat1, amp1, carrier2, beat2, amp2, ...]
-function extractPeaksForFrame(map, phaseL, phaseR, phasePrevL, phasePrevR, freqStartHz, stepHz, freqCount, dt) {
-  const peaks = []; // обычный массив для накопления
-  for (let ci = 1; ci < CARRIER_BINS - 1; ci++) {
-    for (let bi = 1; bi < BEAT_BINS - 1; bi++) {
-      const val = map[ci][bi];
-      if (val < 0.01) continue; // ОТСЕКАЕМ СЛАБЫЙ ШУМ (1%), чтобы не плодить мусор
-      let isMax = true;
-      for (let di = -1; di <= 1 && isMax; di++) {
-        for (let dj = -1; dj <= 1; dj++) {
-          if (di === 0 && dj === 0) continue;
-          if (map[ci + di][bi + dj] > val) { isMax = false; break; }
-        }
-      }
-      if (!isMax) continue;
+// Карта «несущая × биения»: sqrt(L(c − b/2) · R(c + b/2)).
+// fL = c − b/2 и fR = c + b/2 всегда лежат на сетке с шагом G = 0.05 Гц, поэтому корни спектров
+// один раз пересчитываются на эту сетку, и каждая клетка карты — одно умножение.
+const GRID = BEAT_STEP / 2;
+const C_MUL = Math.round(CARRIER_STEP / GRID);     // несущая ci → индекс сетки C_MUL·ci
+const GRID_N = Math.round(MAX_CARRIER / GRID) + 1;
+const gL = new Float32Array(GRID_N), gR = new Float32Array(GRID_N);
+function toGrid(g, spec, freqStart, stepHz, freqCount) {
+  const freqEnd = freqStart + (freqCount - 1) * stepHz;
+  for (let k = 0; k < GRID_N; k++) {
+    const f = MIN_CARRIER + k * GRID;
+    if (f < freqStart || f > freqEnd) { g[k] = 0; continue; }
+    const b = (f - freqStart) / stepHz;
+    const i0 = Math.floor(b), i1 = Math.min(i0 + 1, freqCount - 1), fr = b - i0;
+    const a = spec[i0] * (1 - fr) + spec[i1] * fr;
+    g[k] = a > 0 ? Math.sqrt(a) : 0;
+  }
+}
+function fillMap(out, nL, nR, scale, freqStart, stepHz, freqCount) {
+  toGrid(gL, nL, freqStart, stepHz, freqCount);
+  toGrid(gR, nR, freqStart, stepHz, freqCount);
+  for (let ci = 0; ci < CARRIER_BINS; ci++) {
+    const rowBase = ci * BEAT_BINS, c = C_MUL * ci;
+    out[rowBase] = 0;
+    for (let bi = 1; bi < BEAT_BINS; bi++) {
+      const kL = c - bi, kR = c + bi;
+      out[rowBase + bi] = (kL < 0 || kR >= GRID_N) ? 0 : gL[kL] * gR[kR] * scale;
+    }
+  }
+}
 
-      let sumAmpC = 0, sumCf = 0;
+// Пики карты: [carrier, beat, amp, …]
+function extractPeaks(map, phaseL, phaseR, phasePrevL, phasePrevR, freqStartHz, stepHz, freqCount, dt) {
+  const peaks = [];
+  const B = BEAT_BINS;
+  for (let ci = 1; ci < CARRIER_BINS - 1; ci++) {
+    const row = ci * B;
+    for (let bi = 1; bi < B - 1; bi++) {
+      const val = map[row + bi];
+      if (val < 0.01) continue;
+      if (map[row + bi - 1] > val || map[row + bi + 1] > val ||
+          map[row - B + bi - 1] > val || map[row - B + bi] > val || map[row - B + bi + 1] > val ||
+          map[row + B + bi - 1] > val || map[row + B + bi] > val || map[row + B + bi + 1] > val) continue;
+
+      let sumA = 0, sumF = 0;
       for (let dc = -2; dc <= 2; dc++) {
         const ic = ci + dc;
-        if (ic >= 0 && ic < CARRIER_BINS) { const a = map[ic][bi]; sumAmpC += a; sumCf += a * dc; }
+        if (ic >= 0 && ic < CARRIER_BINS) { const a = map[ic * B + bi]; sumA += a; sumF += a * dc; }
       }
-      let xOffset = sumAmpC > 1e-9 ? sumCf / sumAmpC : 0;
-      xOffset = Math.max(-0.8, Math.min(0.8, xOffset));
-
-      let sumAmpB = 0, sumBf = 0;
+      let xOff = sumA > 1e-9 ? sumF / sumA : 0;
+      xOff = Math.max(-0.8, Math.min(0.8, xOff));
+      sumA = 0; sumF = 0;
       for (let db = -2; db <= 2; db++) {
         const ib = bi + db;
-        if (ib >= 0 && ib < BEAT_BINS) { const a = map[ci][ib]; sumAmpB += a; sumBf += a * db; }
+        if (ib >= 0 && ib < B) { const a = map[row + ib]; sumA += a; sumF += a * db; }
       }
-      let yOffset = sumAmpB > 1e-9 ? sumBf / sumAmpB : 0;
-      yOffset = Math.max(-0.8, Math.min(0.8, yOffset));
+      let yOff = sumA > 1e-9 ? sumF / sumA : 0;
+      yOff = Math.max(-0.8, Math.min(0.8, yOff));
 
-      let exactCarrier = MIN_CARRIER + (ci + xOffset) * CARRIER_STEP;
-      let exactBeat = MIN_BEAT + (bi + yOffset) * BEAT_STEP;
+      let exactCarrier = MIN_CARRIER + (ci + xOff) * CARRIER_STEP;
+      let exactBeat = MIN_BEAT + (bi + yOff) * BEAT_STEP;
 
       if (phasePrevL && phasePrevR) {
-        const fL = exactCarrier - exactBeat / 2;
-        const fR = exactCarrier + exactBeat / 2;
+        const fL = exactCarrier - exactBeat / 2, fR = exactCarrier + exactBeat / 2;
         const refL = refineFreqByPhase(fL, phaseL, phasePrevL, freqStartHz, stepHz, freqCount, dt);
         const refR = refineFreqByPhase(fR, phaseR, phasePrevR, freqStartHz, stepHz, freqCount, dt);
         if (refL !== null && refR !== null && refR > refL) {
-          const newBeat = refR - refL;
-          const newCarrier = (refL + refR) / 2;
-          if (Math.abs(newBeat - exactBeat) < 2.0 && Math.abs(newCarrier - exactCarrier) < 10.0) {
-            exactBeat = newBeat;
-            exactCarrier = newCarrier;
-          }
+          const nb = refR - refL, nc = (refL + refR) / 2;
+          if (Math.abs(nb - exactBeat) < 2.0 && Math.abs(nc - exactCarrier) < 10.0) { exactBeat = nb; exactCarrier = nc; }
         }
       }
 
       let amp = val;
       for (let dc = -2; dc <= 2; dc++) {
+        const ic = ci + dc;
+        if (ic < 0 || ic >= CARRIER_BINS) continue;
         for (let db = -2; db <= 2; db++) {
-          const ic = ci + dc, ib = bi + db;
-          if (ic >= 0 && ic < CARRIER_BINS && ib >= 0 && ib < BEAT_BINS) {
-            if (map[ic][ib] > amp) amp = map[ic][ib];
-          }
+          const ib = bi + db;
+          if (ib >= 0 && ib < B && map[ic * B + ib] > amp) amp = map[ic * B + ib];
         }
       }
-
       peaks.push(exactCarrier, exactBeat, Math.min(1, Math.max(0, amp)));
     }
   }
   return new Float32Array(peaks);
 }
 
-let WS = {
-  leftSpectrums: null,
-  rightSpectrums: null,
-  maxAmps: null,
-  stepHz: 0, freqStart: 0, freqCount: 0, sampleRate: 0,
-  carrierBins: 0, beatBins: 0,
-  analysisLen: 0
-};
+// ---- Состояние воркера ----
+let CFG = null;          // параметры анализа (одинаковые у всех воркеров)
+let PLAN = null;
+const SPEC = new Map();  // кадр → { L: Uint16Array, R: Uint16Array } (нормированные спектры для карты)
+let work = null;         // буферы БПФ и карты
 
-function computeMapForFrame(frame) {
-  const { leftSpectrums, rightSpectrums, maxAmps, stepHz, freqStart, freqCount } = WS;
-  const L = leftSpectrums[frame];
-  const R = rightSpectrums[frame];
-  const maxAmp = maxAmps[frame];
-  const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
-
-  const carrierBins = CARRIER_BINS;
-  const beatBins = BEAT_BINS;
-  const flat = new Uint16Array(carrierBins * beatBins);
-  const freqEnd = freqStart + (freqCount - 1) * stepHz;
-
-  const getAmp = (spec, freq) => {
-    if (freq < freqStart || freq > freqEnd) return 0;
-    const bin = (freq - freqStart) / stepHz;
-    const idx0 = Math.floor(bin);
-    const idx1 = Math.min(idx0 + 1, freqCount - 1);
-    const frac = bin - idx0;
-    return (spec[idx0] * (1 - frac) + spec[idx1] * frac) * inv;
+function setup(cfg) {
+  CFG = cfg;
+  PLAN = decimationPlan(cfg.sampleRate, MAX_CARRIER + MAX_BEAT / 2);
+  const n = cfg.fftSize;
+  work = {
+    fft: new FFT(n),
+    xr: new Float64Array(n), xi: new Float64Array(n),
+    re: new Float64Array(n), im: new Float64Array(n),
+    win: blackmanWindow(cfg.analysisLen),
+    map: new Float32Array(CARRIER_BINS * BEAT_BINS),
+    nL: new Float32Array(cfg.freqCount), nR: new Float32Array(cfg.freqCount)
   };
+  SPEC.clear();
+}
 
-  const sqrt = Math.sqrt;
-  for (let ci = 0; ci < carrierBins; ci++) {
-    const carrier = MIN_CARRIER + ci * CARRIER_STEP;
-    const rowBase = ci * beatBins;
-    for (let bi = 1; bi < beatBins; bi++) {
-      const beat = MIN_BEAT + bi * BEAT_STEP;
-      const fL = carrier - beat / 2;
-      const fR = carrier + beat / 2;
-      if (fL < 0 || fR > MAX_CARRIER) continue;
-      const aL = getAmp(L, fL);
-      if (aL === 0) continue;
-      const aR = getAmp(R, fR);
-      if (aR === 0) continue;
-      const v = sqrt(aL * aR);
-      flat[rowBase + bi] = v * 65535 | 0;
+// Блок кадров: аудио-кусок на исходной частоте → прореживание → кадры
+// job: { frames: [first..last], leadIn: bool, sliceStart, left, right }
+async function runBlock(job, post, yieldFn) {
+  const { analysisLen, fftSize, stepD, minBin, freqCount, freqStart, stepHz, dt } = CFG;
+  let L = job.left, R = job.right;
+  for (const h of PLAN.stages) { L = decimate2(L, h); R = decimate2(R, h); }
+  const D = PLAN.factor;
+  const w = work;
+  let prevL = null, prevR = null;
+  const first = job.leadIn ? job.first - 1 : job.first;
+  for (let f = first; f <= job.last; f++) {
+    const off = (f * CFG.stepSamples - job.sliceStart) / D;   // целое: всё кратно D
+    w.xr.fill(0); w.xi.fill(0);
+    for (let j = 0; j < analysisLen; j++) {
+      const idx = off + j, wj = w.win[j];
+      w.xr[j] = (idx < L.length ? L[idx] : 0) * wj;
+      w.xi[j] = (idx < R.length ? R[idx] : 0) * wj;
     }
+    w.fft.forward(w.xr, w.xi, w.re, w.im);
+    const magL = new Float32Array(freqCount), magR = new Float32Array(freqCount);
+    const phL = new Float32Array(freqCount), phR = new Float32Array(freqCount);
+    let maxAmp = 0;
+    for (let b = 0; b < freqCount; b++) {
+      const k = minBin + b, kn = k === 0 ? 0 : fftSize - k;
+      const zr = w.re[k], zi = w.im[k], nr = w.re[kn], ni = w.im[kn];
+      const lr = (zr + nr) * 0.5, li = (zi - ni) * 0.5;
+      const rr = (zi + ni) * 0.5, ri = (nr - zr) * 0.5;
+      const ml = Math.sqrt(lr * lr + li * li) * D, mr = Math.sqrt(rr * rr + ri * ri) * D;
+      magL[b] = ml; magR[b] = mr;
+      phL[b] = Math.atan2(li, lr); phR[b] = Math.atan2(ri, rr);
+      if (ml > maxAmp) maxAmp = ml;
+      if (mr > maxAmp) maxAmp = mr;
+    }
+    if (f >= job.first) {
+      const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
+      const sL = new Uint16Array(freqCount), sR = new Uint16Array(freqCount);
+      for (let b = 0; b < freqCount; b++) {
+        const a = magL[b] * inv, c = magR[b] * inv;
+        w.nL[b] = a; w.nR[b] = c;
+        sL[b] = (a * 65535 + 0.5) | 0; sR[b] = (c * 65535 + 0.5) | 0;
+      }
+      fillMap(w.map, w.nL, w.nR, 1, freqStart, stepHz, freqCount);
+      const peaks = extractPeaks(w.map, phL, phR, prevL, prevR, freqStart, stepHz, freqCount, dt);
+      SPEC.set(f, { L: sL, R: sR });
+      post({ type: 'frame', frame: f, peaks }, [peaks.buffer]);
+      if (yieldFn) await yieldFn();
+    }
+    prevL = phL; prevR = phR;
   }
+}
+
+function mapForFrame(frame) {
+  const s = SPEC.get(frame);
+  if (!s) return null;
+  const flat = new Uint16Array(CARRIER_BINS * BEAT_BINS);
+  // Спектры в 0…65535: sqrt(aL·aR) сразу в той же шкале
+  fillMap(flat, s.L, s.R, 1, CFG.freqStart, CFG.stepHz, CFG.freqCount);
   return flat;
 }
 
-async function analyzeAudio(left, right, sampleRate, winSec, stepSec, isMobile, onProgress) {
-  const winSamples = Math.floor(winSec * sampleRate);
-  const stepSamples = Math.max(1, Math.floor(stepSec * sampleRate));
-  const totalSamples = left.length;
-
-  if (winSamples < 16) throw new Error('Окно слишком короткое (< 16 сэмплов)');
-  const fftSize = pickFftSize(winSamples);
-  const analysisLen = Math.min(winSamples, fftSize);
-  if (totalSamples < analysisLen) {
-    throw new Error('Файл слишком короткий: нужно >= ' + (analysisLen / sampleRate).toFixed(2) + ' с, у вас ' + (totalSamples / sampleRate).toFixed(2) + ' с');
+// ---- Обмен с основной страницей ----
+const yieldNow = () => new Promise(r => {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); r(); };
+  ch.port2.postMessage(0);
+});
+const queue = [];
+let busy = false;
+async function pump() {
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    const job = queue.shift();
+    try {
+      await runBlock(job, (m, t) => self.postMessage(m, t), yieldNow);
+      self.postMessage({ type: 'block-done' });
+    } catch (err) {
+      self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+    }
   }
-  const numWindows = Math.max(1, Math.floor((totalSamples - analysisLen) / stepSamples) + 1);
-  
-  if (numWindows > 50000) {
-    const minStep = (totalSamples - analysisLen) / 49999 / sampleRate;
-    throw new Error('Слишком много окон (' + numWindows + '). Увеличьте шаг до >= ' + minStep.toFixed(2) + ' с');
-  }
-
-  const actualStepHz = sampleRate / fftSize;
-  const maxBin = Math.min(Math.floor(MAX_CARRIER / actualStepHz), Math.floor(fftSize / 2) - 1);
-  const minBin = Math.max(0, Math.floor(MIN_CARRIER / actualStepHz));
-  const freqCount = maxBin - minBin + 1;
-  const freqStartHz = minBin * actualStepHz;
-
-  const windowFunc = blackmanWindow(analysisLen);
-  const fft = new FFT(fftSize);
-  const leftReal = new Float64Array(fftSize);
-  const leftImag = new Float64Array(fftSize);
-  const rightReal = new Float64Array(fftSize);
-  const rightImag = new Float64Array(fftSize);
-
-  const timeStamps = [];
-  const leftSpectrums = [];
-  const rightSpectrums = [];
-  const maxAmps = [];
-  const peaksPerFrame = []; // Теперь это массив Float32Array
-
-  let prevPhaseL = null, prevPhaseR = null;
-  const dt = stepSec;
-  
-  let calibStart = 0;
-  const CALIB_FRAMES = 5;
-  let smoothedMsPerFrame = 0;
-  let lastTick = 0;
-
-  for (let i = 0; i < numWindows; i++) {
-    if (i === 0) calibStart = performance.now();
-    lastTick = performance.now();
-
-    const start = i * stepSamples;
-    timeStamps.push(start / sampleRate + analysisLen / sampleRate / 2);
-
-    const leftChunk = new Float64Array(fftSize);
-    for (let j = 0; j < analysisLen; j++) leftChunk[j] = left[start + j] * windowFunc[j];
-    fft.forward(leftChunk, leftReal, leftImag);
-    const leftMag = new Float32Array(freqCount);
-    const phaseL = new Float32Array(freqCount);
-    for (let b = 0; b < freqCount; b++) {
-      const re = leftReal[minBin + b], im = leftImag[minBin + b];
-      leftMag[b] = Math.hypot(re, im);
-      phaseL[b] = Math.atan2(im, re);
-    }
-
-    const rightChunk = new Float64Array(fftSize);
-    for (let j = 0; j < analysisLen; j++) rightChunk[j] = right[start + j] * windowFunc[j];
-    fft.forward(rightChunk, rightReal, rightImag);
-    const rightMag = new Float32Array(freqCount);
-    const phaseR = new Float32Array(freqCount);
-    for (let b = 0; b < freqCount; b++) {
-      const re = rightReal[minBin + b], im = rightImag[minBin + b];
-      rightMag[b] = Math.hypot(re, im);
-      phaseR[b] = Math.atan2(im, re);
-    }
-
-    let maxAmp = 0;
-    for (let b = 0; b < freqCount; b++) {
-      if (leftMag[b] > maxAmp) maxAmp = leftMag[b];
-      if (rightMag[b] > maxAmp) maxAmp = rightMag[b];
-    }
-    maxAmps.push(maxAmp);
-
-    const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
-    const map = new Array(CARRIER_BINS);
-    for (let k = 0; k < CARRIER_BINS; k++) map[k] = new Float32Array(BEAT_BINS);
-    const freqEnd = freqStartHz + (freqCount - 1) * actualStepHz;
-    const getAmpN = (spec, freq) => {
-      if (freq < freqStartHz || freq > freqEnd) return 0;
-      const bin = (freq - freqStartHz) / actualStepHz;
-      const idx0 = Math.floor(bin);
-      const idx1 = Math.min(idx0 + 1, freqCount - 1);
-      const frac = bin - idx0;
-      return (spec[idx0] * (1 - frac) + spec[idx1] * frac) * inv;
-    };
-    for (let ci = 0; ci < CARRIER_BINS; ci++) {
-      const carrier = MIN_CARRIER + ci * CARRIER_STEP;
-      const row = map[ci];
-      for (let bi = 1; bi < BEAT_BINS; bi++) {
-        const beat = MIN_BEAT + bi * BEAT_STEP;
-        const fL = carrier - beat / 2;
-        const fR = carrier + beat / 2;
-        if (fL < 0 || fR > MAX_CARRIER) continue;
-        const aL = getAmpN(leftMag, fL);
-        if (aL === 0) continue;
-        const aR = getAmpN(rightMag, fR);
-        if (aR === 0) continue;
-        row[bi] = Math.sqrt(aL * aR);
-      }
-    }
-
-    const peaks = extractPeaksForFrame(map, phaseL, phaseR, prevPhaseL, prevPhaseR, freqStartHz, actualStepHz, freqCount, dt);
-    peaksPerFrame.push(peaks); // Теперь это Float32Array
-
-    leftSpectrums.push(leftMag);
-    rightSpectrums.push(rightMag);
-
-    prevPhaseL = phaseL;
-    prevPhaseR = phaseR;
-
-    // Умный расчет ETA
-    const now = performance.now();
-    const elapsedThisFrame = now - lastTick;
-    // Если кадр занял меньше 5 секунд (вкладка не спала), обновляем прогноз
-    if (elapsedThisFrame < 5000) {
-        if (smoothedMsPerFrame === 0) smoothedMsPerFrame = elapsedThisFrame;
-        else smoothedMsPerFrame = 0.85 * smoothedMsPerFrame + 0.15 * elapsedThisFrame;
-    }
-
-    if (i === CALIB_FRAMES - 1) {
-        let estSec = (smoothedMsPerFrame * numWindows) / 1000;
-        if (isMobile) estSec *= 1.4; // запас на нагрев
-        self.postMessage({ type: 'calibrated', estSec });
-    }
-
-    if (onProgress) {
-        let remSec = 0;
-        if (i >= CALIB_FRAMES - 1) {
-            remSec = (numWindows - i - 1) * (smoothedMsPerFrame / 1000);
-            if (isMobile) remSec *= 1.2; // запас на замедление
-        }
-        onProgress((i + 1) / numWindows, remSec);
-    }
-    
-    if ((i & 7) === 7) await new Promise(r => setTimeout(r, 0));
-  }
-
-  WS = {
-    leftSpectrums, rightSpectrums, maxAmps,
-    stepHz: actualStepHz, freqStart: freqStartHz, freqCount, sampleRate,
-    carrierBins: CARRIER_BINS, beatBins: BEAT_BINS,
-    analysisLen
-  };
-
-  return {
-    timeStamps,
-    peaksPerFrame,
-    stepHz: actualStepHz,
-    freqStart: freqStartHz,
-    freqCount,
-    sampleRate,
-    analysisLen,
-    fftSize,
-    winSec,
-    stepSec,
-    carrierStep: CARRIER_STEP,
-    beatStep: BEAT_STEP,
-    carrierBins: CARRIER_BINS,
-    beatBins: BEAT_BINS
-  };
+  busy = false;
 }
-
-self.onmessage = async (e) => {
-  const msg = e.data;
-  if (msg.action === 'analyze') {
-    const { left, right, sampleRate, winSec, stepSec, isMobile } = msg;
-    try {
-      self.postMessage({ type: 'parsed', sampleRate });
-      const result = await analyzeAudio(left, right, sampleRate, winSec, stepSec, isMobile, (p, rem) => {
-        self.postMessage({ type: 'progress', progress: p, remainingSec: rem });
-      });
-      
-      // Передаем peaksPerFrame через transferable
-      const transferables = result.peaksPerFrame.map(p => p.buffer);
-      self.postMessage({ type: 'done', result }, transferables);
-    } catch (err) {
-      self.postMessage({ type: 'error', message: err.message });
-    }
-  } else if (msg.action === 'getMap') {
-    const { frame, requestId } = msg;
-    try {
-      if (!WS.leftSpectrums || frame < 0 || frame >= WS.leftSpectrums.length) {
-        self.postMessage({ type: 'map-error', requestId, message: 'invalid frame' });
-        return;
-      }
-      const flat = computeMapForFrame(frame);
-      self.postMessage({
-        type: 'map',
-        requestId,
-        frame,
-        data: flat,
-        carrierBins: WS.carrierBins,
-        beatBins: WS.beatBins
-      }, [flat.buffer]);
-    } catch (err) {
-      self.postMessage({ type: 'map-error', requestId, message: err.message });
-    }
+self.onmessage = (e) => {
+  const m = e.data;
+  if (m.action === 'setup') {
+    try { setup(m.cfg); } catch (err) { self.postMessage({ type: 'error', message: err.message }); }
+  } else if (m.action === 'block') {
+    queue.push(m);
+    pump();
+  } else if (m.action === 'cancel') {
+    const n = queue.length;
+    queue.length = 0;
+    for (let i = 0; i < n; i++) self.postMessage({ type: 'block-done', dropped: true });
+  } else if (m.action === 'getMap') {
+    const flat = mapForFrame(m.frame);
+    if (!flat) self.postMessage({ type: 'map-error', requestId: m.requestId, message: 'frame not ready' });
+    else self.postMessage({ type: 'map', requestId: m.requestId, frame: m.frame, data: flat,
+                            carrierBins: CARRIER_BINS, beatBins: BEAT_BINS }, [flat.buffer]);
   }
 };
 `;
@@ -859,71 +794,136 @@ self.onmessage = async (e) => {
         return _workerBlobUrl;
     }
 
-    let _activeWorker = null;
-    let _activeJobId = 0;
+    /**
+     * Анализ идёт по кускам («блокам» кадров) сразу в нескольких воркерах.
+     * Блоки раздаются по порядку времени, поэтому начало файла готово первым:
+     * первый кадр виден почти сразу, остальные дозаполняются, пока вы смотрите и слушаете.
+     * Каждый воркер хранит спектры своих кадров и сам рисует для них карту.
+     */
+    const POOL = { workers: [], job: 0, cfg: null, blocks: [], nextBlock: 0, inflight: 0,
+                   owner: null, left: null, right: null, stopped: false, cb: null };
     let _mapRequestId = 0;
     const _pendingMapRequests = new Map();
 
-    function analyzeInWorker(left, right, sampleRate, winSec, stepSec, isMobile, callbacks) {
-        const { onParsed, onCalibrated, onProgress, onDone, onError } = callbacks || {};
-        if (_activeWorker) { _activeWorker.terminate(); _activeWorker = null; }
+    function killPool() {
+        POOL.workers.forEach(w => { try { w.terminate(); } catch (_) {} });
+        POOL.workers = [];
+        POOL.left = POOL.right = null;
+        _pendingMapRequests.forEach(r => r.reject(new Error('stopped')));
         _pendingMapRequests.clear();
-        const jobId = ++_activeJobId;
-        const worker = new Worker(getWorkerBlobUrl());
-        _activeWorker = worker;
+    }
 
-        worker.onmessage = (e) => {
-            const msg = e.data;
-            if (msg.type === 'map') {
-                const req = _pendingMapRequests.get(msg.requestId);
-                if (req) {
-                    _pendingMapRequests.delete(msg.requestId);
-                    req.resolve(msg);
-                }
-                return;
-            }
-            if (msg.type === 'map-error') {
-                const req = _pendingMapRequests.get(msg.requestId);
-                if (req) {
-                    _pendingMapRequests.delete(msg.requestId);
-                    req.reject(new Error(msg.message));
-                }
-                return;
-            }
-            if (jobId !== _activeJobId) return;
-            if (msg.type === 'parsed') { if (onParsed) onParsed({ sampleRate: msg.sampleRate }); }
-            else if (msg.type === 'calibrated') { if (onCalibrated) onCalibrated(msg.estSec); }
-            else if (msg.type === 'progress') { if (onProgress) onProgress(msg.progress, msg.remainingSec); }
-            else if (msg.type === 'done') {
-                if (onDone) onDone(msg.result);
-            } else if (msg.type === 'error') {
-                worker.terminate();
-                if (_activeWorker === worker) _activeWorker = null;
-                if (onError) onError(new Error(msg.message));
-            }
-        };
+    // Те же правила, что и в воркере: прореживание в 2^k раз до ~5.5 кГц, шаг кратен этому множителю
+    function makeAnalysisConfig(sampleRate, winSec, stepSec, totalSamples) {
+        const fMax = MAX_CARRIER + MAX_BEAT / 2;
+        let D = 1, fs = sampleRate;
+        while (fs / 2 >= 2 * fMax + 150) { fs /= 2; D *= 2; }
+        const stepD = Math.max(1, Math.round(stepSec * sampleRate / D));
+        const stepSamples = stepD * D;
+        const winD = Math.floor(winSec * sampleRate / D);
+        if (winD < 16) throw new Error('Окно слишком короткое (< 16 сэмплов)');
+        let fftSize = 1;
+        while (fftSize < winD) fftSize *= 2;
+        fftSize = Math.min(524288 / D, Math.max(32768 / D, fftSize));
+        const analysisLen = Math.min(winD, fftSize), analysisLenFull = analysisLen * D;
+        if (totalSamples < analysisLenFull) {
+            throw new Error('Файл слишком короткий: нужно >= ' + (analysisLenFull / sampleRate).toFixed(2) + ' с, у вас ' + (totalSamples / sampleRate).toFixed(2) + ' с');
+        }
+        const numWindows = Math.max(1, Math.floor((totalSamples - analysisLenFull) / stepSamples) + 1);
+        if (numWindows > 50000) {
+            const minStep = (totalSamples - analysisLenFull) / 49999 / sampleRate;
+            throw new Error('Слишком много окон (' + numWindows + '). Увеличьте шаг до >= ' + minStep.toFixed(2) + ' с');
+        }
+        const stepHz = fs / fftSize;
+        const maxBin = Math.min(Math.floor(MAX_CARRIER / stepHz), fftSize / 2 - 1);
+        const minBin = Math.max(0, Math.floor(MIN_CARRIER / stepHz));
+        return { sampleRate, D, rate: fs, stepD, stepSamples, analysisLen, analysisLenFull, fftSize, numWindows,
+                 stepHz, minBin, freqCount: maxBin - minBin + 1, freqStart: minBin * stepHz,
+                 dt: stepSamples / sampleRate, winSec, stepSec: stepSamples / sampleRate };
+    }
 
-        worker.onerror = (err) => {
-            if (jobId !== _activeJobId) return;
-            worker.terminate();
-            if (_activeWorker === worker) _activeWorker = null;
-            if (onError) onError(new Error('Worker: ' + (err.message || 'unknown error')));
-        };
+    function dispatchBlock(k) {
+        if (POOL.stopped || POOL.nextBlock >= POOL.blocks.length || !POOL.workers[k]) return;
+        const cfg = POOL.cfg;
+        const blk = POOL.blocks[POOL.nextBlock++];
+        const lead = blk.first > 0;                       // кадр перед блоком — только для фазы
+        const f0 = lead ? blk.first - 1 : blk.first;
+        const PAD = 1024 * cfg.D;                          // запас для фильтров прореживания
+        const s0 = Math.max(0, f0 * cfg.stepSamples - PAD);
+        const s1 = Math.min(POOL.left.length, blk.last * cfg.stepSamples + cfg.analysisLenFull + PAD);
+        const l = POOL.left.slice(s0, s1), r = POOL.right.slice(s0, s1);
+        for (let f = blk.first; f <= blk.last; f++) POOL.owner[f] = k;
+        POOL.inflight++;
+        POOL.workers[k].postMessage({ action: 'block', first: blk.first, last: blk.last, leadIn: lead,
+                                      sliceStart: s0, left: l, right: r }, [l.buffer, r.buffer]);
+    }
 
-        const leftCopy = left.slice(0);
-        const rightCopy = right.slice(0);
-        worker.postMessage({
-            action: 'analyze', left: leftCopy, right: rightCopy,
-            sampleRate, winSec, stepSec, isMobile
-        }, [leftCopy.buffer, rightCopy.buffer]);
+    function startPool(left, right, cfg, cb) {
+        killPool();
+        const job = ++POOL.job;
+        const N = cfg.numWindows;
+        const B = Math.max(4, Math.min(24, Math.ceil(1.5 * cfg.winSec / cfg.stepSec)));
+        const blocks = [];
+        for (let a = 0; a < N; a += B) blocks.push({ first: a, last: Math.min(N - 1, a + B - 1) });
+        const isMobile = window.innerWidth <= 768 || /Mobi|Android/i.test(navigator.userAgent);
+        const cores = navigator.hardwareConcurrency || 4;
+        const K = Math.max(1, Math.min(blocks.length, cores - 1, isMobile ? 4 : 6));
+        Object.assign(POOL, { cfg, blocks, nextBlock: 0, inflight: 0, owner: new Int16Array(N).fill(-1),
+                              left, right, stopped: false, cb, K });
+        const url = getWorkerBlobUrl();
+        for (let k = 0; k < K; k++) {
+            const w = new Worker(url);
+            w.onmessage = (e) => onWorkerMessage(job, k, e.data);
+            w.onerror = (err) => {
+                if (job !== POOL.job) return;
+                stopPool();
+                if (cb.onError) cb.onError(new Error('Worker: ' + (err.message || 'unknown error')));
+            };
+            w.postMessage({ action: 'setup', cfg });
+            POOL.workers.push(w);
+        }
+        // По два блока на воркер: пока один считается, второй уже лежит в очереди
+        for (let round = 0; round < 2; round++) for (let k = 0; k < K; k++) dispatchBlock(k);
+    }
+
+    function onWorkerMessage(job, k, msg) {
+        if (msg.type === 'map' || msg.type === 'map-error') {
+            const req = _pendingMapRequests.get(msg.requestId);
+            if (!req) return;
+            _pendingMapRequests.delete(msg.requestId);
+            if (msg.type === 'map') req.resolve(msg); else req.reject(new Error(msg.message));
+            return;
+        }
+        if (job !== POOL.job) return;
+        const cb = POOL.cb;
+        if (msg.type === 'frame') { if (cb.onFrame) cb.onFrame(msg.frame, msg.peaks); }
+        else if (msg.type === 'block-done') {
+            POOL.inflight--;
+            dispatchBlock(k);
+            if (POOL.inflight === 0) {
+                POOL.left = POOL.right = null;              // аудио больше не нужно воркерам
+                if (cb.onDone) cb.onDone(POOL.stopped);
+            }
+        } else if (msg.type === 'error') {
+            stopPool();
+            if (cb.onError) cb.onError(new Error(msg.message));
+        }
+    }
+
+    // Остановить раздачу: уже готовые кадры остаются, их можно смотреть
+    function stopPool() {
+        POOL.stopped = true;
+        POOL.workers.forEach(w => w.postMessage({ action: 'cancel' }));
     }
 
     function requestMapFromWorker(frame) {
-        if (!_activeWorker) return Promise.reject(new Error('Worker not alive'));
+        const k = POOL.owner ? POOL.owner[frame] : -1;
+        const w = k >= 0 ? POOL.workers[k] : null;
+        if (!w) return Promise.reject(new Error('Worker not alive'));
         return new Promise((resolve, reject) => {
             const requestId = ++_mapRequestId;
             _pendingMapRequests.set(requestId, { resolve, reject });
-            _activeWorker.postMessage({ action: 'getMap', frame, requestId });
+            w.postMessage({ action: 'getMap', frame, requestId });
         });
     }
 
@@ -932,7 +932,7 @@ self.onmessage = async (e) => {
     let currentFile = null;
     let currentBuffer = null;
     let currentWinSec = 7.0;
-    let currentStepSec = 5.0;
+    let currentStepSec = 1.0;
     let currentAudioContext = null;
 
     let sortMode = 'amp';
@@ -975,9 +975,25 @@ self.onmessage = async (e) => {
     const POW_LUT = new Float32Array(POW_LUT_SIZE);
     for (let i = 0; i < POW_LUT_SIZE; i++) POW_LUT[i] = Math.pow(i / (POW_LUT_SIZE - 1), 0.9);
 
-    let raySprites = null;
-    let raySpritesMeta = { slantDx: 0, slantDy: 0 };
     let axesCache = { canvas: null, key: '' };
+    let DPR = 1;                                   // canvas рисуется в настоящих пикселях экрана — чётко
+    const heatCanvas = document.createElement('canvas');
+    const heatCtx = heatCanvas.getContext('2d');
+    let heatImg = null, gridBuf = null, colC0 = null, colC1 = null;
+    let rayGradCache = { key: '', grad: null };
+    const rayBuckets = Array.from({ length: 101 }, () => []);
+    const MAX_RAYS = 6000;
+
+    // Длина луча 100% — в сантиметрах экрана. У телефонов ~60 css-пикселей на см, у мониторов ~38.
+    const RAY_CM_KEY = 'spector_ray_cm';
+    let rayCm = 3;
+    try { const v = parseFloat(localStorage.getItem(RAY_CM_KEY)); if (v >= 1 && v <= 12) rayCm = v; } catch (_) {}
+    function cssPxPerCm() {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (!coarse) return 96 / 2.54;
+        const shortSide = Math.min(screen.width || 400, screen.height || 800);
+        return Math.max(45, Math.min(70, shortSide / 6.9));   // ширина телефона ≈ 6.9 см
+    }
 
     let lenRatioLUT = new Float32Array(101);
     for (let i = 0; i <= 100; i++) lenRatioLUT[i] = getRayLengthRatio(i / 100);
@@ -1033,54 +1049,6 @@ self.onmessage = async (e) => {
         return `rgb(${r},${g},${b})`;
     }
 
-    function getImgData() {
-        if (!cachedImgData || cachedImgData.width !== width || cachedImgData.height !== height) {
-            cachedImgData = ctx.createImageData(width, height);
-        }
-        return cachedImgData;
-    }
-
-    function buildRaySprites(slantDx, slantDy) {
-        if (raySprites && raySpritesMeta.slantDx === slantDx && raySpritesMeta.slantDy === slantDy) return;
-        const size = Math.ceil(Math.sqrt(slantDx * slantDx + slantDy * slantDy)) + 6;
-        const cx = size / 2, cy = size / 2;
-        raySprites = [[], [], [], []];
-
-        for (let mode = 1; mode <= 4; mode++) {
-            for (let lenIdx = 0; lenIdx <= 100; lenIdx++) {
-                const lenRatio = lenRatioLUT[lenIdx];
-                const lenX = slantDx * lenRatio;
-                const lenY = slantDy * lenRatio;
-                let dx = 0, dy = 0;
-                if (mode === 1)      { dx = lenX;  dy = -lenY; }
-                else if (mode === 2) { dx = -lenX; dy = -lenY; }
-                else if (mode === 3) { dx = lenX;  dy = lenY; }
-                else                 { dx = -lenX; dy = lenY; }
-
-                const spr = document.createElement('canvas');
-                spr.width = size; spr.height = size;
-                const sctx = spr.getContext('2d');
-                const grad = sctx.createLinearGradient(cx, cy, cx + dx, cy + dy);
-                const numStops = 20;
-                for (let i = 0; i <= numStops; i++) {
-                    const t = i / numStops;
-                    const L = t * lenRatio;
-                    const A = getAmplitudeForLength(L);
-                    grad.addColorStop(t, getColorForP(A * 100));
-                }
-                sctx.strokeStyle = grad;
-                sctx.lineWidth = 1.5;
-                sctx.lineCap = 'round';
-                sctx.beginPath();
-                sctx.moveTo(cx, cy);
-                sctx.lineTo(cx + dx, cy + dy);
-                sctx.stroke();
-                raySprites[mode - 1].push({ canvas: spr, cx, cy });
-            }
-        }
-        raySpritesMeta = { slantDx, slantDy };
-    }
-
     async function getMapForSnapshot(idx) {
         if (currentMapData && currentMapData.frame === idx) return currentMapData;
         const cached = mapLRU.get(idx);
@@ -1111,10 +1079,10 @@ self.onmessage = async (e) => {
 
     function prefetchMaps(idx) {
         if (!currentData) return;
-        for (let k = 1; k <= 3; k++) {
+        for (let k = 1; k <= 2; k++) {
             const f = idx + k;
             if (f >= currentData.timeStamps.length) break;
-            if (mapLRU.has(f)) continue;
+            if (mapLRU.has(f) || (currentData.ready && !currentData.ready[f])) continue;
             requestMapFromWorker(f).then(msg => {
                 if (!mapLRU.has(f)) {
                     mapLRU.set(f, { data: msg.data, carrierBins: msg.carrierBins, beatBins: msg.beatBins, frame: f });
@@ -1141,6 +1109,12 @@ self.onmessage = async (e) => {
         rendering = true;
         try {
             const snap = currentSnapshot;
+            if (!currentData) return;
+            if (currentData.ready && !currentData.ready[snap]) {
+                drawPending(snap);
+                updatePeaksForSnapshot(snap);
+                return;
+            }
             const mapData = await getMapForSnapshot(snap);
             if (!mapData) return;
             if (snap !== currentSnapshot) {
@@ -1158,136 +1132,183 @@ self.onmessage = async (e) => {
         }
     }
 
+    // Геометрия области графика (в css-пикселях)
+    function plotGeometry() {
+        const paddingLeft = 40, paddingTop = 20;
+        const plotWidth = width - paddingLeft - 10;
+        const plotHeight = height - paddingTop - 30;
+        return { paddingLeft, paddingTop, plotWidth, plotHeight };
+    }
+
+    // Общий для всех лучей градиент: цвет зависит от расстояния до начала луча, а не от его длины,
+    // поэтому одного градиента хватает на все лучи одного наклона
+    function getRayGradient(dx, dy) {
+        const key = dx + '|' + dy;
+        if (rayGradCache.key === key) return rayGradCache.grad;
+        const g = ctx.createLinearGradient(0, 0, dx, dy);
+        const stops = 40;
+        for (let i = 0; i <= stops; i++) {
+            const t = i / stops;
+            g.addColorStop(t, getColorForP(getAmplitudeForLength(t) * 100));
+        }
+        rayGradCache = { key, grad: g };
+        return g;
+    }
+
     function drawMap(mapData) {
         if (!currentData) return;
         const { data, carrierBins, beatBins } = mapData;
         const bright = viewState.brightness;
         const mode = viewState.mode;
         const margin = viewState.lineMargin;
+        const { paddingLeft, paddingTop, plotWidth, plotHeight } = plotGeometry();
 
-        const paddingLeft = 40, paddingTop = 20;
-        const plotWidth = width - paddingLeft - 10;
-        const plotHeight = height - paddingTop - 30;
+        // Сетка: максимум карты под каждым пикселем. Для лучей — в пикселях экрана (точное начало луча),
+        // для 2D — в css-пикселях, увеличенных без размытия (точки остаются заметными)
+        const gs = mode === 0 ? 1 : DPR;
+        const gw = Math.max(1, Math.round(plotWidth * gs)), gh = Math.max(1, Math.round(plotHeight * gs));
+        const hzX = (MAX_CARRIER - MIN_CARRIER) / gw / viewState.scale;
+        const hzY = (MAX_BEAT - MIN_BEAT) / gh / viewState.scale;
+        const offX = gw / 2 - (viewState.cx - MIN_CARRIER) / hzX;
+        const offY = gh / 2 - (viewState.cy - MIN_BEAT) / hzY;
 
-        const hzPerPixelX = (MAX_CARRIER - MIN_CARRIER) / plotWidth / viewState.scale;
-        const hzPerPixelY = (MAX_BEAT - MIN_BEAT) / plotHeight / viewState.scale;
-        const offsetXPx = plotWidth / 2 - (viewState.cx - MIN_CARRIER) / hzPerPixelX;
-        const offsetYPx = plotHeight / 2 - (viewState.cy - MIN_BEAT) / hzPerPixelY;
+        if (!colC0 || colC0.length < gw) { colC0 = new Int32Array(gw); colC1 = new Int32Array(gw); }
+        for (let px = 0; px < gw; px++) {
+            const cc = MIN_CARRIER + (px - offX) * hzX;
+            if (cc < MIN_CARRIER || cc > MAX_CARRIER) { colC0[px] = -1; continue; }
+            let c0 = Math.max(0, Math.floor((cc - hzX / 2 - MIN_CARRIER) / CARRIER_STEP));
+            let c1 = Math.min(carrierBins - 1, Math.ceil((cc + hzX / 2 - MIN_CARRIER) / CARRIER_STEP));
+            if (c0 > c1) { c0 = Math.floor((cc - MIN_CARRIER) / CARRIER_STEP); c1 = c0; }
+            colC0[px] = Math.max(0, c0 - margin);
+            colC1[px] = Math.min(carrierBins - 1, c1 + margin);
+        }
+        if (!gridBuf || gridBuf.length !== gw * gh) gridBuf = new Uint16Array(gw * gh);
+        const grid = gridBuf;
+        grid.fill(0);
+        for (let py = 0; py < gh; py++) {
+            const bc = MIN_BEAT + (py - offY) * hzY;
+            if (bc < MIN_BEAT || bc > MAX_BEAT) continue;
+            let b0 = Math.max(0, Math.floor((bc - hzY / 2 - MIN_BEAT) / BEAT_STEP));
+            let b1 = Math.min(beatBins - 1, Math.ceil((bc + hzY / 2 - MIN_BEAT) / BEAT_STEP));
+            if (b0 > b1) { b0 = Math.floor((bc - MIN_BEAT) / BEAT_STEP); b1 = b0; }
+            b0 = Math.max(0, b0 - margin);
+            b1 = Math.min(beatBins - 1, b1 + margin);
+            const rowG = py * gw;
+            for (let px = 0; px < gw; px++) {
+                const c0 = colC0[px];
+                if (c0 < 0) continue;
+                const c1 = colC1[px];
+                let m = 0;
+                for (let ci = c0; ci <= c1; ci++) {
+                    const off = ci * beatBins;
+                    for (let bi = b0; bi <= b1; bi++) { const v = data[off + bi]; if (v > m) m = v; }
+                }
+                grid[rowG + px] = m;
+            }
+        }
 
-        const isMobile = window.innerWidth <= 768;
-        const baseUnit = isMobile ? Math.floor(plotWidth / 3) : Math.floor(plotWidth / 10);
-        const slantDx = baseUnit;
-        const slantDy = Math.max(1, Math.floor(baseUnit / 2));
-
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const ox = Math.round(paddingLeft * DPR), oy = Math.round(paddingTop * DPR);
 
         if (mode === 0) {
-            const imgData = getImgData();
-            const u32 = new Uint32Array(imgData.data.buffer);
+            if (!heatImg || heatImg.width !== gw || heatImg.height !== gh) {
+                heatCanvas.width = gw; heatCanvas.height = gh;
+                heatImg = heatCtx.createImageData(gw, gh);
+            }
+            const u32 = new Uint32Array(heatImg.data.buffer);
             u32.fill(0xFF000000);
-            const stride = width;
-
-            for (let py = 0; py < plotHeight; py++) {
-                const beatCenter = MIN_BEAT + (py - offsetYPx) * hzPerPixelY;
-                if (beatCenter < MIN_BEAT || beatCenter > MAX_BEAT) continue;
-                const beatLow = beatCenter - hzPerPixelY / 2;
-                const beatHigh = beatCenter + hzPerPixelY / 2;
-                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / BEAT_STEP));
-                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / BEAT_STEP));
-                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / BEAT_STEP); bi1 = bi0; }
-                bi0 = Math.max(0, bi0 - margin);
-                bi1 = Math.min(beatBins - 1, bi1 + margin);
-
-                for (let px = 0; px < plotWidth; px++) {
-                    const carrierCenter = MIN_CARRIER + (px - offsetXPx) * hzPerPixelX;
-                    if (carrierCenter < MIN_CARRIER || carrierCenter > MAX_CARRIER) continue;
-                    const carrierLow = carrierCenter - hzPerPixelX / 2;
-                    const carrierHigh = carrierCenter + hzPerPixelX / 2;
-                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / CARRIER_STEP));
-                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / CARRIER_STEP));
-                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / CARRIER_STEP); ci1 = ci0; }
-                    ci0 = Math.max(0, ci0 - margin);
-                    ci1 = Math.min(carrierBins - 1, ci1 + margin);
-
-                    let maxAmp = 0;
-                    for (let ci = ci0; ci <= ci1; ci++) {
-                        const rowOff = ci * beatBins;
-                        for (let bi = bi0; bi <= bi1; bi++) {
-                            const v = data[rowOff + bi];
-                            if (v > maxAmp) maxAmp = v;
+            for (let i = 0; i < grid.length; i++) {
+                const v = grid[i];
+                if (v === 0) continue;
+                const ampWithBright = POW_LUT[((v / 65535) * (POW_LUT_SIZE - 1)) | 0] * bright;
+                const clamped = ampWithBright > 1 ? 1 : ampWithBright;
+                if (clamped < MIN_DISPLAY_AMP) continue;
+                const c = COLOR_LUT_256[(clamped * 255) | 0];
+                if (!c) continue;
+                u32[i] = (0xFF << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
+            }
+            heatCtx.putImageData(heatImg, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(heatCanvas, 0, 0, gw, gh, ox, oy, Math.round(gw * DPR), Math.round(gh * DPR));
+        } else {
+            // Лучи только из вершин (локальных максимумов) — каждый резонанс одним чётким лучом.
+            // Рисуем от слабых к сильным, чтобы сильные лежали сверху.
+            const thr = Math.max(1, Math.ceil(MIN_DISPLAY_AMP * 65535));
+            const r = Math.max(1, Math.round(gs));
+            rayBuckets.forEach(b => { b.length = 0; });
+            let count = 0;
+            for (let py = 0; py < gh; py++) {
+                const rowG = py * gw;
+                for (let px = 0; px < gw; px++) {
+                    const v = grid[rowG + px];
+                    if (v < thr) continue;
+                    let isMax = true;
+                    for (let dy = -r; dy <= r && isMax; dy++) {
+                        const yy = py + dy;
+                        if (yy < 0 || yy >= gh) continue;
+                        const rb = yy * gw;
+                        for (let dx = -r; dx <= r; dx++) {
+                            const xx = px + dx;
+                            if (xx < 0 || xx >= gw || (dx === 0 && dy === 0)) continue;
+                            const n = grid[rb + xx];
+                            // на ровной вершине луч ставим один раз — в первой по порядку точке
+                            if (n > v || (n === v && (dy < 0 || (dy === 0 && dx < 0)))) { isMax = false; break; }
                         }
                     }
-                    if (maxAmp === 0) continue;
-                    const ampNorm = maxAmp / 65535;
-                    const powIdx = (ampNorm * (POW_LUT_SIZE - 1)) | 0;
-                    const ampWithBright = POW_LUT[powIdx] * bright;
-                    const clamped = ampWithBright > 1 ? 1 : ampWithBright;
-                    if (clamped < MIN_DISPLAY_AMP) continue;
-
-                    const colorIdx = (clamped * 255) | 0;
-                    const c = COLOR_LUT_256[colorIdx];
-                    if (!c) continue;
-                    const r = c[0], g = c[1], b = c[2];
-                    u32[(py + paddingTop) * stride + (px + paddingLeft)] = (0xFF << 24) | (b << 16) | (g << 8) | r;
+                    if (!isMax) continue;
+                    rayBuckets[Math.round(v / 655.35)].push(rowG + px);
+                    count++;
                 }
             }
-            ctx.putImageData(imgData, 0, 0);
-        } else {
-            buildRaySprites(slantDx, slantDy);
+            const L = rayCm * cssPxPerCm() * DPR;            // длина 100% в пикселях экрана
+            const sx = (mode === 1 || mode === 3) ? 1 : -1;
+            const sy = (mode === 1 || mode === 2) ? -1 : 1;
+            const dxFull = sx * L * 2 / Math.sqrt(5), dyFull = sy * L / Math.sqrt(5);
             ctx.save();
-            ctx.translate(paddingLeft, paddingTop);
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = getRayGradient(dxFull, dyFull);
+            ctx.lineWidth = 1.6 * DPR;
             ctx.lineCap = 'round';
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, plotWidth, plotHeight);
-
-            const modeSprites = raySprites[mode - 1];
-
-            for (let py = 0; py < plotHeight; py++) {
-                const beatCenter = MIN_BEAT + (py - offsetYPx) * hzPerPixelY;
-                if (beatCenter < MIN_BEAT || beatCenter > MAX_BEAT) continue;
-                const beatLow = beatCenter - hzPerPixelY / 2;
-                const beatHigh = beatCenter + hzPerPixelY / 2;
-                let bi0 = Math.max(0, Math.floor((beatLow - MIN_BEAT) / BEAT_STEP));
-                let bi1 = Math.min(beatBins - 1, Math.ceil((beatHigh - MIN_BEAT) / BEAT_STEP));
-                if (bi0 > bi1) { bi0 = Math.floor((beatCenter - MIN_BEAT) / BEAT_STEP); bi1 = bi0; }
-                bi0 = Math.max(0, bi0 - margin);
-                bi1 = Math.min(beatBins - 1, bi1 + margin);
-
-                for (let px = 0; px < plotWidth; px++) {
-                    const carrierCenter = MIN_CARRIER + (px - offsetXPx) * hzPerPixelX;
-                    if (carrierCenter < MIN_CARRIER || carrierCenter > MAX_CARRIER) continue;
-                    const carrierLow = carrierCenter - hzPerPixelX / 2;
-                    const carrierHigh = carrierCenter + hzPerPixelX / 2;
-                    let ci0 = Math.max(0, Math.floor((carrierLow - MIN_CARRIER) / CARRIER_STEP));
-                    let ci1 = Math.min(carrierBins - 1, Math.ceil((carrierHigh - MIN_CARRIER) / CARRIER_STEP));
-                    if (ci0 > ci1) { ci0 = Math.floor((carrierCenter - MIN_CARRIER) / CARRIER_STEP); ci1 = ci0; }
-                    ci0 = Math.max(0, ci0 - margin);
-                    ci1 = Math.min(carrierBins - 1, ci1 + margin);
-
-                    let maxAmp = 0;
-                    for (let ci = ci0; ci <= ci1; ci++) {
-                        const rowOff = ci * beatBins;
-                        for (let bi = bi0; bi <= bi1; bi++) {
-                            const v = data[rowOff + bi];
-                            if (v > maxAmp) maxAmp = v;
-                        }
-                    }
-                    if (maxAmp === 0) continue;
-                    const rawAmp = maxAmp / 65535;
-                    if (rawAmp < MIN_DISPLAY_AMP) continue;
-
-                    const lenIdx = Math.round(rawAmp * 100);
-                    const sprite = modeSprites[lenIdx];
-                    if (!sprite) continue;
-                    ctx.drawImage(sprite.canvas, px - sprite.cx, py - sprite.cy);
+            let skip = Math.max(0, count - MAX_RAYS);       // при перегрузке отбрасываем самые слабые
+            for (let li = 0; li <= 100; li++) {
+                const bucket = rayBuckets[li];
+                if (!bucket.length) continue;
+                if (skip >= bucket.length) { skip -= bucket.length; continue; }
+                const ratio = lenRatioLUT[li];
+                const ex = dxFull * ratio, ey = dyFull * ratio;
+                for (let q = skip; q < bucket.length; q++) {
+                    const idx = bucket[q];
+                    const px = idx % gw, py = (idx / gw) | 0;
+                    ctx.setTransform(1, 0, 0, 1, ox + px + 0.5, oy + py + 0.5);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(ex, ey);
+                    ctx.stroke();
                 }
+                skip = 0;
             }
             ctx.restore();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
         }
 
         drawAxes();
+    }
+
+    // Кадр ещё не посчитан: оси и подпись
+    function drawPending(idx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawAxes();
+        const { paddingLeft, paddingTop, plotWidth, plotHeight } = plotGeometry();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.fillStyle = '#9aa';
+        ctx.font = '13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('⏳ кадр ' + (idx + 1) + ' ещё считается…', paddingLeft + plotWidth / 2, paddingTop + plotHeight / 2);
+        ctx.textAlign = 'start';
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     function drawAxes() {
@@ -1296,11 +1317,12 @@ self.onmessage = async (e) => {
         const plotWidth = width - paddingLeft - 10;
         const plotHeight = height - paddingTop - 30;
 
-        const key = width + '|' + height + '|' + viewState.scale + '|' + viewState.cx + '|' + viewState.cy;
+        const key = width + '|' + height + '|' + DPR + '|' + viewState.scale + '|' + viewState.cx + '|' + viewState.cy;
         if (axesCache.key !== key || !axesCache.canvas) {
             const oc = document.createElement('canvas');
-            oc.width = width; oc.height = height;
+            oc.width = Math.round(width * DPR); oc.height = Math.round(height * DPR);
             const octx = oc.getContext('2d');
+            octx.scale(DPR, DPR);
             octx.save();
             octx.translate(paddingLeft, paddingTop);
             octx.font = 'bold 11px monospace';
@@ -1353,6 +1375,7 @@ self.onmessage = async (e) => {
 
             axesCache = { canvas: oc, key };
         }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(axesCache.canvas, 0, 0);
     }
 
@@ -1475,11 +1498,12 @@ self.onmessage = async (e) => {
         const container = document.getElementById('canvasContainer');
         const side = Math.min(container.clientWidth - 20, window.innerHeight * 0.6);
         if (side <= 0) return;
-        width = side; height = side;
-        canvas.width = width; canvas.height = height;
+        width = Math.floor(side); height = Math.floor(side);
+        DPR = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+        canvas.width = Math.round(width * DPR); canvas.height = Math.round(height * DPR);
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
-        cachedImgData = null;
+        rayGradCache = { key: '', grad: null };
         axesCache = { canvas: null, key: '' };
         if (currentData) scheduleRender();
     }
@@ -1504,19 +1528,9 @@ self.onmessage = async (e) => {
     let isAnalysisRunning = false;
 
     function abortAnalysis() {
-        if (_activeWorker) {
-            _activeWorker.terminate();
-            _activeWorker = null;
-        }
-        isAnalysisRunning = false;
-        stopAnalysisBtn.style.display = 'none';
-        progressBar.style.display = 'none';
-        playPauseBtn.disabled = false;
-        reanalyzeBtn.disabled = false;
-        statusText.innerText = '⏹ Анализ прерван пользователем';
-        showToast('Анализ прерван', ['Вы остановили обработку файла.'], 'info', 3000);
-        currentData = null;
-        invalidateCaches();
+        if (!isAnalysisRunning) return;
+        stopPool();
+        statusText.innerText = '⏹ Останавливаю…';
     }
 
     stopAnalysisBtn.addEventListener('click', abortAnalysis);
@@ -1569,6 +1583,18 @@ self.onmessage = async (e) => {
         currentStepSec = ss;
         runAnalysis(ws, ss);
     }
+
+    const rayCmInput = document.getElementById('rayCmInput');
+    rayCmInput.value = rayCm;
+    isolateInput(rayCmInput);
+    rayCmInput.addEventListener('change', () => {
+        let v = parseFloat(rayCmInput.value);
+        if (!isFinite(v)) v = 4;
+        rayCm = Math.max(1, Math.min(12, v));
+        rayCmInput.value = rayCm;
+        try { localStorage.setItem(RAY_CM_KEY, String(rayCm)); } catch (_) {}
+        scheduleRender();
+    });
 
     brightnessSlider.addEventListener('input', (e) => {
         viewState.brightness = parseFloat(e.target.value);
@@ -1674,44 +1700,6 @@ self.onmessage = async (e) => {
         }
     });
 
-    function measureRenderSpeed() {
-    if (!ctx) return 150; // fallback
-    
-    const mockCarrierBins = 5001;
-    const mockBeatBins = 551;
-    const mockData = new Uint16Array(mockCarrierBins * mockBeatBins);
-    
-    // ЗАПОЛНЯЕМ НЕ 100%, А ~8% ПИКСЕЛЕЙ (реалистичная плотность для аудио)
-    for (let i = 0; i < mockData.length; i++) {
-    if (Math.random() > 0.92) mockData[i] = 65535;
-    }
-    
-    const mockMap = { data: mockData, carrierBins: mockCarrierBins, beatBins: mockBeatBins, frame: 0 };
-    
-    const oldMode = viewState.mode;
-    viewState.mode = 3; // K (самый тяжелый режим лучей)
-    
-    const oldData = currentData;
-    currentData = { timeStamps: [0], winSec: 7, left: [[]], peaksPerFrame: [[]] }; // Заглушка
-    
-    // Прогрев (создание спрайтов, кэшей)
-    drawMap(mockMap);
-    
-    const start = performance.now();
-    drawMap(mockMap);
-    drawMap(mockMap);
-    const end = performance.now();
-    
-    // Восстановление
-    currentData = oldData;
-    viewState.mode = oldMode;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, width, height);
-    if (currentData) scheduleRender();
-    
-    return (end - start) / 2; // среднее время на кадр
-    }
-
     function runAnalysis(winSec, stepSec) {
         if (!currentBuffer || isAnalysisRunning) return;
         invalidateCaches();
@@ -1741,66 +1729,95 @@ self.onmessage = async (e) => {
         };
 
         const processDecoded = (left, right, sampleRate) => {
-            const winSamples = Math.floor(winSec * sampleRate);
-            const stepSamples = Math.max(1, Math.floor(stepSec * sampleRate));
-            const numWindows = Math.max(1, Math.floor((left.length - winSamples) / stepSamples) + 1);
-            
-            if (numWindows > 3000) {
+            let cfg;
+            try {
+                cfg = makeAnalysisConfig(sampleRate, winSec, stepSec, left.length);
+            } catch (err) {
+                isAnalysisRunning = false;
+                stopAnalysisBtn.style.display = 'none';
+                statusText.innerText = '❌ ' + err.message;
+                progressBar.style.display = 'none';
+                playPauseBtn.disabled = false;
+                reanalyzeBtn.disabled = false;
+                return;
+            }
+            const N = cfg.numWindows;
+            if (N > 3000) {
                 const recStep = (left.length / sampleRate) / 3000;
                 showToast('⚠️ Высокий расход памяти', [
                     'Выбран слишком маленький шаг (' + stepSec + 'с).',
-                    'Кол-во снимков: ~' + numWindows + '.',
+                    'Кол-во снимков: ~' + N + '.',
                     'Рекомендуемый шаг: > ' + recStep.toFixed(2) + 'с.'
                 ], 'warning', 8000);
             }
 
-            // БЕНЧМАРК: Замеряем реальное время отрисовки кадра
-            // БЕНЧМАРК: Замеряем реальное время отрисовки кадра
-            const realRenderTimeMs = measureRenderSpeed();
-            const safeStepSec = (realRenderTimeMs * 1.2) / 1000; // Изменили 1.5 на 1.2
-            
-            if (stepSec < safeStepSec) {
-            showToast('⚠️ Зависание при проигрывании', [
-            'Замер скорости рисования: ' + realRenderTimeMs.toFixed(0) + ' мс на кадр.',
-            'Шаг ' + stepSec + 'с слишком мал для плавной отрисовки.',
-            'Рекомендуемый шаг > ' + safeStepSec.toFixed(1) + 'с.'
-            ], 'warning', 0); // 0 = не закрывать автоматически
-            }
+            // Скелет результата: кадры заполняются по мере готовности
+            const timeStamps = new Array(N);
+            for (let f = 0; f < N; f++) timeStamps[f] = (f * cfg.stepSamples + cfg.analysisLenFull / 2) / sampleRate;
+            currentData = {
+                timeStamps, peaksPerFrame: new Array(N), ready: new Uint8Array(N), readyCount: 0,
+                stepHz: cfg.stepHz, freqStart: cfg.freqStart, freqCount: cfg.freqCount, sampleRate,
+                analysisLen: cfg.analysisLenFull, fftSize: cfg.fftSize * cfg.D,
+                winSec, stepSec: cfg.stepSec, carrierStep: CARRIER_STEP, beatStep: BEAT_STEP,
+                carrierBins: CARRIER_BINS, beatBins: BEAT_BINS
+            };
+            const data = currentData;
+            currentSnapshot = 0;
+            invalidateCaches();
+            resetView();
+            setCanvasSize();
+            gotoSnapshot(0, false);
+            playPauseBtn.disabled = false;
 
-            analyzeInWorker(left, right, sampleRate, winSec, stepSec, isMobile, {
-                onParsed: () => {
-                    statusText.innerText = '✅ ' + (sampleRate / 1000).toFixed(1) + ' кГц. Калибровка...';
-                },
-                onCalibrated: (estSec) => {
-                    showToast('⏱️ Оценка времени', [
-                        'Ожидаемое время: ~' + formatTime(estSec),
-                        'Снимков: ' + numWindows + ' • Шаг: ' + stepSec + 'с'
-                    ], 'info', 6500);
-                },
-                onProgress: (p, remSec) => {
-                    progressBar.value = p * 100;
-                    let timeStr = '';
-                    if (remSec > 0.5) {
-                        timeStr = ' · осталось ~' + formatTime(remSec);
+            const t0 = performance.now();
+            let lastUi = 0, estShown = false;
+            const showProgress = (force) => {
+                const now = performance.now();
+                if (!force && now - lastUi < 250) return;
+                lastUi = now;
+                const p = data.readyCount / N;
+                progressBar.value = p * 100;
+                const elapsed = (now - t0) / 1000;
+                let timeStr = '';
+                if (data.readyCount >= 2 && data.readyCount < N) {
+                    const rem = elapsed / data.readyCount * (N - data.readyCount);
+                    if (rem > 0.5) timeStr = ' · осталось ~' + formatTime(rem);
+                    if (!estShown && elapsed > 1.5 && rem > 8) {
+                        estShown = true;
+                        showToast('⏱️ Оценка времени', [
+                            'Весь файл: ~' + formatTime(elapsed + rem) + ' (' + POOL.K + ' потока)',
+                            'Снимков: ' + N + ' • Шаг: ' + cfg.stepSec.toFixed(2) + 'с',
+                            'Готовые кадры уже можно смотреть и слушать'
+                        ], 'info', 6500);
                     }
-                    statusText.innerText = '📊 ' + Math.round(p * 100) + '%' + timeStr;
+                }
+                statusText.innerText = '📊 ' + Math.round(p * 100) + '% · ' + data.readyCount + '/' + N + timeStr;
+            };
+            statusText.innerText = '📊 Анализ: ' + (sampleRate / 1000).toFixed(1) + ' кГц, ' + N + ' снимков…';
+
+            startPool(left, right, cfg, {
+                onFrame: (f, peaks) => {
+                    if (currentData !== data) return;
+                    data.peaksPerFrame[f] = peaks;
+                    if (!data.ready[f]) { data.ready[f] = 1; data.readyCount++; }
+                    if (data.readyCount === 1) summaryBtn.disabled = false;
+                    if (f === currentSnapshot) { cachedPeaksKey = ''; scheduleRender(); }
+                    else if (f > currentSnapshot && f <= currentSnapshot + 2) prefetchMaps(currentSnapshot);
+                    showProgress(false);
                 },
-                onDone: (result) => {
+                onDone: (stopped) => {
+                    if (currentData !== data) return;
                     isAnalysisRunning = false;
                     stopAnalysisBtn.style.display = 'none';
-                    currentData = result;
-                    currentSnapshot = 0;
-                    invalidateCaches();
-                    resetView();
-                    setCanvasSize();
-                    gotoSnapshot(0, false);
-                    const effWin = (result.analysisLen / result.sampleRate).toFixed(2);
-                    statusText.innerText = '✅ ' + result.timeStamps.length + ' снимков · окно ' +
-                        effWin + 'с · шаг ' + result.stepSec + 'с · разреш. ' + result.stepHz.toFixed(3) + 'Гц';
                     progressBar.style.display = 'none';
-                    playPauseBtn.disabled = false;
                     reanalyzeBtn.disabled = false;
-                    summaryBtn.disabled = false;
+                    summaryBtn.disabled = data.readyCount === 0;
+                    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+                    const effWin = (cfg.analysisLenFull / sampleRate).toFixed(2);
+                    statusText.innerText = (stopped ? '⏹ Остановлено: ' + data.readyCount + ' из ' + N + ' снимков'
+                                                    : '✅ ' + N + ' снимков за ' + secs + 'с') +
+                        ' · окно ' + effWin + 'с · шаг ' + cfg.stepSec.toFixed(2) + 'с · разреш. ' + cfg.stepHz.toFixed(3) + 'Гц';
+                    if (stopped) showToast('Анализ остановлен', ['Готовые кадры (' + data.readyCount + ' из ' + N + ') остаются доступны.'], 'info', 3500);
                 },
                 onError: (err) => {
                     isAnalysisRunning = false;
@@ -1856,7 +1873,7 @@ self.onmessage = async (e) => {
 
     summaryBtn.addEventListener('click', () => {
         if (!currentData || !currentData.peaksPerFrame) return;
-        const totalFrames = currentData.peaksPerFrame.length;
+        const totalFrames = currentData.readyCount !== undefined ? currentData.readyCount : currentData.peaksPerFrame.length;
         if (totalFrames === 0) return;
 
         const allPeaks = [];
@@ -2023,7 +2040,7 @@ self.onmessage = async (e) => {
             }
             audioPlayer.src = URL.createObjectURL(file);
             let ws = parseFloat(winSecInput.value) || 7.0;
-            let ss = parseFloat(stepSecInput.value) || 5.0;
+            let ss = parseFloat(stepSecInput.value) || 1.0;
             winSecInput.value = ws;
             stepSecInput.value = ss;
             currentWinSec = ws;
@@ -2134,9 +2151,7 @@ self.onmessage = async (e) => {
                 const rect = canvas.getBoundingClientRect();
                 const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
                 const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                zoom(factor,
-                    (centerX - rect.left) * (canvas.width / rect.width),
-                    (centerY - rect.top) * (canvas.height / rect.height));
+                zoom(factor, centerX - rect.left, centerY - rect.top);
             }
             lastTouchDist = newDist;
         }
@@ -2204,7 +2219,7 @@ self.onmessage = async (e) => {
             }
             audioPlayer.src = URL.createObjectURL(currentFile);
             let ws = parseFloat(winSecInput.value) || 7.0;
-            let ss = parseFloat(stepSecInput.value) || 5.0;
+            let ss = parseFloat(stepSecInput.value) || 1.0;
             winSecInput.value = ws;
             stepSecInput.value = ss;
             currentWinSec = ws;
