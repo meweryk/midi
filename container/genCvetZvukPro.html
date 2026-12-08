@@ -566,6 +566,55 @@
     <script src="../splash.js"></script>
     <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="../desktop.css">
+    <style id="mw-polish">
+      /* Обновлённый вид панели управления: одинаковые высоты кнопок, ровная сетка цветов,
+         без «прыгающего» увеличения кнопок при наведении. */
+      #fullControls { font-size: 13px; }
+      #fullControls button { transform: none !important; filter: none; font-family: inherit; }
+      #fullControls button:hover:not(:disabled) { filter: brightness(1.12); }
+      #fullControls .start-row { gap: 10px; margin-bottom: 14px; }
+      #fullControls .round-start, #fullControls .info-btn {
+        width: 44px; height: 44px; font-size: 18px; font-weight: 700; box-shadow: none; border: 1px solid var(--line-2);
+      }
+      #fullControls .round-start { background: var(--ok); border-color: #5fae84; }
+      #fullControls .info-btn { background: var(--panel-2); color: var(--accent); }
+      #fullControls .freq-input { height: 44px; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+      #fullControls .volume-btn { width: 44px; height: 44px; padding: 0; font-size: 22px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); }
+      #fullControls .param-group { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+      #fullControls .param-group > label { display: block; margin-bottom: 8px; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+      #fullControls .import-mode-select { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 10px;
+        border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+      #fullControls .mode-option { border-radius: 0; padding: 9px 6px; background: var(--panel); color: var(--muted); font-weight: 600; }
+      #fullControls .mode-option.active { background: var(--line-2); color: #fff; }
+      #fullControls .import-input { width: 100%; box-sizing: border-box; height: 40px; border-radius: 10px; padding: 0 12px; }
+      #fullControls #importHint { color: var(--muted); }
+      #fullControls .add-btn, #fullControls .import-btn, #fullControls .preset-save-btn, #fullControls .wav-btn {
+        display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-sizing: border-box;
+        height: 40px; padding: 0 12px; margin: 0 0 8px; border-radius: 10px; font-size: 14px; font-weight: 600; border: 1px solid transparent;
+      }
+      #fullControls .add-btn, #fullControls .import-btn { background: var(--line-2); border-color: #7d4cb0; }
+      #fullControls .preset-save-btn { background: var(--ok); border-color: #5fae84; }
+      #fullControls .wav-btn { background: #7d3cb0; border-color: #a066d6; }
+      #fullControls .reset-btn { height: 32px; color: #ff9a9a; }
+      #fullControls .color-list {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px;
+        max-height: 220px; padding: 6px; background: var(--panel); border: 1px solid var(--line);
+      }
+      #fullControls .color-item {
+        display: grid; grid-template-columns: 26px 1fr 1fr 24px; align-items: center; gap: 6px;
+        height: 38px; padding: 0 6px; border-radius: 10px; background: var(--panel-2); font-size: 11px; white-space: nowrap;
+      }
+      #fullControls .color-item .color-preview { width: 26px; height: 26px; }
+      #fullControls .color-item .remove-btn {
+        grid-column: 4; grid-row: 1; width: 24px; height: 24px; padding: 0; border-radius: 6px;
+        display: grid; place-items: center; font-size: 11px; background: var(--bad);
+      }
+      #fullControls .color-item span { overflow: hidden; text-overflow: ellipsis; }
+      #fullControls .presets-accordion { margin-top: 0; border-radius: 10px; }
+      #fullControls .presets-header { border-radius: 10px; }
+      #fullControls .preset-item { border-radius: 10px; }
+      #fullControls .info-text { border-radius: 12px; }
+    </style>
 </head>
 <body>
 
@@ -573,8 +622,8 @@
 
 <div id="fullControls">
     <div class="start-row">
-        <button id="startMainBtn" class="round-start" title="Старт">▶️</button>
-        <button id="infoBtn" class="info-btn" title="О программе">ℹ️</button>
+        <button id="startMainBtn" class="round-start" title="Старт" aria-label="Старт"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+        <button id="infoBtn" class="info-btn" title="О программе" aria-label="О программе">i</button>
         <div class="freq-control">
             <input type="number" id="freqInput" class="freq-input" step="0.01" min="0.10" max="100.00" value="8.47" placeholder="Частота Гц">
         </div>
@@ -591,7 +640,7 @@
         
         <input type="text" id="importField" class="import-input" placeholder="наприклад: 630,45;570;530,80">
         <button id="importBtn" class="import-btn w-100">➕ Додати в кінець послідовності</button>
-        <div class="small" style="margin-top: 6px; color: #555;" id="importHint">
+        <div class="small" style="margin-top: 6px;" id="importHint">
             🌊 Формат: значення[,гучність%]; значення[,гучність%]; ...<br>
             📌 Приклад: 630,45;570;530,80
         </div>
