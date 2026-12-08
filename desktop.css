@@ -14,7 +14,7 @@
    Обёртки <div class="mw-col mw-col-a|b"> (там, где обе колонки состоят из нескольких блоков):
    на телефоне они «прозрачны» (display: contents), на десктопе это колонки. */
 
-.mw-col { display: contents; }
+.mw-col, .mw-viz { display: contents; }
 
 @media (min-width: 1100px) {
   :root {
@@ -23,6 +23,9 @@
     --mw-wide: 1480px;                                  /* ширина двухколоночных страниц */
   }
   .mw-col { display: block; min-width: 0; }
+  /* Служебные элементы меню (menu.js) не участвуют в сетках страниц */
+  .mw-bar, .mw-scrim, .mw-drawer { grid-column: auto !important; max-width: none !important; }
+  .mw-drawer { width: min(86vw, 340px) !important; }
 
   /* ---------- Генератор частот (index.html) ---------- */
   html[data-mw-page="index"] body {
@@ -36,8 +39,9 @@
   html[data-mw-page="index"] .main-content > .control:has(> .visualizer-container) {
     grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky);
   }
-  html[data-mw-page="index"] #oscilloscopeCanvas { height: 240px; }
-  html[data-mw-page="index"] #lissajousCanvas { height: clamp(260px, calc(100vh - 470px), 440px); }
+  /* панель целиком помещается в окно — иначе «прилипшая» панель упирается в низ и дёргается */
+  html[data-mw-page="index"] #oscilloscopeCanvas { height: clamp(130px, 26vh, 240px); }
+  html[data-mw-page="index"] #lissajousCanvas { height: clamp(200px, calc(74vh - 190px), 560px); }
 
   /* ---------- Аудиоплеер с осциллографом ---------- */
   html[data-mw-page="processorG"] .container {
@@ -48,7 +52,7 @@
   /* визуализация видна всегда (до загрузки файла — пустой экран), справа и не уезжает */
   html[data-mw-page="processorG"] #visualizer {
     display: block !important; grid-column: 2; grid-row: 1 / -1; margin: 0;
-    position: sticky; top: var(--mw-sticky); height: clamp(380px, calc(100vh - 140px), 640px);
+    position: sticky; top: var(--mw-sticky); height: clamp(320px, calc(100vh - 150px), 680px);
     background: #000; border-radius: 12px; overflow: hidden;
   }
   html[data-mw-page="processorG"] .playlist { max-height: min(420px, calc(100vh - 480px)); min-height: 120px; }
@@ -83,7 +87,7 @@
     grid-template-rows: auto auto 1fr;
   }
   html[data-mw-page="Vortex-gen"] body > .panel { grid-column: 1; grid-row: 1 / -1; }
-  html[data-mw-page="Vortex-gen"] body > :not(.panel) { grid-column: 2; max-width: none; width: 100%; }
+  html[data-mw-page="Vortex-gen"] body > :not(.panel):not(.mw-bar):not(.mw-scrim):not(.mw-drawer) { grid-column: 2; max-width: none; width: 100%; }
   html[data-mw-page="Vortex-gen"] .canvas-container { margin: 8px 0 0; max-width: none; }
   html[data-mw-page="Vortex-gen"] .library { max-height: 260px; }
 
@@ -121,6 +125,13 @@
   html[data-mw-page="Optifreq"] #app-interface > .glass-panel { margin-bottom: 0; }
   html[data-mw-page="Optifreq"] #app-interface > .glass-panel:first-of-type { position: sticky; top: var(--mw-sticky); }
   html[data-mw-page="Optifreq"] #app-interface > .glass-panel .max-h-96 { max-height: calc(100vh - 220px); }
+  /* поле частот на всю ширину и высокое, кнопки — компактной строкой под ним */
+  html[data-mw-page="Optifreq"] #app-interface > .glass-panel:first-of-type > .flex.flex-col { flex-direction: column; align-items: stretch; }
+  html[data-mw-page="Optifreq"] #freqInput { min-height: 150px; resize: vertical; font-size: 15px; line-height: 1.6; }
+  html[data-mw-page="Optifreq"] .pick-row { display: flex; gap: 10px; align-items: stretch; }
+  html[data-mw-page="Optifreq"] .pick-row .pick-btn { width: 48px; height: 44px; flex: none; }
+  html[data-mw-page="Optifreq"] #btnPlay { flex: 1; height: 44px; padding: 0 16px; font-size: 15px; }
+  html[data-mw-page="Optifreq"] .preset-btn { min-height: 32px; }
 
   /* ---------- Анализ музыкального строя: таблицы слева, круг справа ---------- */
   html[data-mw-page="calc_music"] .container {
@@ -157,7 +168,11 @@
     column-gap: 28px; align-items: start;
   }
   html[data-mw-page="dna"] .container > .subtitle { grid-column: 1 / -1; }
-  html[data-mw-page="dna"] .vision-panel { margin-top: 12px; }
+  html[data-mw-page="dna"] .mw-viz {
+    display: grid; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 20px; align-items: start;
+  }
+  html[data-mw-page="dna"] .mw-viz > * { margin-top: 0; min-width: 0; }
+  html[data-mw-page="dna"] .mw-viz:has(> :is(.vision-panel, .dna3d-panel)[style*="block"]) { margin-top: 20px; }
 
   /* ---------- Конвертер спектров в звук ---------- */
   html[data-mw-page="Raman-ir-uv"] .container {
@@ -178,7 +193,7 @@
     display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: var(--mw-gap);
     align-items: start; max-width: 1600px; margin: 0 auto;
   }
-  html[data-mw-page="sound_color_frequency"] body > * { grid-column: 1 / -1; }
+  html[data-mw-page="sound_color_frequency"] body > :not(.mw-bar):not(.mw-scrim):not(.mw-drawer) { grid-column: 1 / -1; }
   html[data-mw-page="sound_color_frequency"] body > .mode-panel {
     grid-column: 1; grid-row: 2; position: sticky; top: calc(var(--mw-bar) + 70px); margin-top: 15px;
   }
@@ -204,11 +219,38 @@
     border-bottom: 0; border-right: 1px solid var(--line);
   }
   html[data-mw-page="Spector_bin"] .app > .toolbar .file-label { max-width: none; }
-  html[data-mw-page="Spector_bin"] .app > .toolbar .status { flex: none; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar { overflow: hidden; gap: 8px; padding: 14px; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar > *, html[data-mw-page="Spector_bin"] .app > .toolbar .controls > * { min-width: 0; max-width: 100%; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .status { flex: none; overflow-wrap: anywhere; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .file-label { display: flex; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar #fileLabelText { min-width: 0; flex: 1; }
   html[data-mw-page="Spector_bin"] .app > .toolbar .controls { flex-direction: column; align-items: stretch; }
-  html[data-mw-page="Spector_bin"] .app > #canvasContainer { grid-column: 2; grid-row: 1; padding: 10px 0; }
+  html[data-mw-page="Spector_bin"] .app > #canvasContainer { grid-column: 2; grid-row: 1; padding: 10px 0; min-width: 0; }
+  html[data-mw-page="Spector_bin"] .app { grid-template-columns: 300px minmax(0, 1fr); }
 
   /* ---------- Тексты: О программе, Лицензия ---------- */
   html[data-mw-page="README"] body > :not(.mw-bar):not(.mw-drawer):not(.mw-scrim),
   html[data-mw-page="license"] body > :not(.mw-bar):not(.mw-drawer):not(.mw-scrim) { max-width: 980px; margin-left: auto; margin-right: auto; }
+
+  /* ---------- Handpan: настройки и последовательность открываются боковой панелью справа,
+     инструмент остаётся на месте (раньше панель вставала сверху и сдвигала хендпан за экран) ---------- */
+  html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #settings-panel:not([hidden]),
+  html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #seq-panel:not([hidden]) {
+    position: fixed; z-index: 40; right: 16px; top: calc(var(--mw-bar) + 64px); bottom: 16px;
+    width: min(560px, 42vw); margin: 0; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 12px;
+    background: #0b0e14; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+  }
+  html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #settings-panel:not([hidden]) > * { flex: none; }
+  html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #seq-panel:not([hidden]) { z-index: 39; }
+
+  /* ---------- Vortex: ровные кнопки и читаемые подписи ---------- */
+  html[data-mw-page="Vortex-gen"] .controls { align-items: end; }
+  html[data-mw-page="Vortex-gen"] .controls > button,
+  html[data-mw-page="Vortex-gen"] .controls > div > button,
+  html[data-mw-page="Vortex-gen"] .controls input,
+  html[data-mw-page="Vortex-gen"] .controls select { height: 40px; box-sizing: border-box; }
+  html[data-mw-page="Vortex-gen"] .controls > div { align-self: end; }
+  html[data-mw-page="Vortex-gen"] label { font-size: 10px !important; letter-spacing: .3px; }
 }

@@ -1166,7 +1166,10 @@ self.onmessage = (e) => {
 
         // Сетка: максимум карты под каждым пикселем. Для лучей — в пикселях экрана (точное начало луча),
         // для 2D — в css-пикселях, увеличенных без размытия (точки остаются заметными)
-        const gs = mode === 0 ? 1 : DPR;
+        // На большом поле (десктоп) лучи строятся по более крупной сетке: вершины не теряются
+        // между пикселями, лучей меньше «дыр»; сами лучи длиннее и толще (rayK).
+        const rayK = Math.max(1, Math.min(width, height) / 540);
+        const gs = mode === 0 ? 1 : DPR / Math.min(2, rayK);
         const gw = Math.max(1, Math.round(plotWidth * gs)), gh = Math.max(1, Math.round(plotHeight * gs));
         const hzX = (MAX_CARRIER - MIN_CARRIER) / gw / viewState.scale;
         const hzY = (MAX_BEAT - MIN_BEAT) / gh / viewState.scale;
@@ -1263,13 +1266,16 @@ self.onmessage = (e) => {
                     count++;
                 }
             }
-            const L = rayCm * cssPxPerCm() * DPR;            // длина 100% в пикселях экрана
+            // длина 100% в пикселях экрана; на большом поле лучи растут вместе с ним
+            // (540 px — размер поля, под который подбирались сантиметры)
+            const L = rayCm * cssPxPerCm() * DPR * rayK * (rayK > 1 ? 1.25 : 1);
+            const sc = DPR / gs;                              // клетка сетки -> пиксели экрана
             const sx = (mode === 1 || mode === 3) ? 1 : -1;
             const sy = (mode === 1 || mode === 2) ? -1 : 1;
             const dxFull = sx * L * 2 / Math.sqrt(5), dyFull = sy * L / Math.sqrt(5);
             ctx.save();
             ctx.strokeStyle = getRayGradient(dxFull, dyFull);
-            ctx.lineWidth = 1.6 * DPR;
+            ctx.lineWidth = 1.6 * DPR * (rayK > 1 ? Math.min(2.4, 0.6 + rayK) : 1);
             ctx.lineCap = 'round';
             let skip = Math.max(0, count - MAX_RAYS);       // при перегрузке отбрасываем самые слабые
             for (let li = 0; li <= 100; li++) {
@@ -1281,7 +1287,7 @@ self.onmessage = (e) => {
                 for (let q = skip; q < bucket.length; q++) {
                     const idx = bucket[q];
                     const px = idx % gw, py = (idx / gw) | 0;
-                    ctx.setTransform(1, 0, 0, 1, ox + px + 0.5, oy + py + 0.5);
+                    ctx.setTransform(1, 0, 0, 1, ox + (px + 0.5) * sc, oy + (py + 0.5) * sc);
                     ctx.beginPath();
                     ctx.moveTo(0, 0);
                     ctx.lineTo(ex, ey);
@@ -1497,10 +1503,19 @@ self.onmessage = (e) => {
     let resizeTimer = null;
     function setCanvasSize() {
         const container = document.getElementById('canvasContainer');
-        // на десктопе (desktop.css: инструменты слева) холст может быть выше
-        const side = Math.min(container.clientWidth - 20, window.innerHeight * (window.innerWidth >= 1100 && window.self === window.top ? 0.82 : 0.6));
-        if (side <= 0) return;
-        width = Math.floor(side); height = Math.floor(side);
+        // На десктопе (desktop.css: инструменты слева) поле занимает всю ширину и почти всю высоту окна,
+        // на телефоне и во фрейме — квадрат, как раньше.
+        const wide = window.innerWidth >= 1100 && window.self === window.top;
+        if (wide) {
+            const w = container.clientWidth - 20;
+            const h = Math.max(320, window.innerHeight - 150);
+            if (w <= 0) return;
+            width = Math.floor(w); height = Math.floor(Math.min(h, w));
+        } else {
+            const side = Math.min(container.clientWidth - 20, window.innerHeight * 0.6);
+            if (side <= 0) return;
+            width = Math.floor(side); height = Math.floor(side);
+        }
         DPR = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
         canvas.width = Math.round(width * DPR); canvas.height = Math.round(height * DPR);
         canvas.style.width = width + 'px';

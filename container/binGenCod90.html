@@ -269,7 +269,7 @@
     </div>
 
     <div class="checkbox-group">
-        <input type="checkbox" id="recordCheck" checked>
+        <input type="checkbox" id="recordCheck">
         <label for="recordCheck" style="cursor: pointer;">💾 Записать в стерео WAV (префикс binG-)</label>
     </div>
 
@@ -852,6 +852,13 @@
         }
     });
     document.getElementById('playBtn').addEventListener('click', startFilePlayback);
+    // Запись в WAV включается только по желанию (раньше была включена по умолчанию, и каждое
+    // «Воспроизвести / Стоп» предлагало сохранить файл). Выбор запоминается.
+    (function () {
+        const rc = document.getElementById('recordCheck');
+        try { rc.checked = localStorage.getItem('binG_record') === '1'; } catch (e) {}
+        rc.addEventListener('change', () => { try { localStorage.setItem('binG_record', rc.checked ? '1' : '0'); } catch (e) {} });
+    })();
     document.getElementById('playManualBtn').addEventListener('click', startManual);
     document.getElementById('clearManualBtn').addEventListener('click', () => {
         document.getElementById('binaryCodeInput').value = '';

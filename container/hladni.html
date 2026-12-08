@@ -71,6 +71,12 @@
   .icon-btn:active { transform: scale(0.9); }
 
   /* Аудио плеер панель */
+  .mic-row { display: flex; align-items: center; gap: 10px; }
+  .mic-btn { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font-weight: 600; cursor: pointer; }
+  .mic-btn.on { background: #ff453a; border-color: #ff7a72; color: #fff; }
+  .mic-status { font-size: 11px; color: var(--muted); min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mic-level { width: 90px; height: 6px; border-radius: 3px; background: #222; overflow: hidden; flex: none; }
+  .mic-level > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3e7a5a, #dfa0ff); transition: width .08s linear; }
   .audio-player-box { background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
   .audio-controls-row { display: flex; align-items: center; gap: 10px; }
   .time-info { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; min-width: 35px; text-align: center; }
@@ -150,7 +156,7 @@
 
   <!-- Панель анализа и проигрывания аудиофайлов -->
   <div class="panel">
-    <div class="panel-title">Аудиофайл (анализ на лету)</div>
+    <div class="panel-title">Аудиофайл или микрофон (анализ на лету)</div>
     <div class="audio-player-box">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
         <label class="file-label">
@@ -165,6 +171,11 @@
             <button class="speed-btn active" data-speed="1">1</button>
           </div>
         </div>
+      </div>
+      <div class="mic-row">
+        <button id="micBtn" type="button" class="mic-btn" title="Слушать микрофон: пластина показывает до 7 самых сильных частот входящего звука">🎤 Микрофон</button>
+        <span id="micStatus" class="mic-status">выключен</span>
+        <span class="mic-level"><span id="micLevel"></span></span>
       </div>
       <div class="audio-controls-row">
         <span class="time-info" id="audioCurrTime">0:00</span>
@@ -564,10 +575,16 @@
   // Извлечение до 7 наиболее проявленных частот в реальном времени
   function processAudioAnalysisFrame() {
     if (!isFilePlaying || !fileAnalyser) return;
+    extractVoices(fileAnalyser);
+    updateFileProgress();
+  }
 
-    const bufferLength = fileAnalyser.frequencyBinCount;
+  // До 7 самых сильных частот из анализатора (файл или микрофон) -> голоса пластины.
+  // Возвращает уровень сигнала 0..1 (для индикатора микрофона).
+  function extractVoices(analyser) {
+    const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Float32Array(bufferLength);
-    fileAnalyser.getFloatFrequencyData(dataArray);
+    analyser.getFloatFrequencyData(dataArray);
 
     const sampleRate = audioCtx.sampleRate;
     const minFreq = 50;
@@ -604,7 +621,11 @@
       const bulkStr = state.voices.map(v => `${v.freq.toFixed(4)}, ${v.amp.toFixed(3)}`).join('; ');
       bulkInput.value = bulkStr;
     }
+    const maxDb = peaks.length ? peaks[0].db : -100;
+    return Math.max(0, Math.min(1, (maxDb + 90) / 70));
+  }
 
+  function updateFileProgress() {
     // Обновление прогресс-бара
     const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
     if (elapsed >= audioDuration) {
@@ -620,6 +641,77 @@
       analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
     }
   }
+
+  /* ---------- Микрофон: анализ входящего звука ---------- */
+  let micStream = null, micSource = null, micAnalyser = null, micAnimId = null;
+  const micBtn = document.getElementById('micBtn');
+  const micStatus = document.getElementById('micStatus');
+  const micLevel = document.getElementById('micLevel');
+
+  async function startMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      micStatus.textContent = 'микрофон недоступен в этом браузере';
+      return;
+    }
+    // синтез и файл выключаем: иначе пластина «слушала» бы сама себя
+    if (isPlaying) {
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.style.background = 'var(--accent)';
+      playBtn.style.color = '#000';
+      stopAudio();
+    }
+    if (isFilePlaying) {
+      const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
+      audioPauseOffset = Math.min(elapsed, audioDuration);
+      stopFileAudio();
+    }
+    try {
+      micStatus.textContent = 'запрос доступа…';
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+    } catch (err) {
+      micStream = null;
+      micStatus.textContent = 'нет доступа к микрофону';
+      return;
+    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    micSource = audioCtx.createMediaStreamSource(micStream);
+    micAnalyser = audioCtx.createAnalyser();
+    micAnalyser.fftSize = 8192;                 // точнее по частоте, чем для файла
+    micAnalyser.smoothingTimeConstant = 0.8;
+    micSource.connect(micAnalyser);             // в колонки НЕ подключаем (без обратной связи)
+    micBtn.classList.add('on');
+    micBtn.textContent = '⏹ Микрофон';
+    const track = micStream.getAudioTracks()[0];
+    micStatus.textContent = 'слушаю' + (track && track.label ? ': ' + track.label : '');
+    const loop = () => {
+      if (!micAnalyser) return;
+      const level = extractVoices(micAnalyser);
+      micLevel.style.width = Math.round(level * 100) + '%';
+      micAnimId = requestAnimationFrame(loop);
+    };
+    micAnimId = requestAnimationFrame(loop);
+  }
+
+  function stopMic() {
+    if (micAnimId) cancelAnimationFrame(micAnimId);
+    micAnimId = null;
+    if (micSource) { try { micSource.disconnect(); } catch (e) {} }
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    micStream = micSource = micAnalyser = null;
+    micBtn.classList.remove('on');
+    micBtn.textContent = '🎤 Микрофон';
+    micStatus.textContent = 'выключен';
+    micLevel.style.width = '0';
+  }
+
+  micBtn.addEventListener('click', () => { if (micStream) stopMic(); else startMic(); });
+  // запуск синтеза или файла выключает микрофон
+  playBtn.addEventListener('click', () => { if (micStream) stopMic(); }, true);
+  filePlayBtn.addEventListener('click', () => { if (micStream) stopMic(); }, true);
 
   /* ---------- Вычисление мод ---------- */
   
