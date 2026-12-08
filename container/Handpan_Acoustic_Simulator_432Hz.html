@@ -1365,6 +1365,23 @@
         .hit-ripple, #btn-rec.recording .rec-dot { animation: none; }
       }
     }
+  /* Свои пресеты последовательности и кнопка закрытия панели */
+  .hp-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(15, 23, 42, .9); border: 1px solid rgba(255, 255, 255, .1); color: #cbd5e1; cursor: pointer; transition: background .15s, color .15s; }
+  .hp-x:hover { background: rgba(244, 63, 94, .15); color: #fda4af; }
+  .hp-x svg { width: 14px; height: 14px; }
+  .hp-in { height: 34px; padding: 0 10px; font-size: 12px; border-radius: 10px; color: #e2e8f0;
+    background: rgba(2, 6, 23, .8); border: 1px solid rgba(255, 255, 255, .1); }
+  .hp-in::placeholder { color: #64748b; }
+  .hp-in:focus { outline: none; border-color: rgba(167, 139, 250, .6); box-shadow: 0 0 0 3px rgba(167, 139, 250, .15); }
+  .hp-btn { height: 34px; padding: 0 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+  .hp-btn[hidden] { display: none; }
+  .hp-btn-main { background: rgba(139, 92, 246, .22); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, .4); }
+  .hp-btn-main:hover { background: rgba(139, 92, 246, .35); }
+  .hp-btn-del { background: rgba(15, 23, 42, .7); color: #fda4af; border: 1px solid rgba(255, 255, 255, .1); }
+  .hp-btn-del:hover { border-color: rgba(244, 63, 94, .45); }
+  #seq-text { min-height: 150px; resize: vertical; }
+  #seq-panel > * { flex: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1416,7 +1433,13 @@
           <span class="w-2 h-2 rounded-full bg-violet-400"></span>
           Последовательность
         </h2>
-        <span id="seq-pos" class="mono text-[11px] text-slate-400 whitespace-nowrap"></span>
+        <div class="flex items-center gap-2">
+          <span id="seq-pos" class="mono text-[11px] text-slate-400 whitespace-nowrap"></span>
+          <button id="seq-close" type="button" class="hp-x" title="Закрыть">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <span class="sr-only">Закрыть</span>
+          </button>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <select id="seq-preset" class="flex-1 min-w-40 px-2 py-1.5 text-xs bg-slate-950/80 border border-white/10 rounded-lg text-slate-200"></select>
@@ -1429,6 +1452,12 @@
       </div>
       <textarea id="seq-text" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" class="w-full p-2.5 mono text-xs leading-relaxed rounded-xl bg-slate-950/80 border border-white/10 text-slate-200"></textarea>
       <p id="seq-error" hidden class="text-[11px] text-rose-300"></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="seq-name" type="text" maxlength="60" placeholder="Название своего пресета" autocomplete="off" class="hp-in flex-1 min-w-40">
+        <button id="seq-save" type="button" class="hp-btn hp-btn-main" title="Сохранить текст и темп как свой пресет (в этом браузере)">Сохранить</button>
+        <button id="seq-del" type="button" hidden class="hp-btn hp-btn-del" title="Удалить выбранный свой пресет">Удалить</button>
+        <span id="seq-save-msg" class="text-[11px] text-emerald-300" aria-live="polite"></span>
+      </div>
       <p class="text-[10px] text-slate-500 leading-relaxed">
         Запись как в нотах для хендпана: <span class="mono text-slate-300">D</span> — Динг, <span class="mono text-slate-300">1</span>–<span class="mono text-slate-300">8</span> — ноты снизу вверх (A3 … A4),
         <span class="mono text-slate-300">T</span> — так по краю, <span class="mono text-slate-300">t</span> — тихий так, <span class="mono text-slate-300">d</span> — удар по плечу, <span class="mono text-slate-300">G</span> — по Гу,
@@ -2477,6 +2506,20 @@ D 1 3 5 7 5 3 1 |
 `# Dm — Bb — C — Am, затем Gm — Bb — Dsus2 — D5
 [dm]:4 [bb]:4 [c6]:4 [am]:4 |
 [gm]:4 [bb]:4 [dsus2]:4 !D+[d5]:4 |` },
+      { id: 'dawn', name: 'Хрустальный рассвет · 66', bpm: 66, text:
+`# Хрустальный рассвет — пьеса Claude, ~1.5 мин. Лучше всего на «Хрустале».
+# Вступление
+D:2 1 4 6 8:2 7 6 5 4:2 |
+# Тема: Dm — Bb — C — Am
+D+1+4+6 8 6 4 5 6:2 | 2+4+6 6 4 2 3 4:2 |
+3+5+7+8 7 5 3 4 5:2 | 1+3+5+8 5 3 1 3 4:3 |
+# Середина: Dsus2 — Fmaj7 — Gm — Am
+D+1+5+8:2 8 7 8 5:2 | 3+5+6+8:2 6 5 6 3:2 |
+2+4+7:2 7 6 7 4:2 | 1+3+5+8:2 8 7 6 5 4 3 1:2 |
+# Возврат темы
+D+1+4+6 4 8 6 4 5 6 7 8:3 |
+# Кода
+D+1+4+8:3 D+1+5+8:3 ~D:2 ~1:2 ~4:4 |` },
       { id: 'children', name: 'Дети · в духе Robert Miles · 74', bpm: 74, text:
 `# Переложение по памяти для D Kurd (не точная копия). Хорошо звучит на «Хрустале».
 # Один знак — восьмая (~0.4 с); перед аккордом пауза, после него ~0.6 с
@@ -2491,6 +2534,17 @@ D 1 3 5 7 5 3 1 |
 D t 5 t 4 t 5 t | D t 6 t 5 t 4 t |
 d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
     ];
+    // Свои пресеты: сохраняются в браузере и появляются в списке в группе «Мои»
+    const USER_PRESETS_KEY = 'handpan_user_presets_v1';
+    let userPresets = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_PRESETS_KEY) || '[]');
+      if (Array.isArray(raw)) userPresets = raw.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.text === 'string')
+        .slice(0, 100).map(p => ({ id: p.id, name: p.name.slice(0, 60), bpm: Math.round(clampNum(p.bpm, 30, 240, 72)), text: p.text.slice(0, 4000), user: true }));
+    } catch (e) {}
+    const saveUserPresets = () => { try { localStorage.setItem(USER_PRESETS_KEY, JSON.stringify(userPresets)); } catch (e) {} };
+    const findPreset = id => SEQ_PRESETS.find(p => p.id === id) || userPresets.find(p => p.id === id);
+
     if (!state.seq.text) {
       const p0 = SEQ_PRESETS[0];
       Object.assign(state.seq, { preset: p0.id, text: p0.text, bpm: p0.bpm });
@@ -2602,7 +2656,7 @@ d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
       const parsed = parseSequence(state.seq.text);
       showSeqErrors(parsed);
       if (!parsed.events.length) {
-        document.getElementById('seq-panel').hidden = false;
+        togglePanel('seq', true);
         document.getElementById('btn-seq').setAttribute('aria-expanded', 'true');
         return;
       }
@@ -2693,10 +2747,29 @@ d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
       renderBgButton();
     }
 
+    function fillPresetSelect() {
+      const sel = document.getElementById('seq-preset');
+      const opt = p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o; };
+      sel.replaceChildren();
+      const g1 = document.createElement('optgroup'); g1.label = 'Готовые';
+      SEQ_PRESETS.forEach(p => g1.append(opt(p)));
+      sel.append(g1);
+      if (userPresets.length) {
+        const g2 = document.createElement('optgroup'); g2.label = 'Мои';
+        userPresets.forEach(p => g2.append(opt(p)));
+        sel.append(g2);
+      }
+      sel.append(opt({ id: 'custom', name: 'Своя (не сохранена)' }));
+      sel.value = findPreset(state.seq.preset) ? state.seq.preset : 'custom';
+      const up = userPresets.find(p => p.id === state.seq.preset);
+      document.getElementById('seq-del').hidden = !up;
+      const nameIn = document.getElementById('seq-name');
+      if (up) nameIn.value = up.name;
+    }
+
     function renderSeqPanel() {
       const sel = document.getElementById('seq-preset');
-      sel.innerHTML = SEQ_PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join('') + '<option value="custom">Своя</option>';
-      sel.value = SEQ_PRESETS.some(p => p.id === state.seq.preset) ? state.seq.preset : 'custom';
+      fillPresetSelect();
       document.getElementById('seq-text').value = state.seq.text;
       document.getElementById('seq-bpm').value = state.seq.bpm;
       document.getElementById('seq-loop').checked = state.seq.loop;
@@ -2707,28 +2780,46 @@ d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
       renderBgButton();
     }
 
+    // Панели «Последовательность» и «Настройки»: открыта только одна; на компьютере боковая
+    // панель начинается под строкой кнопок, чтобы не закрывать кнопку, которой её закрывают
+    function placePanels() {
+      const tb = document.getElementById('toolbar');
+      if (tb) document.documentElement.style.setProperty('--hp-panel-top', Math.max(8, Math.round(tb.getBoundingClientRect().bottom) + 8) + 'px');
+    }
+    function togglePanel(which, force) {
+      const ids = { seq: ['seq-panel', 'btn-seq'], settings: ['settings-panel', 'btn-settings'] };
+      const open = force !== undefined ? force : document.getElementById(ids[which][0]).hidden;
+      for (const [k, [pid, bid]] of Object.entries(ids)) {
+        const on = k === which ? open : (open ? false : !document.getElementById(pid).hidden);
+        document.getElementById(pid).hidden = !on;
+        document.getElementById(bid).setAttribute('aria-expanded', on ? 'true' : 'false');
+      }
+      placePanels();
+    }
+    addEventListener('scroll', placePanels, { passive: true });
+    addEventListener('resize', placePanels);
+
     function bindSeqControls() {
-      const seqBtn = document.getElementById('btn-seq'), seqPanel = document.getElementById('seq-panel');
-      seqBtn.addEventListener('click', () => {
-        const open = seqPanel.hidden;
-        seqPanel.hidden = !open;
-        seqBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
+      const seqBtn = document.getElementById('btn-seq');
+      seqBtn.addEventListener('click', () => togglePanel('seq'));
+      document.getElementById('seq-close').addEventListener('click', () => togglePanel('seq', false));
       document.getElementById('btn-seq-play').addEventListener('click', () => (seq.playing || seq.timer ? stopSequence() : startSequence()));
 
       const sel = document.getElementById('seq-preset'), txt = document.getElementById('seq-text'), bpm = document.getElementById('seq-bpm');
       sel.addEventListener('change', () => {
-        const p = SEQ_PRESETS.find(x => x.id === sel.value);
-        if (!p) return;
+        const p = findPreset(sel.value);
+        if (!p) { document.getElementById('seq-del').hidden = true; return; }
         Object.assign(state.seq, { preset: p.id, text: p.text, bpm: p.bpm });
         txt.value = p.text; bpm.value = p.bpm;
+        document.getElementById('seq-del').hidden = !p.user;
+        if (p.user) document.getElementById('seq-name').value = p.name;
         showSeqErrors(parseSequence(p.text));
         saveState();
       });
       txt.addEventListener('input', () => {
         state.seq.text = txt.value.slice(0, 4000);
-        const p = SEQ_PRESETS.find(x => x.id === state.seq.preset);
-        if (!p || p.text !== state.seq.text) { state.seq.preset = 'custom'; sel.value = 'custom'; }
+        const p = findPreset(state.seq.preset);
+        if (!p || p.text !== state.seq.text) { state.seq.preset = 'custom'; sel.value = 'custom'; document.getElementById('seq-del').hidden = true; }
         showSeqErrors(parseSequence(state.seq.text));
         saveState();
       });
@@ -2738,6 +2829,38 @@ d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
         saveState();
       });
       document.getElementById('seq-loop').addEventListener('change', e => { state.seq.loop = e.target.checked; saveState(); });
+
+      // Сохранить / удалить свой пресет
+      const nameIn = document.getElementById('seq-name'), msg = document.getElementById('seq-save-msg');
+      const flash = t => { msg.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => { msg.textContent = ''; }, 2500); };
+      const doSave = () => {
+        const name = nameIn.value.trim().replace(/\s+/g, ' ').slice(0, 60);
+        if (!name) { nameIn.focus(); flash('Введите название'); return; }
+        if (!state.seq.text.trim()) { flash('Последовательность пуста'); return; }
+        let p = userPresets.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (p) Object.assign(p, { name, text: state.seq.text, bpm: state.seq.bpm });
+        else {
+          if (userPresets.length >= 100) { flash('Не больше 100 своих пресетов'); return; }
+          p = { id: 'u' + Date.now().toString(36), name, text: state.seq.text, bpm: state.seq.bpm, user: true };
+          userPresets.push(p);
+        }
+        saveUserPresets();
+        state.seq.preset = p.id; saveState();
+        fillPresetSelect();
+        flash('Сохранено в «Мои»');
+      };
+      document.getElementById('seq-save').addEventListener('click', doSave);
+      nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSave(); } });
+      document.getElementById('seq-del').addEventListener('click', () => {
+        const i = userPresets.findIndex(x => x.id === state.seq.preset);
+        if (i < 0) return;
+        const [gone] = userPresets.splice(i, 1);
+        saveUserPresets();
+        state.seq.preset = 'custom'; saveState();
+        nameIn.value = '';
+        fillPresetSelect();
+        flash('«' + gone.name + '» удалён (текст остался в поле)');
+      });
 
       document.getElementById('bg-file').addEventListener('change', e => {
         const f = e.target.files && e.target.files[0];
@@ -3126,12 +3249,7 @@ d t 3 t 2 t 3 t | D t 1 t ~D t T - |` }
 
       // Настройки: открыть / закрыть
       const settingsBtn = document.getElementById('btn-settings');
-      const panel = document.getElementById('settings-panel');
-      settingsBtn.addEventListener('click', () => {
-        const open = panel.hidden;
-        panel.hidden = !open;
-        settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
+      settingsBtn.addEventListener('click', () => togglePanel('settings'));
 
       // Запись
       document.getElementById('btn-rec').addEventListener('click', () => {

@@ -236,7 +236,7 @@
      инструмент остаётся на месте (раньше панель вставала сверху и сдвигала хендпан за экран) ---------- */
   html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #settings-panel:not([hidden]),
   html[data-mw-page="Handpan_Acoustic_Simulator_432Hz"] #seq-panel:not([hidden]) {
-    position: fixed; z-index: 40; right: 16px; top: calc(var(--mw-bar) + 64px); bottom: 16px;
+    position: fixed; z-index: 40; right: 16px; top: var(--hp-panel-top, calc(var(--mw-bar) + 64px)); bottom: 16px;
     width: min(560px, 42vw); margin: 0; overflow-y: auto; overscroll-behavior: contain;
     display: flex; flex-direction: column; gap: 12px;
     background: #0b0e14; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 12px;
