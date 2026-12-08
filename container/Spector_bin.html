@@ -96,6 +96,7 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
 </style>
     <script src="../splash.js"></script>
     <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="../desktop.css">
 </head>
 <body>
 <div class="app">
@@ -1496,7 +1497,8 @@ self.onmessage = (e) => {
     let resizeTimer = null;
     function setCanvasSize() {
         const container = document.getElementById('canvasContainer');
-        const side = Math.min(container.clientWidth - 20, window.innerHeight * 0.6);
+        // на десктопе (desktop.css: инструменты слева) холст может быть выше
+        const side = Math.min(container.clientWidth - 20, window.innerHeight * (window.innerWidth >= 1100 && window.self === window.top ? 0.82 : 0.6));
         if (side <= 0) return;
         width = Math.floor(side); height = Math.floor(side);
         DPR = Math.min(3, Math.max(1, window.devicePixelRatio || 1));

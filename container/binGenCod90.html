@@ -205,10 +205,11 @@
     </style>
     <script src="../splash.js"></script>
     <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="../desktop.css">
 </head>
 <body>
 <div class="container">
-    
+    <div class="mw-col mw-col-a"><!-- колонки для десктопа (desktop.css); на телефоне не влияют -->
     <div class="file-zone" onclick="document.getElementById('fileInput').click()">
         <p style="color: #00ff66;">📂 Нажмите, чтобы выбрать файл (.txt / .bin)</p>
         <input type="file" id="fileInput" style="display: none;">
@@ -249,7 +250,9 @@
         <div class="freq-row"><label>G (Гуанин)</label><input type="number" id="freqG" min="20" max="4000" step="1" value="528"></div>
         <div class="freq-row"><label>C (Цитозин)</label><input type="number" id="freqC" min="20" max="4000" step="1" value="741"></div>
     </div>
+    </div>
 
+    <div class="mw-col mw-col-b">
     <div class="control-group">
         <label>Длительность бита/ноты: <span id="durationVal">50 мс</span></label>
         <input type="range" id="duration" min="10" max="500" step="5" value="50">
@@ -273,6 +276,7 @@
     <button id="playBtn" disabled>▶ Воспроизвести файл</button>
     <div id="status"></div>
     <div class="info">🎵 Фазовый сдвиг 90° (правый канал задержан на ¼ периода). Громкость 80%. Для кодонов: разделители - / пробел / тире = пауза 30 мс.</div>
+    </div>
 </div>
 
 <script>

@@ -1,6 +1,13 @@
 /* Заставка при запуске: логотип (icon-512 из манифеста) на фоне в цветах приложения, ~1,8 с.
    Показывается один раз за сеанс (при переходах между страницами не мешает).
    Подключается в <head> ПЕРЕД theme.css:  <script src="splash.js"></script>   ("../splash.js" в container) */
+/* Метка страницы для desktop.css: <html data-mw-page="имя файла без .html">.
+   Ставится сразу в <head>, до отрисовки, поэтому вёрстка не «прыгает». */
+(function () {
+  var m = decodeURIComponent(location.pathname).match(/([^\/]+?)(?:\.html?)?$/);
+  document.documentElement.setAttribute('data-mw-page', m ? m[1] : 'index');
+})();
+
 (function () {
   'use strict';
   if (window.self !== window.top) return;                 // во фреймах не показываем
