@@ -99,8 +99,9 @@ Copyright 2024 meweryk.
 
 ## Для разработчика
 
-- В корне лежат `index.html`, `README.*`, `license.html`, `manifest.json`, значки, `logo.png` и общие файлы `theme.css`, `menu.js`, `pages.js`, `splash.js`, `sw-register.js`, `sw.js`. Остальные страницы лежат в папке `container`.
-- **Новая страница**: добавьте одну строку в `pages.js`, и она появится в меню и в офлайн-кеше. В страницу подключите `splash.js` и `theme.css` в `<head>`, а в конец `<body>` скрипты `pages.js`, `menu.js`, `sw-register.js` (для папки `container` пути с `../`).
+- В корне лежат `index.html`, `README.*`, `license.html`, `manifest.json`, значки, `logo.png` и общие файлы `theme.css`, `desktop.css`, `menu.js`, `pages.js`, `splash.js`, `sw-register.js`, `sw.js`. Остальные страницы лежат в папке `container`.
+- **Новая страница**: добавьте одну строку в `pages.js`, и она появится в меню и в офлайн-кеше. В страницу подключите `splash.js`, `theme.css` и `desktop.css` в `<head>`, а в конец `<body>` скрипты `pages.js`, `menu.js`, `sw-register.js` (для папки `container` пути с `../`).
+- **Десктоп**: на экране от 1100 px страницы раскладываются в две колонки (настройки слева, осциллограф или холст справа и остаётся на виду). Правила для каждой страницы лежат в `desktop.css` и выбираются по атрибуту `<html data-mw-page="имя файла">`, который ставит `splash.js`. На телефоне `desktop.css` ничего не меняет.
 - **Выкладка**: поменяйте `MW_VERSION` в `pages.js` (больше нигде). Браузер заметит изменение и предложит обновиться.
 - **Данные не должны пересекаться.** Все страницы одного домена делят одно localStorage, поэтому у каждой страницы свои ключи, а новые ключи начинайте с префикса страницы. Сейчас занято:
   - index: `savedFrequencyLists`

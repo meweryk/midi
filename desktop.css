@@ -1,0 +1,214 @@
+/* ===== Десктопная вёрстка всех страниц =====
+   Подключается сразу ПОСЛЕ theme.css. Правила внутри @media работают только на широком
+   экране (от 1100 px): телефон и планшет остаются как были.
+
+   Страницу выбирает атрибут <html data-mw-page="имя файла без .html">, его ставит splash.js.
+
+   Общий приём: контейнер страницы становится сеткой из двух колонок — слева настройки,
+   справа визуализация (осциллограф, холст), которая «прилипает» к верху окна и остаётся
+   на виду, пока прокручиваются настройки.
+
+   Строка 1fr в конце сетки: правая панель занимает все строки (grid-row: 1 / -1), а лишняя
+   высота уходит в эту гибкую строку, поэтому блоки в левой колонке не раздвигаются.
+
+   Обёртки <div class="mw-col mw-col-a|b"> (там, где обе колонки состоят из нескольких блоков):
+   на телефоне они «прозрачны» (display: contents), на десктопе это колонки. */
+
+.mw-col { display: contents; }
+
+@media (min-width: 1100px) {
+  :root {
+    --mw-sticky: calc(var(--mw-bar) + 12px);            /* отступ «прилипшей» панели от верха */
+    --mw-gap: 20px;
+    --mw-wide: 1480px;                                  /* ширина двухколоночных страниц */
+  }
+  .mw-col { display: block; min-width: 0; }
+
+  /* ---------- Генератор частот (index.html) ---------- */
+  html[data-mw-page="index"] body {
+    max-width: var(--mw-wide); width: 100%; box-sizing: border-box; padding-left: 16px; padding-right: 16px;
+  }
+  html[data-mw-page="index"] .main-content {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(15, auto) 1fr; column-gap: var(--mw-gap); align-items: start;
+  }
+  html[data-mw-page="index"] .main-content > * { grid-column: 1; }
+  html[data-mw-page="index"] .main-content > .control:has(> .visualizer-container) {
+    grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky);
+  }
+  html[data-mw-page="index"] #oscilloscopeCanvas { height: 240px; }
+  html[data-mw-page="index"] #lissajousCanvas { height: clamp(260px, calc(100vh - 470px), 440px); }
+
+  /* ---------- Аудиоплеер с осциллографом ---------- */
+  html[data-mw-page="processorG"] .container {
+    max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: repeat(12, auto) 1fr; column-gap: 28px; align-items: start;
+  }
+  html[data-mw-page="processorG"] .container > * { grid-column: 1; }
+  /* визуализация видна всегда (до загрузки файла — пустой экран), справа и не уезжает */
+  html[data-mw-page="processorG"] #visualizer {
+    display: block !important; grid-column: 2; grid-row: 1 / -1; margin: 0;
+    position: sticky; top: var(--mw-sticky); height: clamp(380px, calc(100vh - 140px), 640px);
+    background: #000; border-radius: 12px; overflow: hidden;
+  }
+  html[data-mw-page="processorG"] .playlist { max-height: min(420px, calc(100vh - 480px)); min-height: 120px; }
+
+  /* ---------- Колокольный звон ---------- */
+  html[data-mw-page="kolokol0018"] body { max-width: var(--mw-wide); padding: 5px 16px; }
+  html[data-mw-page="kolokol0018"] .container-fluid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(12, auto) 1fr; column-gap: var(--mw-gap); align-items: start;
+  }
+  html[data-mw-page="kolokol0018"] .container-fluid > * { grid-column: 1; }
+  html[data-mw-page="kolokol0018"] .container-fluid > .card:has(#oscilloscope) {
+    grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky); margin-top: 0 !important;
+  }
+  html[data-mw-page="kolokol0018"] #oscilloscope { height: clamp(260px, calc(100vh - 200px), 560px); }
+
+  /* ---------- Pifagor Organic Studio: настройки слева, клавиатура справа ---------- */
+  html[data-mw-page="OrganicStudioFinal"] .container {
+    max-width: var(--mw-wide); display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.6fr);
+    grid-template-rows: repeat(6, auto) 1fr; column-gap: var(--mw-gap); row-gap: 8px; align-items: start;
+  }
+  html[data-mw-page="OrganicStudioFinal"] .container > * { grid-column: 2; margin: 0; }
+  html[data-mw-page="OrganicStudioFinal"] .container > .panel {
+    grid-column: 1; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky);
+  }
+  html[data-mw-page="OrganicStudioFinal"] .container > .panel .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* ---------- Vortex генератор: панель слева, фигура Лиссажу справа ---------- */
+  html[data-mw-page="Vortex-gen"] body {
+    display: grid; justify-content: center; align-items: start; column-gap: var(--mw-gap);
+    grid-template-columns: minmax(0, 760px) min(640px, calc(100vh - 130px), 46vw);
+    grid-template-rows: auto auto 1fr;
+  }
+  html[data-mw-page="Vortex-gen"] body > .panel { grid-column: 1; grid-row: 1 / -1; }
+  html[data-mw-page="Vortex-gen"] body > :not(.panel) { grid-column: 2; max-width: none; width: 100%; }
+  html[data-mw-page="Vortex-gen"] .canvas-container { margin: 8px 0 0; max-width: none; }
+  html[data-mw-page="Vortex-gen"] .library { max-height: 260px; }
+
+  /* ---------- Бинауральные ритмы ---------- */
+  html[data-mw-page="SWB_Generator"] .container {
+    max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start;
+  }
+  html[data-mw-page="SWB_Generator"] .container > * { grid-column: 2; }
+  html[data-mw-page="SWB_Generator"] .container > .controls { grid-column: 1; grid-row: 1 / -1; }
+  html[data-mw-page="SWB_Generator"] #freqData { min-height: 220px; }
+  html[data-mw-page="SWB_Generator"] .container > .btn-group { margin-top: 0; margin-bottom: 14px; }
+  html[data-mw-page="SWB_Generator"] #log { max-height: calc(100vh - 300px); overflow-y: auto; }
+
+  /* ---------- Код → звук ---------- */
+  html[data-mw-page="binGenCod90"] .container {
+    max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px; align-items: start;
+  }
+  html[data-mw-page="binGenCod90"] #binaryCodeInput { min-height: 160px; }
+
+  /* ---------- Формогенератор ---------- */
+  html[data-mw-page="HelmgoltzFormGenDrop"] .container {
+    max-width: 1200px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px; align-items: start;
+  }
+  html[data-mw-page="HelmgoltzFormGenDrop"] .container > p { grid-column: 1 / -1; }
+
+  /* ---------- Акусто-оптика: ввод слева, таблица справа ---------- */
+  html[data-mw-page="Optifreq"] #app-interface {
+    max-width: 1440px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    column-gap: 24px; align-items: start;
+  }
+  html[data-mw-page="Optifreq"] #app-interface > header { grid-column: 1 / -1; }
+  html[data-mw-page="Optifreq"] #app-interface > .glass-panel { margin-bottom: 0; }
+  html[data-mw-page="Optifreq"] #app-interface > .glass-panel:first-of-type { position: sticky; top: var(--mw-sticky); }
+  html[data-mw-page="Optifreq"] #app-interface > .glass-panel .max-h-96 { max-height: calc(100vh - 220px); }
+
+  /* ---------- Анализ музыкального строя: таблицы слева, круг справа ---------- */
+  html[data-mw-page="calc_music"] .container {
+    max-width: 1600px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 0.8fr);
+    grid-template-rows: repeat(8, auto) 1fr; column-gap: var(--mw-gap); align-items: start;
+  }
+  html[data-mw-page="calc_music"] .container > * { grid-column: 1; }
+  html[data-mw-page="calc_music"] #visualization-container {
+    grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center;
+  }
+  html[data-mw-page="calc_music"] #visualization {
+    width: min(100%, calc(100vh - 190px)) !important; height: auto !important; aspect-ratio: 1 / 1;
+  }
+
+  /* ---------- Свет + Звук: панель слева, цветовое поле справа ---------- */
+  html[data-mw-page="genCvetZvukPro"] #fullControls {
+    right: auto; width: min(480px, 36vw); bottom: 8px;
+  }
+
+  /* ---------- Фигуры Хладни: настройки слева, пластина справа ---------- */
+  html[data-mw-page="hladni"] .app {
+    max-width: var(--mw-wide); display: grid; align-items: start; column-gap: var(--mw-gap); row-gap: 12px;
+    grid-template-columns: minmax(380px, 1fr) min(calc(100vh - var(--mw-bar) - 30px), 60vw, 860px);
+    grid-template-rows: repeat(8, auto) 1fr;
+  }
+  html[data-mw-page="hladni"] .app > * { grid-column: 1; }
+  html[data-mw-page="hladni"] .canvas-wrap { grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--mw-sticky); }
+
+  /* ---------- ДНК-волна ---------- */
+  html[data-mw-page="dna"] body { align-items: flex-start; }
+  html[data-mw-page="dna"] .container {
+    max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px; align-items: start;
+  }
+  html[data-mw-page="dna"] .container > .subtitle { grid-column: 1 / -1; }
+  html[data-mw-page="dna"] .vision-panel { margin-top: 12px; }
+
+  /* ---------- Конвертер спектров в звук ---------- */
+  html[data-mw-page="Raman-ir-uv"] .container {
+    max-width: 1280px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start;
+  }
+  html[data-mw-page="Raman-ir-uv"] .container > :not(.form-group) { grid-column: 1 / -1; }
+  html[data-mw-page="Raman-ir-uv"] .spectrum-input { min-height: 110px; }
+  html[data-mw-page="Raman-ir-uv"] footer { max-width: 1280px; margin-left: auto; margin-right: auto; }
+
+  /* ---------- Конвертер длин волн ---------- */
+  html[data-mw-page="converter-A"] .card {
+    max-width: 820px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-content: start;
+  }
+  html[data-mw-page="converter-A"] .card > :not(.group) { grid-column: 1 / -1; }
+
+  /* ---------- Конвертер частот и цветов: ввод слева, таблица справа ---------- */
+  html[data-mw-page="sound_color_frequency"] body {
+    display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: var(--mw-gap);
+    align-items: start; max-width: 1600px; margin: 0 auto;
+  }
+  html[data-mw-page="sound_color_frequency"] body > * { grid-column: 1 / -1; }
+  html[data-mw-page="sound_color_frequency"] body > .mode-panel {
+    grid-column: 1; grid-row: 2; position: sticky; top: calc(var(--mw-bar) + 70px); margin-top: 15px;
+  }
+  html[data-mw-page="sound_color_frequency"] body > .mode-panel .input-group { flex-wrap: wrap; }
+  html[data-mw-page="sound_color_frequency"] body > #table { grid-column: 2; grid-row: 2 / span 20; margin-top: 15px; }
+
+  /* ---------- Генератор гармоник ---------- */
+  html[data-mw-page="Eyler"] #eyler {
+    max-width: 960px; margin: 10px auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(12, auto) 1fr; column-gap: 24px; align-items: start;
+  }
+  html[data-mw-page="Eyler"] #eyler > * { grid-column: 1; }
+  html[data-mw-page="Eyler"] #eyler > .header { grid-column: 1 / -1; }
+  html[data-mw-page="Eyler"] #eyler > .results { grid-column: 2; grid-row: 2 / -1; margin-top: 0; overflow-wrap: anywhere; }
+
+  /* ---------- Спектры биений: инструменты слева, спектр справа ---------- */
+  html[data-mw-page="Spector_bin"] .app {
+    max-width: 1600px; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: stretch;
+  }
+  html[data-mw-page="Spector_bin"] .app > * { grid-column: 1 / -1; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar {
+    grid-column: 1; grid-row: 1; flex-direction: column; align-items: stretch; align-content: flex-start;
+    border-bottom: 0; border-right: 1px solid var(--line);
+  }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .file-label { max-width: none; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .status { flex: none; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .controls { flex-direction: column; align-items: stretch; }
+  html[data-mw-page="Spector_bin"] .app > #canvasContainer { grid-column: 2; grid-row: 1; padding: 10px 0; }
+
+  /* ---------- Тексты: О программе, Лицензия ---------- */
+  html[data-mw-page="README"] body > :not(.mw-bar):not(.mw-drawer):not(.mw-scrim),
+  html[data-mw-page="license"] body > :not(.mw-bar):not(.mw-drawer):not(.mw-scrim) { max-width: 980px; margin-left: auto; margin-right: auto; }
+}

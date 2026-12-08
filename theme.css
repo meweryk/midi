@@ -58,6 +58,7 @@ body.mw-has-bar { padding-top: calc(var(--mw-bar) + 6px) !important; }
   background: var(--panel); border-bottom: 1px solid var(--line);
   box-shadow: 0 2px 12px rgba(0, 0, 0, .45);
   font-family: "Segoe UI", Roboto, sans-serif;
+  margin: 0; text-align: left;   /* страничные правила для header (например, text-align: right) не должны сдвигать панель */
 }
 .mw-title {
   color: var(--accent); font-weight: 600; font-size: 16px;

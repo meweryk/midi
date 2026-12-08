@@ -20,6 +20,7 @@ const CORE_FILES = [
   '/midi/',
   '/midi/index.html',
   '/midi/theme.css',
+  '/midi/desktop.css',
   '/midi/pages.js',
   '/midi/menu.js',
   '/midi/splash.js',

@@ -158,12 +158,14 @@
     </style>
     <script src="../splash.js"></script>
     <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="../desktop.css">
 </head>
 <body>
 <div class="container">
 	<button id="infoBtn" class="info-btn" title="Теоретическая база">i</button>
     <p>Мультифизическое моделирование резонанса платоновых твердых тел в разных средах</p>
     
+    <div class="mw-col mw-col-a"><!-- колонки для десктопа (desktop.css); на телефоне не влияют -->
     <div class="row">
         <div class="col">
             <label for="volumeTypeSelect">Выбор объёма:</label>
@@ -236,7 +238,9 @@
         <button id="playLoopBtn" class="secondary">🔁 Играть</button>
         <button id="exportWavBtn" class="secondary">🎙️ Экспорт WAV</button>
     </div>
+    </div>
 
+    <div class="mw-col mw-col-b">
     <div class="record-options">
         <div class="col">
             <label>📝 Суффикс файла:</label>
@@ -271,6 +275,7 @@
             <button id="addBtn" style="flex:2;">📥 Рассчитать и встроить</button>
             <button id="resetDbBtn" class="danger" style="flex:1;">🗑️ Сброс</button>
         </div>
+    </div>
     </div>
 </div>
 
@@ -774,31 +779,18 @@
     // Модальное окно с полным содержимым info.html
     function loadInfoModalContent() {
     // Полное содержимое info.html (без сокращений)
-    const infoHtml = `<!DOCTYPE html>
-    <html lang="ru">
-    <head>
-    <meta charset="UTF-8">
-    <title>Архитектура Звука и Геометрии</title>
-    <style>
-    :root {
-    --bg-color: #0f172a;
-    --text-color: #e2e8f0;
-    --accent-color: #38bdf8;
-    --card-bg: #1e293b;
-    --border-color: #334155;
-    }
-    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); line-height: 1.4; margin: 0; padding: 0; }
-    .containermod { max-width: 900px; margin: 0 auto; padding: 0px; border-radius: 16px; }
-    h1 { color: var(--accent-color); font-size: 1.5rem; }
-    h2 { color: #f1f5f9; border-left: 4px solid var(--accent-color); padding-left: 15px; font-size: 1.2rem;}
-    .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin: 15px 0; }
-    .icon svg { width: 60px; height: 60px; }
-    table { width: 100%; border-collapse: collapse; background: var(--card-bg); }
-    th, td { border: 1px solid var(--border-color); padding: 8px; }
-    .highlight { color: var(--accent-color); font-weight: bold; }
+    const infoHtml = `<style>
+    /* Стили справки ограничены окном #infoContent: раньше они попадали на всю страницу
+       и меняли фон, шрифт и отступы body, а также .card, h2 и таблицы. */
+    #infoContent { line-height: 1.4; }
+    #infoContent .containermod { max-width: 900px; margin: 0 auto; padding: 0; }
+    #infoContent h1 { color: var(--accent); font-size: 1.5rem; }
+    #infoContent h2 { color: var(--text); border-left: 4px solid var(--accent); padding-left: 15px; font-size: 1.2rem; }
+    #infoContent .card { background-color: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin: 15px 0; }
+    #infoContent table { width: 100%; border-collapse: collapse; background: var(--panel-2); }
+    #infoContent th, #infoContent td { border: 1px solid var(--line); padding: 8px; }
+    #infoContent .highlight { color: var(--accent); font-weight: bold; }
     </style>
-    </head>
-    <body>
     <div class="containermod">
     <h1>Архитектура Звука и Геометрии</h1>
     <p style="font-style: italic;">Исследование синергии аюрведических стихий, платоновых тел, звуковых кодов мантр и волновой физики</p>
@@ -825,9 +817,7 @@
     <p>Перевод звуковых формул в стереофонический режим со сдвигом фазы на 90° создаёт акустический вихрь и круговую поляризацию. Мозг воспринимает это как звуковую спираль, синхронизирующую полушария и индуцирующую глубокие тета-состояния. В физическом пространстве возникает механический крутящий момент — акустический торнадо, превращающий стоячие волны в динамические вихревые структуры, гармонизирующие биологические среды и электромагнитное поле.</p>
     <h2>Итог синергетической концепции</h2>
     <p>Человеческий организм — живой резонатор Гельмгольца. Сочетание выверенных последовательностей звуковых кодов, мысленной проекции Платоновых тел и фазового сдвига 90° трансформирует плоские стоячие волны в вихревые структуры, создавая единый резонансный контур природного порядка.</p>
-    </div>
-    </body>
-    </html>`;
+    </div>`;
     document.getElementById('infoContent').innerHTML = infoHtml;
     }
 
