@@ -7,6 +7,7 @@
      - MW.data.exportAll() / importFile(file): перенос пресетов файлом между ПК, телефоном и приложением.
    В Android-приложении (APK) дополнительно:
      - MW.native.audio — нативный синтезатор и анализ микрофона (C++/Oboe, плагин MwAudio);
+     - весь Web Audio страниц (AudioContext) считается в нативном движке — см. native-webaudio.js;
      - копия всех пресетов в SQLite (плагин MwStore), восстанавливается сама, если WebView очистили;
      - сохранение файлов в «Загрузки/MIDI Bells» вместо скачивания (WebView не умеет <a download>);
      - звук продолжает играть при выключенном экране. */
@@ -99,6 +100,18 @@
     window.AudioContext = MWAudioContext;
     if (window.webkitAudioContext) window.webkitAudioContext = MWAudioContext;
   })();
+
+  /* ===== Приложение: весь Web Audio страниц считается нативно (native-webaudio.js → C++/Oboe) ===== */
+  // Нативные контексты тоже держат приложение живым в фоне, пока звучат
+  MW._graphLive = function (ctx) {
+    if (ctx.state === 'closed') live.delete(ctx); else live.add(ctx);
+    updateKeepAlive();
+  };
+  if (isApp && document.readyState === 'loading') {
+    var me = document.currentScript;
+    var shim = me && me.src ? me.src.replace(/native\.js([?#].*)?$/, 'native-webaudio.js') : 'native-webaudio.js';
+    document.write('<script src="' + shim + '"><\/script>');
+  }
 
   /* ===================== Нативный синтезатор (только APK) ===================== */
   var WAVES = { sine: 0, square: 1, sawtooth: 2, triangle: 3 };

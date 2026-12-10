@@ -83,6 +83,8 @@ private:
     bool openOutputLocked();
     bool openInputLocked();
     void renderOutput(float *out, int32_t frames, int32_t channels);
+    static void graphMic(void *self, float *dst, int frames);   // микрофон для узлов графа (аудиопоток)
+    void readMicForGraph(float *dst, int frames);
 
     std::mutex mLock;                                // только для открытия/закрытия потоков
     std::shared_ptr<oboe::AudioStream> mOut, mIn;
@@ -105,6 +107,9 @@ private:
     std::atomic<int> mInputRate{48000};
 
     NoteSynth mNotes;
+    double mGMicPos = -1;              // позиция чтения микрофона для графа (аудиопоток выхода)
+    uint64_t mGMicLastW = 0;
+    int mGMicStale = 0;
 
     std::mutex mRecLock;
     std::thread mRecThread;

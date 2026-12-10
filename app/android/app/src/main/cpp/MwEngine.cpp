@@ -1,4 +1,5 @@
 #include "MwEngine.h"
+#include "Graph.h"
 
 #include <android/log.h>
 #include <cmath>
@@ -75,6 +76,7 @@ bool MwEngine::openOutputLocked() {
     }
     mSampleRate.store(s->getSampleRate());
     mNotes.prepare(s->getSampleRate());                  // память под реверб — до старта потока
+    graph::shared().prepare(s->getSampleRate());         // нативный Web Audio страниц
     // Автоподстройка: начинаем с минимального буфера и увеличиваем его при каждом провале (xrun).
     // Это и убирает треск: буфер растёт ровно настолько, насколько не успевает конкретный телефон.
     s->setBufferSizeInFrames(s->getFramesPerBurst() * 2);
@@ -240,6 +242,8 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
     }
     // Ноты (Organic Studio): свой реверб и лимитер, добавляются поверх
     mNotes.render(out, frames, channels);
+    // Граф Web Audio страниц (native-webaudio.js)
+    graph::shared().render(out, frames, channels, &MwEngine::graphMic, this);
 
     // Защита от перегруза, осциллограф, запись WAV
     uint32_t pos = mScopePos.load(std::memory_order_relaxed);
@@ -268,6 +272,31 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
     }
     mScopePos.store(pos, std::memory_order_release);
     if (rec) mRecWrite.store(rpos, std::memory_order_release);
+}
+
+// ---------- микрофон для графа: из кольца входа, с пересчётом частоты (вход может идти на другой частоте) ----------
+void MwEngine::graphMic(void *self, float *dst, int frames) { static_cast<MwEngine *>(self)->readMicForGraph(dst, frames); }
+
+void MwEngine::readMicForGraph(float *dst, int frames) {
+    const uint64_t w = mInputPos.load(std::memory_order_acquire);
+    // Вход остановлен (позиция не растёт ~0,2 с) или ещё мало данных — тишина
+    if (w == mGMicLastW) mGMicStale += frames; else { mGMicStale = 0; mGMicLastW = w; }
+    if (w < 2048 || mGMicStale > mSampleRate.load() / 5) {
+        std::memset(dst, 0, sizeof(float) * frames);
+        mGMicPos = -1;
+        return;
+    }
+    const double ratio = (double)mInputRate.load() / (double)std::max(8000, mSampleRate.load());
+    // Держим отставание чтения ~1024 сэмпла: без щелчков от рывков потоков и без растущей задержки
+    if (mGMicPos < 0 || mGMicPos > (double)w - 2 || (double)w - mGMicPos > 8192) mGMicPos = (double)w - 1024;
+    for (int i = 0; i < frames; i++) {
+        const uint64_t idx = (uint64_t)mGMicPos;
+        const float f = (float)(mGMicPos - (double)idx);
+        const float a = mInput[idx & (kInputSize - 1)], b = mInput[(idx + 1) & (kInputSize - 1)];
+        dst[i] = a + (b - a) * f;
+        mGMicPos += ratio;
+        if (mGMicPos > (double)w - 2) mGMicPos = (double)w - 2;
+    }
 }
 
 // ---------- ноты ----------

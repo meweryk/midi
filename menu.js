@@ -393,7 +393,7 @@
       cb.checked = MW.audioSettings.get().native;
       cb.addEventListener('change', function () { MW.audioSettings.set({ native: cb.checked }); info.textContent = 'Применится после перезагрузки страницы.'; });
       nl.appendChild(cb);
-      nl.appendChild(h('span', '', 'Нативный звук генератора (Oboe)'));
+      nl.appendChild(h('span', '', 'Нативный звук на всех страницах (Oboe)'));
       box.appendChild(nl);
       var info = h('div', 'mw-set-hint', '');
       box.appendChild(info);

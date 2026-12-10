@@ -15,8 +15,13 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import android.util.Base64;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 /**
  * Мост JS -> нативный звук (window.Capacitor.Plugins.MwAudio).
@@ -355,6 +360,109 @@ public class MwAudioPlugin extends Plugin {
         }
     }
 
+    // ---------- нативный Web Audio страниц (native-webaudio.js → Graph.cpp) ----------
+    private static final Object GRAPH = new Object();          // команды графа — строго по одной пачке
+    private static final int MAX_CMDS = 400000;                // чисел в одной пачке
+    private static final int MAX_BUF_FRAMES = 48000 * 600;     // 10 минут на буфер
+    private static final int MAX_TAP_FRAMES = 96000;
+
+    private static float[] decodeFloats(String b64, int expected) {
+        if (b64 == null || b64.isEmpty()) return null;
+        byte[] bytes;
+        try { bytes = Base64.decode(b64, Base64.DEFAULT); } catch (IllegalArgumentException e) { return null; }
+        if (bytes.length != expected * 4) return null;
+        float[] out = new float[expected];
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(out);
+        return out;
+    }
+    private static String encodeFloats(float[] v, int n) {
+        ByteBuffer bb = ByteBuffer.allocate(n * 4).order(ByteOrder.LITTLE_ENDIAN);
+        bb.asFloatBuffer().put(v, 0, n);
+        return Base64.encodeToString(bb.array(), Base64.NO_WRAP);
+    }
+
+    @PluginMethod
+    public void graph(PluginCall call) {
+        JSONObject data = call.getData();
+        JSONArray bufs = data.optJSONArray("b");
+        JSONArray c = data.optJSONArray("c");
+        int done = 0;
+        synchronized (GRAPH) {
+            if (bufs != null) {
+                for (int i = 0; i < bufs.length() && i < 256; i++) {
+                    JSONObject b = bufs.optJSONObject(i);
+                    if (b == null) continue;
+                    int id = b.optInt("id", 0), ch = b.optInt("ch", 1), len = b.optInt("len", 0);
+                    float rate = (float) b.optDouble("rate", 48000);
+                    if (id <= 0 || ch < 1 || ch > 2 || len <= 0 || len > MAX_BUF_FRAMES) continue;
+                    float[] l = decodeFloats(b.optString("l", ""), len);
+                    float[] r = ch == 2 ? decodeFloats(b.optString("r", ""), len) : null;
+                    if (l == null || (ch == 2 && r == null)) continue;
+                    MwAudioNative.nGraphBuffer(id, l, r, ch, rate);
+                }
+            }
+            if (c != null && c.length() > 0) {
+                if (c.length() > MAX_CMDS) { call.reject("Слишком большая пачка команд"); return; }
+                double[] arr = new double[c.length()];
+                for (int i = 0; i < arr.length; i++) arr[i] = c.optDouble(i, Double.NaN);
+                done = MwAudioNative.nGraph(arr);
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("n", done);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void graphPoll(PluginCall call) {
+        JSONObject data = call.getData();
+        JSObject r = new JSObject();
+        synchronized (GRAPH) {
+            JSONArray ctx = data.optJSONArray("ctx");
+            if (ctx != null && ctx.length() > 0 && ctx.length() <= 16) {
+                int[] ids = new int[ctx.length()];
+                for (int i = 0; i < ids.length; i++) ids[i] = ctx.optInt(i, -1);
+                long[] frames = new long[ids.length];
+                MwAudioNative.nGraphFrames(ids, frames);
+                JSObject f = new JSObject();
+                for (int i = 0; i < ids.length; i++) f.put(String.valueOf(ids[i]), frames[i]);
+                r.put("frames", f);
+            }
+            int[] ended = new int[1024];
+            int ne = MwAudioNative.nGraphEnded(ended);
+            JSArray e = new JSArray();
+            for (int i = 0; i < ne; i++) e.put(ended[i]);
+            r.put("ended", e);
+            JSONArray rings = data.optJSONArray("rings");
+            if (rings != null) {
+                JSObject out = new JSObject();
+                for (int i = 0; i < rings.length() && i < 32; i++) {
+                    JSONArray q = rings.optJSONArray(i);
+                    if (q == null) continue;
+                    int id = q.optInt(0, 0), n = Math.max(32, Math.min(32768, q.optInt(1, 2048)));
+                    float[] buf = new float[n];
+                    int got = MwAudioNative.nGraphRing(id, buf);
+                    if (got > 0) out.put(String.valueOf(id), encodeFloats(buf, got));
+                }
+                r.put("rings", out);
+            }
+            JSONArray taps = data.optJSONArray("taps");
+            if (taps != null) {
+                JSObject out = new JSObject();
+                for (int i = 0; i < taps.length() && i < 8; i++) {
+                    int id = taps.optInt(i, 0);
+                    float[] buf = new float[MAX_TAP_FRAMES * 2];
+                    int frames = MwAudioNative.nGraphTap(id, buf);
+                    if (frames > 0) out.put(String.valueOf(id), encodeFloats(buf, frames * 2));
+                }
+                r.put("taps", out);
+            }
+        }
+        int[] info = MwAudioNative.nInfo();
+        if (info != null && info.length > 0 && info[0] > 0) r.put("rate", info[0]);
+        call.resolve(r);
+    }
+
     /** Держать приложение живым в фоне, пока играет звук страницы (Web Audio) */
     @PluginMethod
     public void keepAlive(PluginCall call) {
@@ -371,6 +479,7 @@ public class MwAudioPlugin extends Plugin {
         recFile().delete();
         MwAudioNative.nStop();
         MwAudioNative.nStopInput();
+        synchronized (GRAPH) { MwAudioNative.nGraphReset(); }
         playing = false;
         keepAlive = false;
         MwPlaybackService.stop(getContext());

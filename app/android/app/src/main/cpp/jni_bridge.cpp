@@ -5,6 +5,7 @@
 
 #include "Analyzer.h"
 #include "MwEngine.h"
+#include "Graph.h"
 
 using mw::MwEngine;
 
@@ -144,5 +145,75 @@ JNIEXPORT jlongArray JNICALL FN(nRecStop)(JNIEnv *env, jclass) {
     if (arr) env->SetLongArrayRegion(arr, 0, 2, v);
     return arr;
 }
+
+
+// ---------- нативный Web Audio (Graph): только из одного Java-потока (MwAudioPlugin синхронизирует) ----------
+JNIEXPORT jint JNICALL FN(nGraph)(JNIEnv *env, jclass, jdoubleArray arr) {
+    if (!arr) return 0;
+    const jsize n = env->GetArrayLength(arr);
+    if (n <= 0 || n > 4000000) return 0;
+    std::vector<double> v((size_t)n);
+    env->GetDoubleArrayRegion(arr, 0, n, v.data());
+    return mw::graph::shared().apply(v.data(), (int)n);
+}
+
+JNIEXPORT jint JNICALL FN(nGraphBuffer)(JNIEnv *env, jclass, jint id, jfloatArray l, jfloatArray r, jint ch, jfloat rate) {
+    if (!l || ch < 1 || ch > 2) return -1;
+    const jsize len = env->GetArrayLength(l);
+    if (len <= 0 || (ch == 2 && (!r || env->GetArrayLength(r) != len))) return -1;
+    std::vector<float> L((size_t)len), R;
+    env->GetFloatArrayRegion(l, 0, len, L.data());
+    if (ch == 2) { R.resize((size_t)len); env->GetFloatArrayRegion(r, 0, len, R.data()); }
+    return mw::graph::shared().addBuffer(id, L.data(), ch == 2 ? R.data() : nullptr, ch, (int)len, rate);
+}
+
+JNIEXPORT void JNICALL FN(nGraphFrames)(JNIEnv *env, jclass, jintArray ctx, jlongArray out) {
+    if (!ctx || !out) return;
+    const jsize n = env->GetArrayLength(ctx);
+    if (n <= 0 || n > 64 || env->GetArrayLength(out) < n) return;
+    std::vector<jint> c((size_t)n);
+    std::vector<jlong> f((size_t)n);
+    env->GetIntArrayRegion(ctx, 0, n, c.data());
+    for (jsize i = 0; i < n; i++) f[i] = (jlong)mw::graph::shared().ctxFrame(c[i]);
+    env->SetLongArrayRegion(out, 0, n, f.data());
+}
+
+JNIEXPORT jint JNICALL FN(nGraphEnded)(JNIEnv *env, jclass, jintArray out) {
+    if (!out) return 0;
+    const jsize n = env->GetArrayLength(out);
+    if (n <= 0) return 0;
+    std::vector<int> ids((size_t)n);
+    mw::graph::shared().collect();
+    const int k = mw::graph::shared().pollEnded(ids.data(), (int)n);
+    if (k > 0) env->SetIntArrayRegion(out, 0, k, reinterpret_cast<const jint *>(ids.data()));
+    return k;
+}
+
+JNIEXPORT jint JNICALL FN(nGraphRing)(JNIEnv *env, jclass, jint id, jfloatArray dst) {
+    if (!dst) return 0;
+    const jsize n = env->GetArrayLength(dst);
+    if (n <= 0 || n > 32768) return 0;
+    std::vector<float> v((size_t)n);
+    const int k = mw::graph::shared().readRing(id, v.data(), (int)n);
+    if (k > 0) env->SetFloatArrayRegion(dst, 0, k, v.data());
+    return k;
+}
+
+JNIEXPORT jint JNICALL FN(nGraphTap)(JNIEnv *env, jclass, jint id, jfloatArray dst) {
+    if (!dst) return 0;
+    const jsize n = env->GetArrayLength(dst);
+    if (n < 2 || n > 1 << 20) return 0;
+    std::vector<float> v((size_t)n);
+    const int frames = mw::graph::shared().drainTap(id, v.data(), (int)(n / 2));
+    if (frames > 0) env->SetFloatArrayRegion(dst, 0, frames * 2, v.data());
+    return frames;
+}
+
+JNIEXPORT void JNICALL FN(nGraphReset)(JNIEnv *, jclass) {
+    mw::graph::shared().resetAll();
+    mw::graph::shared().collect();
+}
+
+JNIEXPORT jint JNICALL FN(nGraphLive)(JNIEnv *, jclass) { return mw::graph::shared().liveNodes(); }
 
 } // extern "C"
