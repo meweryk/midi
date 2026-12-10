@@ -1,0 +1,97 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "io.github.meweryk.midibells"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "io.github.meweryk.midibells"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Версия: из pages.js (MW_VERSION) и номера сборки CI, см. .github/workflows/android.yml
+        versionCode((project.findProperty('mwVersionCode') ?: '1') as Integer)
+        versionName(project.findProperty('mwVersionName') ?: 'dev')
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_shared'
+                cppFlags '-std=c++17'
+            }
+        }
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Постоянная подпись: ключ берётся из секретов GitHub (переменные окружения в CI).
+    // Без ключа собирается обычная отладочная подпись (ставится, но не обновляет версию с релиза).
+    def ksFile = System.getenv('MW_KEYSTORE_FILE')
+    signingConfigs {
+        if (ksFile && file(ksFile).exists()) {
+            mw {
+                storeFile file(ksFile)
+                storePassword System.getenv('MW_KEYSTORE_PASSWORD')
+                keyAlias 'midibells'
+                keyPassword System.getenv('MW_KEYSTORE_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig ksFile && file(ksFile).exists() ? signingConfigs.mw : signingConfigs.debug
+        }
+    }
+    buildFeatures {
+        prefab true
+        buildConfig true
+    }
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging false
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // Oboe — библиотека Google для звука с низкой задержкой (AAudio / OpenSL ES)
+    implementation 'com.google.oboe:oboe:1.10.0'
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
