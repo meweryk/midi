@@ -83,10 +83,12 @@ public class MwStorePlugin extends Plugin {
         SQLiteDatabase db = helper.getWritableDatabase();
         if (set.length() > 0 && dbBytes(db) > MAX_DB_BYTES) { call.reject("Хранилище переполнено", "QUOTA"); return; }
         int written = 0, skipped = 0;
+        SQLiteStatement up = null, del = null;
         db.beginTransaction();
         try {
-            SQLiteStatement up = db.compileStatement("INSERT OR REPLACE INTO " + MwStoreDb.TABLE + " (k, v, t) VALUES (?, ?, ?)");
-            SQLiteStatement del = db.compileStatement("DELETE FROM " + MwStoreDb.TABLE + " WHERE k = ?");
+            // Только параметры (?): данные никогда не попадают в текст SQL
+            up = db.compileStatement("INSERT OR REPLACE INTO " + MwStoreDb.TABLE + " (k, v, t) VALUES (?, ?, ?)");
+            del = db.compileStatement("DELETE FROM " + MwStoreDb.TABLE + " WHERE k = ?");
             long now = System.currentTimeMillis();
             for (int i = 0; i < set.length(); i++) {
                 JSONObject o = set.optJSONObject(i);
@@ -107,13 +109,13 @@ public class MwStorePlugin extends Plugin {
                 del.bindString(1, k);
                 del.executeUpdateDelete();
             }
-            up.close();
-            del.close();
             db.setTransactionSuccessful();
         } catch (Exception e) {
             call.reject("Ошибка базы: " + e.getMessage());
             return;
         } finally {
+            if (up != null) up.close();
+            if (del != null) del.close();
             db.endTransaction();
         }
         JSObject r = new JSObject();

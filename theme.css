@@ -218,3 +218,75 @@ html.mw-open .mw-drawer { transform: none; visibility: visible; transition: tran
 .mw-title { flex: 1; min-width: 0; }
 
 .mw-version { margin: 18px 6px 0; font-size: 12px; color: var(--muted); }
+
+/* ===== Объём и мягкий градиент кнопок на всех страницах =====
+   Градиент рисуется внутренней тенью поверх цвета кнопки, поэтому цвета страниц не меняются.
+   :where() — нулевая специфичность: если у страницы своя тень, побеждает она. */
+:where(button:not(.mw-burger):not(.mw-close), .btn, input[type="button"], input[type="submit"]) {
+  box-shadow:
+    inset 0 16px 18px -14px rgba(255, 255, 255, .22),
+    inset 0 -16px 18px -14px rgba(0, 0, 0, .38),
+    0 2px 8px rgba(0, 0, 0, .28);
+}
+:where(button:not(.mw-burger):not(.mw-close), .btn):not(:disabled):hover { filter: brightness(1.12) saturate(1.05); }
+:where(button:not(.mw-burger):not(.mw-close), .btn):not(:disabled):active {
+  filter: brightness(.94);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, .45);
+}
+:where(button, .btn):disabled { filter: grayscale(.35) brightness(.85); }
+
+.mw-btn.primary, .mw-ui button {
+  background: linear-gradient(180deg, #8547bd 0%, #5e358c 100%);
+  border-color: #8547bd;
+}
+.mw-btn.primary:hover, .mw-ui button:hover { background: linear-gradient(180deg, #9656d0 0%, #6b3d9e 100%); }
+.mw-ui button.ok { background: linear-gradient(180deg, #4f9a73, #2f6248); }
+.mw-ui button.bad { background: linear-gradient(180deg, #c05a5a, #7f3838); }
+[data-bs-theme="dark"] .btn-primary,
+[data-bs-theme="dark"] .btn-success,
+[data-bs-theme="dark"] .btn-danger,
+[data-bs-theme="dark"] .btn-info,
+[data-bs-theme="dark"] .btn-warning {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(0, 0, 0, .16));
+}
+
+/* Верхняя панель: лёгкий перелив и название с градиентом */
+.mw-bar {
+  background: linear-gradient(100deg, #2d144d 0%, #3a1a62 55%, #2a1248 100%);
+  border-bottom-color: rgba(223, 160, 255, .22);
+}
+.mw-title {
+  background: linear-gradient(90deg, #f0d0ff, #dfa0ff 45%, #9ff5da);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.mw-link[aria-current="page"] {
+  background: linear-gradient(90deg, rgba(223, 160, 255, .20), rgba(223, 160, 255, .04));
+}
+.mw-drawer { background: linear-gradient(180deg, #2d144d 0%, #241040 100%); }
+
+/* ===== Настройки и данные в меню ===== */
+.mw-settings { padding: 2px 6px 4px; }
+.mw-set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text); }
+.mw-set-row.mw-check { justify-content: flex-start; cursor: pointer; }
+.mw-set-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #9b5fd6; flex: none; margin: 0; }
+.mw-select {
+  flex: none; min-height: 36px; padding: 4px 8px; border-radius: 8px;
+  background: var(--field); color: var(--accent); border: 1px solid var(--line-2); font-size: 14px;
+}
+.mw-set-hint { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.mw-set-btns { display: flex; gap: 8px; margin: 6px 0 4px; }
+.mw-set-btns .mw-btn { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; }
+.mw-link-sm { min-height: 40px; padding: 9px 12px; font-size: 14px; color: var(--accent); }
+
+/* ===== Всплывающее сообщение (MW.toast) ===== */
+.mw-toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 2100;
+  max-width: min(92vw, 420px); padding: 10px 16px; box-sizing: border-box;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, #4a2380, #2d144d); color: var(--text);
+  border: 1px solid rgba(223, 160, 255, .35); border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
+  font: 500 14px Inter, "Segoe UI", Roboto, sans-serif; text-align: center;
+  transition: opacity .2s, transform .2s;
+}
+.mw-toast.show { opacity: 1; transform: translate(-50%, 0); }

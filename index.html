@@ -673,6 +673,7 @@
         }
     </style>
     <script src="./splash.js"></script>
+    <script src="./native.js"></script>
     <link rel="stylesheet" href="./theme.css">
     <link rel="stylesheet" href="./desktop.css">
 </head>
@@ -1173,7 +1174,30 @@
         alert(`Список "${listName}" успешно загружен!`);
         }
 
+        // В Android-приложении звук генератора идёт через нативный движок (C++/Oboe):
+        // меньше задержка, нет треска и звук не прерывается при выключенном экране.
+        let useNative = false;
+        function nativeAudio() {
+            return (self.MW && MW.native && MW.native.audio && MW.native.audio.enabled()) ? MW.native.audio : null;
+        }
+
         function initAudio() {
+            if (!audioContext && nativeAudio()) {
+                const na = nativeAudio();
+                useNative = true;
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioContext.suspend();                       // браузерный звук не нужен: только частота дискретизации
+                masterGain = { gain: { set value(v) { na.setMaster(v); }, get value() { return 0.8; } } };
+                [leftAnalyser, rightAnalyser] = na.analysers();
+                fmOscillator = { frequency: { set value(v) { na.setFm(v); }, get value() { return fmFreq; } } };
+                na.setMaster(0.8);
+                na.setFm(fmFreq);
+                na.start().catch(err => {
+                    console.warn('Нативный звук недоступен, работаем через браузер', err);
+                    alert('Нативный звук недоступен: ' + (err && err.message || err) + '. Отключите «Нативный звук» в меню → Настройки.');
+                });
+                return;
+            }
             if (!audioContext) {
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 
@@ -1201,6 +1225,18 @@
         }
 
         function createOscillatorChain(freq, pan, phaseShift = 0, volume = null) {
+            if (useNative) {
+                const voice = nativeAudio().createVoice({
+                    freq, pan, type: currentWaveType, phase: phaseShift,
+                    gain: (volume !== null && volume !== undefined) ? volume / 100 : 1,
+                    fmDev: fmEnabled ? freq * (fmDepth / 100) : 0
+                });
+                if (!voice) return { oscillator: { start() {}, stop() {}, disconnect() {}, frequency: { value: freq, setValueAtTime() {} } },
+                                     gainNode: { gain: {} }, panner: { pan: {} }, delayNode: { delayTime: {} }, fmGain: null };
+                voice.panValue = pan;
+                voice.volume = volume;
+                return voice;
+            }
             const oscillator = audioContext.createOscillator();
             const panner = audioContext.createStereoPanner();
             const delayNode = audioContext.createDelay();
@@ -1399,7 +1435,9 @@
             updateVisualization(id, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
-            if (fmEnabled && channels.get(id).fmGain) {
+            if (fmEnabled && channels.get(id).native) {
+            channels.get(id).setFmDev(val * (fmDepth / 100));
+            } else if (fmEnabled && channels.get(id).fmGain) {
             const deviation = val * (fmDepth / 100);
             channels.get(id).fmGain.gain.value = deviation;
             }
@@ -1447,7 +1485,9 @@
             updateVisualization(id, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
-            if (fmEnabled && channels.get(id).fmGain) {
+            if (fmEnabled && channels.get(id).native) {
+            channels.get(id).setFmDev(val * (fmDepth / 100));
+            } else if (fmEnabled && channels.get(id).fmGain) {
             const deviation = val * (fmDepth / 100);
             channels.get(id).fmGain.gain.value = deviation;
             }
@@ -1620,6 +1660,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         chain.oscillator.stop();
         });
         channels.clear();
+        if (useNative) nativeAudio()?.stop();
         document.getElementById('addFrequency').disabled = false;
         document.getElementById('cycleFrequencies').disabled = false;
         }
@@ -1768,6 +1809,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
             
             // Останавливаем визуализацию
             cancelAnimationFrame(visualizerAnimationId);
+            if (useNative) nativeAudio()?.stop();
         }
         
         function playFrequencyPair(pair) {
@@ -2522,7 +2564,9 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
                     if (item) {
                         const freq = parseFloat(item.querySelector('.freq-range').value);
                         
-                        if (chain.fmGain && !fmEnabled) {
+                        if (chain.native) {
+                            chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);
+                        } else if (chain.fmGain && !fmEnabled) {
                             chain.fmGain.disconnect();
                             chain.oscillator.frequency.value = freq;
                         } else if (!chain.fmGain && fmEnabled) {
@@ -2543,7 +2587,9 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
                 currentPairOscillators.forEach(chain => {
                     const freq = chain.oscillator.frequency.value;
                     
-                    if (fmEnabled) {
+                    if (chain.native) {
+                        chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);
+                    } else if (fmEnabled) {
                         const deviation = freq * (fmDepth / 100);
                         
                         if (!chain.fmGain) {

@@ -283,6 +283,8 @@
       });
     });
 
+    buildSettings(drawer, h);
+
     if (self.MW_VERSION) drawer.appendChild(h('div', 'mw-version', 'Версия ' + self.MW_VERSION));
 
     function setOpen(open) {
@@ -302,6 +304,115 @@
     document.body.prepend(bar, scrim, drawer);
   }
 
+  /* Раздел «Настройки и данные»: буфер звука, нативный движок (APK), экспорт/импорт, обновления */
+  var RELEASES = 'https://github.com/meweryk/midi/releases/latest';
+  function buildSettings(drawer, h) {
+    var MW = self.MW || {};
+    drawer.appendChild(h('div', 'mw-group', 'Настройки и данные'));
+    var box = h('div', 'mw-settings');
+
+    if (MW.audioSettings) {
+      var cur = MW.audioSettings.get();
+      var lab = h('label', 'mw-set-row');
+      lab.appendChild(h('span', '', 'Буфер звука'));
+      var sel = document.createElement('select');
+      sel.className = 'mw-select';
+      [['auto', 'Автоматически'], ['interactive', 'Мин. задержка'], ['balanced', 'Баланс'], ['playback', 'Без треска']]
+        .forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0]; op.textContent = o[1];
+          if (cur.latency === o[0]) op.selected = true;
+          sel.appendChild(op);
+        });
+      sel.addEventListener('change', function () {
+        MW.audioSettings.set({ latency: sel.value });
+        hint.textContent = 'Применится после перезагрузки страницы.';
+      });
+      lab.appendChild(sel);
+      box.appendChild(lab);
+      var hint = h('div', 'mw-set-hint', 'Трещит звук — выберите «Без треска». Играете на ханг-драме — «Мин. задержка».');
+      box.appendChild(hint);
+    }
+
+    if (MW.native && MW.native.audio) {
+      var nl = h('label', 'mw-set-row mw-check');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = MW.audioSettings.get().native;
+      cb.addEventListener('change', function () { MW.audioSettings.set({ native: cb.checked }); info.textContent = 'Применится после перезагрузки страницы.'; });
+      nl.appendChild(cb);
+      nl.appendChild(h('span', '', 'Нативный звук генератора (Oboe)'));
+      box.appendChild(nl);
+      var info = h('div', 'mw-set-hint', '');
+      box.appendChild(info);
+      drawer.addEventListener('transitionend', function once() {
+        if (!document.documentElement.classList.contains('mw-open')) return;
+        drawer.removeEventListener('transitionend', once);
+        MW.native.audio.info().then(function (i) {
+          var parts = [i.api && i.api !== '?' ? i.api : 'Oboe', (i.deviceSampleRate || i.sampleRate) + ' Гц'];
+          if (i.running) parts.push('буфер ' + i.latencyMs + ' мс', 'сбоев ' + Math.max(0, i.xruns));
+          if (i.lowLatencyFeature) parts.push('низкая задержка ✓');
+          if (i.proAudioFeature) parts.push('Pro Audio ✓');
+          info.textContent = parts.join(' · ');
+        }).catch(function () {});
+      });
+    }
+
+    if (MW.data) {
+      var row = h('div', 'mw-set-btns');
+      var exp = h('button', 'mw-btn primary', 'Экспорт данных');
+      exp.type = 'button';
+      exp.addEventListener('click', function () {
+        MW.data.exportAll().then(function (n) { MW.toast && MW.toast('Сохранено записей: ' + n); })
+          .catch(function (e) { MW.alert('Экспорт не удался: ' + (e && e.message || e)); });
+      });
+      var imp = h('button', 'mw-btn', 'Импорт данных');
+      imp.type = 'button';
+      imp.addEventListener('click', function () {
+        MW.csv.pick('.json,application/json').then(function (f) { return MW.data.importFile(f); })
+          .then(function (n) { if (n) MW.confirm('Загружено записей: ' + n + '. Перезагрузить страницу, чтобы увидеть пресеты?').then(function (ok) { if (ok) location.reload(); }); })
+          .catch(function (e) { MW.alert('Импорт не удался: ' + (e && e.message || e)); });
+      });
+      row.appendChild(exp);
+      row.appendChild(imp);
+      box.appendChild(row);
+      box.appendChild(h('div', 'mw-set-hint', 'Все пресеты и списки — одним файлом. Перенесите его на другое устройство (Telegram, Диск) и нажмите «Импорт».'));
+    }
+
+    var up = h('a', 'mw-link mw-link-sm', MW.isApp ? 'Проверить обновления' : 'Android-приложение (APK)');
+    up.href = MW.isApp ? RELEASES : RELEASES + '/download/midi-bells.apk';
+    if (!MW.isApp) { up.target = '_blank'; up.rel = 'noopener'; }   // в приложении ссылка сама откроется в браузере
+    box.appendChild(up);
+    if (MW.isApp && self.Capacitor && self.Capacitor.Plugins && self.Capacitor.Plugins.MwStore) {
+      var ver = h('div', 'mw-set-hint', '');
+      box.appendChild(ver);
+      self.Capacitor.Plugins.MwStore.appInfo().then(function (a) {
+        ver.textContent = 'Приложение ' + a.versionName + ' (сборка ' + a.versionCode + ')';
+      }).catch(function () {});
+    }
+    drawer.appendChild(box);
+  }
+
   if (document.body) build();
   else document.addEventListener('DOMContentLoaded', build);
+})();
+
+/* Короткое всплывающее сообщение: MW.toast(текст) */
+(function () {
+  'use strict';
+  var MW = self.MW = self.MW || {};
+  var el = null, t = 0;
+  MW.toast = function (text) {
+    if (!document.body) return;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'mw-toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = String(text);
+    el.classList.add('show');
+    clearTimeout(t);
+    t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  };
 })();
