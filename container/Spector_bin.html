@@ -2218,17 +2218,37 @@ self.onmessage = (e) => {
     infoButton.onclick = () => { infoModal.style.display = 'flex'; };
     infoModal.onclick = (e) => { if (e.target === infoModal) infoModal.style.display = 'none'; };
 
+    // Файл, переданный аудиоплеером (processorG) напрямую: iframe того же источника
+    function takeParentFile() {
+        try {
+            if (window.parent === window) return null;
+            const f = window.parent.__mwSpectorFile;
+            if (!f) return null;
+            window.parent.__mwSpectorFile = null;
+            return f;
+        } catch (_) { return null; }
+    }
+
     async function loadFromUrlParam() {
         const urlParams = new URLSearchParams(window.location.search);
         const fileUrl = urlParams.get('file');
-        if (!fileUrl) return;
-        statusText.innerText = '📡 Загрузка файла по ссылке...';
+        const fromPlayer = urlParams.get('from') === 'player';
+        if (!fileUrl && !fromPlayer) return;
+        statusText.innerText = fromPlayer ? '📡 Получаю файл из плеера...' : '📡 Загрузка файла по ссылке...';
         progressBar.style.display = 'block';
         try {
-            const response = await fetch(fileUrl);
-            if (!response.ok) throw new Error('Ошибка загрузки: ' + response.status);
-            const arrayBuffer = await response.arrayBuffer();
-            const fileName = (fileUrl.split('/').pop() || 'audio.wav').split('?')[0];
+            let arrayBuffer, fileName;
+            if (fromPlayer) {
+                const f = takeParentFile();
+                if (!f) throw new Error('файл из плеера не получен');
+                arrayBuffer = await f.arrayBuffer();
+                fileName = f.name || 'audio.wav';
+            } else {
+                const response = await fetch(fileUrl);
+                if (!response.ok) throw new Error('Ошибка загрузки: ' + response.status);
+                arrayBuffer = await response.arrayBuffer();
+                fileName = (fileUrl.split('/').pop() || 'audio.wav').split('?')[0];
+            }
             currentFile = new File([arrayBuffer], fileName, { type: 'audio/*' });
             currentBuffer = arrayBuffer;
             updateFileLabel(fileName);
