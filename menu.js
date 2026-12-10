@@ -304,6 +304,58 @@
     document.body.prepend(bar, scrim, drawer);
   }
 
+  /* Обновления. В приложении: MwUpdate узнаёт версию, скачивает APK, сверяет подпись и открывает установку.
+     На сайте: офлайн-кеш (service worker) проверяет новую версию; если она есть, sw-register.js спросит про обновление. */
+  function checkUpdates(btn) {
+    var MW = self.MW;
+    var label = btn.textContent;
+    function done() { btn.disabled = false; btn.textContent = label; }
+    btn.disabled = true;
+    btn.textContent = 'Проверяю…';
+    var Up = MW.isApp && self.Capacitor && self.Capacitor.Plugins && self.Capacitor.Plugins.MwUpdate;
+    if (Up) {
+      Up.check().then(function (r) {
+        if (!r.available) { done(); MW.alert('У вас последняя версия: ' + r.currentName + ' (сборка ' + r.currentCode + ').'); return; }
+        var mb = r.size ? ' (' + (r.size / 1048576).toFixed(1) + ' МБ)' : '';
+        return MW.confirm('Доступна новая версия ' + r.latestName + ' (сборка ' + r.latestCode + ')' + mb +
+          '.\nУ вас ' + r.currentName + ' (сборка ' + r.currentCode + ').\n\nСкачать и установить? Пресеты сохранятся.').then(function (ok) {
+          if (!ok) { done(); return; }
+          var sub = Up.addListener('progress', function (p) {
+            if (p.total) btn.textContent = 'Загрузка ' + Math.round(p.loaded * 100 / p.total) + '%';
+          });
+          btn.textContent = 'Загрузка…';
+          return Up.download().then(function () {
+            btn.textContent = 'Установка…';
+            return Up.install();
+          }).then(function (res) {
+            done();
+            if (res && res.needsPermission) {
+              MW.alert('Разрешите приложению устанавливать обновления (переключатель на открывшемся экране), вернитесь и нажмите «Проверить обновления» ещё раз — скачивать заново не придётся.');
+            }
+          }).finally(function () { Promise.resolve(sub).then(function (h) { h && h.remove && h.remove(); }); });
+        });
+      }).catch(function (e) { done(); MW.alert((e && e.message) || 'Не удалось проверить обновления. Нужен интернет.'); });
+      return;
+    }
+    if (!('serviceWorker' in navigator)) { done(); MW.alert('Обновление работает в установленном приложении (PWA).'); return; }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { done(); MW.alert('Офлайн-режим ещё не установлен: откройте сайт с интернетом.'); return; }
+      try { sessionStorage.setItem('mwUpdateAsked', '1'); } catch (e) {}   // спросим здесь, а не второй раз из sw-register.js
+      return reg.update().then(function () {
+        var w = reg.installing || reg.waiting;
+        if (!w) { done(); MW.alert('У вас последняя версия: ' + (self.MW_VERSION || '?') + '.'); return; }
+        function ready() {
+          done();
+          MW.confirm('Доступна новая версия. Обновить сейчас? Пресеты сохранятся.').then(function (ok) {
+            if (ok && reg.waiting) reg.waiting.postMessage({ action: 'skipWaiting' });
+          });
+        }
+        if (reg.waiting) ready();
+        else w.addEventListener('statechange', function () { if (w.state === 'installed') ready(); });
+      });
+    }).catch(function () { done(); MW.alert('Не удалось проверить обновления. Нужен интернет.'); });
+  }
+
   /* Раздел «Настройки и данные»: буфер звука, нативный движок (APK), экспорт/импорт, обновления */
   var RELEASES = 'https://github.com/meweryk/midi/releases/latest';
   function buildSettings(drawer, h) {
@@ -379,16 +431,22 @@
       box.appendChild(h('div', 'mw-set-hint', 'Все пресеты и списки — одним файлом. Перенесите его на другое устройство (Telegram, Диск) и нажмите «Импорт».'));
     }
 
-    var up = h('a', 'mw-link mw-link-sm', MW.isApp ? 'Проверить обновления' : 'Android-приложение (APK)');
-    up.href = MW.isApp ? RELEASES : RELEASES + '/download/midi-bells.apk';
-    if (!MW.isApp) { up.target = '_blank'; up.rel = 'noopener'; }   // в приложении ссылка сама откроется в браузере
-    box.appendChild(up);
+    // Проверка обновлений прямо здесь: без перехода на сайты
+    var upd = h('button', 'mw-btn mw-upd', 'Проверить обновления');
+    upd.type = 'button';
+    upd.addEventListener('click', function () { checkUpdates(upd); });
+    box.appendChild(upd);
     if (MW.isApp && self.Capacitor && self.Capacitor.Plugins && self.Capacitor.Plugins.MwStore) {
       var ver = h('div', 'mw-set-hint', '');
       box.appendChild(ver);
       self.Capacitor.Plugins.MwStore.appInfo().then(function (a) {
         ver.textContent = 'Приложение ' + a.versionName + ' (сборка ' + a.versionCode + ')';
       }).catch(function () {});
+    } else {
+      var apk = h('a', 'mw-link mw-link-sm', 'Скачать Android-приложение (APK)');
+      apk.href = RELEASES + '/download/midi-bells.apk';
+      apk.rel = 'noopener';
+      box.appendChild(apk);
     }
     drawer.appendChild(box);
   }
