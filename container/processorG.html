@@ -2179,51 +2179,32 @@
             return new Blob([arrayBuffer], { type: 'audio/wav' });
         }
         
-        // Открывает внешний анализатор спектра внутри PWA приложения
+        // Открывает анализатор спектра поверх плеера (PWA и приложение).
+        // Файл передаётся напрямую объектом File (тот же источник, без Service Worker),
+        // поэтому работает и в APK, где Service Worker нет, и сохраняет имя файла.
         function openSpectrumAnalyzer() {
-            if (currentTrackIndex === -1 || !playlistData[currentTrackIndex]?.buffer) {
+            const track = playlistData[currentTrackIndex];
+            if (currentTrackIndex === -1 || !track?.buffer) {
                 showToast('Сначала загрузите аудиофайл', true);
                 return;
             }
-            
-            const buffer = playlistData[currentTrackIndex].buffer;
-            const wavBlob = bufferToWavBlob(buffer); // Получаем чистый объект Blob
-            
-            showToast('Подготовка файла спектра...');
-        
-            // Виртуальный URL, который перехватит наш sw.js
-            const tempFileUrl = '/midi/get-temporary-file';
-        
-            // Отправляем Blob в Service Worker для сохранения в динамический кэш
-            fetch(tempFileUrl, {
-                method: 'PUT',
-                body: wavBlob
-            })
-            .then(response => response.json())
-            
-            // ... ваш fetch-запрос, который сохраняет WAV в Service Worker ...
-            .then(data => {
-                if (data.success) {
-                    // Генерируем уникальный антикеш-маркер (таймстамп)
-                    const antiCacheToken = Date.now();
-                    
-                    // Добавляем параметр &v=... в конец ссылки
-                    const analyzerUrl = `./Spector_bin.html?file=${encodeURIComponent(tempFileUrl)}&v=${antiCacheToken}`;
-                    
-                    // Создаем фрейм во весь экран поверх плейлиста
-                    const iframe = document.createElement('iframe');
-                    iframe.id = 'spectorIframe';
-                    iframe.src = analyzerUrl;
-                    iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:99999;';
-                    
-                    document.body.appendChild(iframe);
-                }
-            })
+            try {
+                const wavBlob = bufferToWavBlob(track.buffer);
+                const srcName = (track.file && track.file.name) || 'audio';
+                const wavName = srcName.replace(/\.[^/.]+$/, '') + '.wav';
+                window.__mwSpectorFile = new File([wavBlob], wavName, { type: 'audio/wav' });
 
-            .catch(err => {
-                console.error("Сбой сети/SW при отправке файла:", err);
+                const old = document.getElementById('spectorIframe');
+                if (old) old.remove();
+                const iframe = document.createElement('iframe');
+                iframe.id = 'spectorIframe';
+                iframe.src = './Spector_bin.html?from=player&v=' + Date.now();
+                iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:99999;';
+                document.body.appendChild(iframe);
+            } catch (err) {
+                console.error('Не удалось передать файл в анализатор:', err);
                 showToast('Не удалось запустить анализатор', true);
-            });
+            }
         }
         
         // Привязываем кнопку "Спектр" к обновленной функции
