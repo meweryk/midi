@@ -7,6 +7,7 @@
      - MW.data.exportAll() / importFile(file): перенос пресетов файлом между ПК, телефоном и приложением.
    В Android-приложении (APK) дополнительно:
      - MW.native.audio — нативный синтезатор и анализ микрофона (C++/Oboe, плагин MwAudio);
+     - весь Web Audio страниц (AudioContext) считается в нативном движке — см. native-webaudio.js;
      - копия всех пресетов в SQLite (плагин MwStore), восстанавливается сама, если WebView очистили;
      - сохранение файлов в «Загрузки/MIDI Bells» вместо скачивания (WebView не умеет <a download>);
      - звук продолжает играть при выключенном экране. */
@@ -54,7 +55,7 @@
       var l = readSettings().latency;
       if (l !== 'auto') return l;
       var page = document.documentElement.getAttribute('data-mw-page') || '';
-      return INTERACTIVE.indexOf(page) >= 0 ? 'interactive' : 'playback';
+      return INTERACTIVE.indexOf(page) >= 0 ? (isApp ? 'balanced' : 'interactive') : 'playback';
     }
   };
 
@@ -77,7 +78,10 @@
     function MWAudioContext(opts) {
       var o = {};
       if (opts && typeof opts === 'object') for (var k in opts) o[k] = opts[k];
-      if (o.latencyHint == null) o.latencyHint = MW.audioSettings.latencyHint();
+      // «Авто» уважает выбор страницы; явный выбор в меню важнее страницы
+      if (o.latencyHint == null || readSettings().latency !== 'auto') o.latencyHint = MW.audioSettings.latencyHint();
+      // В WebView приложения самый маленький буфер ('interactive') трещит заметнее, чем в Chrome: берём 'balanced'
+      else if (isApp && o.latencyHint === 'interactive') o.latencyHint = 'balanced';
       var ctx;
       try { ctx = new Orig(o); } catch (e) { ctx = new Orig(); }
       if (isApp) {
@@ -96,6 +100,18 @@
     window.AudioContext = MWAudioContext;
     if (window.webkitAudioContext) window.webkitAudioContext = MWAudioContext;
   })();
+
+  /* ===== Приложение: весь Web Audio страниц считается нативно (native-webaudio.js → C++/Oboe) ===== */
+  // Нативные контексты тоже держат приложение живым в фоне, пока звучат
+  MW._graphLive = function (ctx) {
+    if (ctx.state === 'closed') live.delete(ctx); else live.add(ctx);
+    updateKeepAlive();
+  };
+  if (isApp && document.readyState === 'loading') {
+    var me = document.currentScript;
+    var shim = me && me.src ? me.src.replace(/native\.js([?#].*)?$/, 'native-webaudio.js') : 'native-webaudio.js';
+    document.write('<script src="' + shim + '"><\/script>');
+  }
 
   /* ===================== Нативный синтезатор (только APK) ===================== */
   var WAVES = { sine: 0, square: 1, sawtooth: 2, triangle: 3 };
@@ -243,6 +259,20 @@
       setFm: function (f) { fmFreq = Math.max(0, +f || 0); return nativeActive ? call('setFm', { freq: fmFreq }) : Promise.resolve(); },
       analysers: function () { return [analyser(0), analyser(1)]; },
       sampleRate: function () { return (engineInfo && engineInfo.sampleRate) || 48000; },
+      // Ноты (Organic Studio): все ноты одного такта JS уходят одним вызовом — секвенция звучит ровно
+      note: function (n) {
+        noteQueue.push(n);
+        if (noteQueue.length >= 512) flushNotes();
+        else if (!noteFlush) { noteFlush = true; Promise.resolve().then(flushNotes); }
+        var end = (n.delay || 0) + (n.att || 0) + (n.dec || 0) + (n.rel || 0);
+        notesBusyUntil = Math.max(notesBusyUntil, performance.now() + end * 1000 + 2500);   // + хвост реверба
+        markNotesBusy();
+      },
+      stopNotes: function () { noteQueue = []; notesBusyUntil = 0; return call('stopNotes'); },
+      notesConfig: function (master, reverb) { return call('notesConfig', { master: master, reverb: reverb }); },
+      // Запись выхода в WAV (нативно, в «Загрузки/MIDI Bells»)
+      recStart: function () { return AudioP.recStart(); },
+      recStop: function (name) { return AudioP.recStop({ name: name, share: true }); },
       // Микрофон и анализ частот
       startInput: function () { return AudioP.startInput(); },
       stopInput: function () { return AudioP.stopInput(); },
@@ -250,10 +280,38 @@
     } : null
   };
 
+  var noteQueue = [], noteFlush = false, notesBusyUntil = 0, notesStarted = false, idleTimer = 0, notesKeep = false;
+  function flushNotes() {
+    noteFlush = false;
+    if (!noteQueue.length) return;
+    var batch = noteQueue; noteQueue = [];
+    if (!notesStarted) {                                 // поток открывается один раз и остаётся открытым, пока страница видна
+      notesStarted = true;
+      AudioP.start({ background: false }).then(function (info) { engineInfo = info; }).catch(function () { notesStarted = false; });
+    }
+    call('notes', { notes: batch });
+  }
+  // Пока звучат ноты — фоновая служба (экран можно выключить); через 2,5 с тишины — снимаем
+  function markNotesBusy() {
+    if (!notesKeep) { notesKeep = true; AudioP.keepAlive({ on: true }).catch(function () {}); }
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function check() {
+      var left = notesBusyUntil - performance.now();
+      if (left > 0) { idleTimer = setTimeout(check, Math.min(left, 5000)); return; }
+      notesKeep = false;
+      if (!nativeActive) AudioP.keepAlive({ on: false }).catch(function () {});
+    }, Math.max(100, notesBusyUntil - performance.now()));
+  }
+  // Страница скрыта и ничего не звучит — закрываем аудиопоток (батарея)
+  document.addEventListener('visibilitychange', function () {
+    if (!AudioP || document.visibilityState !== 'hidden') return;
+    if (notesStarted && !notesKeep && !nativeActive) { notesStarted = false; AudioP.stop().catch(function () {}); }
+  });
+
   // Ушли со страницы — освобождаем нативные голоса и микрофон (без утечек между страницами)
   window.addEventListener('pagehide', function () {
     if (!AudioP) return;
-    if (nativeActive) { nativeActive = false; AudioP.stop().catch(function () {}); }
+    if (nativeActive || notesStarted) { nativeActive = false; notesStarted = false; AudioP.stop().catch(function () {}); }
     AudioP.stopInput().catch(function () {});
     if (keepAliveOn) { keepAliveOn = false; AudioP.keepAlive({ on: false }).catch(function () {}); }
   });

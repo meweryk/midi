@@ -290,3 +290,4 @@ html.mw-open .mw-drawer { transform: none; visibility: visible; transition: tran
   transition: opacity .2s, transform .2s;
 }
 .mw-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.mw-upd { width: 100%; margin: 8px 0 2px; }

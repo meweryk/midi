@@ -2,9 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Приложение работает полностью офлайн: разрешения INTERNET нет,
-         поэтому никакие данные не могут уйти в сеть. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Сеть нужна только кнопке «Проверить обновления» (MwUpdatePlugin): запрос версии и скачивание APK
+         с GitHub по HTTPS. Страницы и пресеты в сеть ничего не отправляют; все библиотеки внутри APK. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Установка скачанного обновления (Android спросит разрешение один раз) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Микрофон: только для анализатора частот, спрашивается при первом включении -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Звук продолжает играть при выключенном экране -->

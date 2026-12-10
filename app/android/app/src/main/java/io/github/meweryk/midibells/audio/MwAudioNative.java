@@ -17,5 +17,21 @@ final class MwAudioNative {
     static native float[] nScope(int frames);
     static native boolean nStartInput();
     static native void nStopInput();
+    static native int nNotes(float[] packed);
+    static native void nStopNotes();
+    static native void nNotesConfig(float master, float reverb);
+    static native int nActiveNotes();
+    static native boolean nRecStart(String path, int maxSeconds);
+    /** [кадров (-1 — записи не было), частота дискретизации] */
+    static native long[] nRecStop();
+    // нативный Web Audio (Graph.cpp)
+    static native int nGraph(double[] cmds);
+    static native int nGraphBuffer(int id, float[] left, float[] right, int channels, float sampleRate);
+    static native void nGraphFrames(int[] ctx, long[] out);
+    static native int nGraphEnded(int[] out);
+    static native int nGraphRing(int id, float[] dst);
+    static native int nGraphTap(int id, float[] dst);
+    static native void nGraphReset();
+    static native int nGraphLive();
     static native float[] nAnalyze(int fftSize, int bins, float minHz, float maxHz, int maxPeaks);
 }

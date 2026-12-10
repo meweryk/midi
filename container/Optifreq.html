@@ -1192,6 +1192,17 @@
       }
     }
 
+    // Плеер файлов — отдельный контекст браузера: в приложении файл играет штатный плеер WebView
+    // (весь трек в нативный движок не передаём), генератор и микрофон идут через нативный звук
+    let fileAudioCtx = null;
+    function getFileCtx() {
+      if (!fileAudioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        fileAudioCtx = new Ctx({ sampleRate: SAMPLE_RATE, mwBrowser: true });
+      }
+      return fileAudioCtx;
+    }
+
     async function playTrackFromPlaylist(index) {
       if (index < 0 || index >= playlist.length) return;
       try {
@@ -1208,16 +1219,18 @@
         audioPlayer.src = track.url;
         audioPlayer.loop = (playlist.length === 1);
         audioPlayer.muted = isMuted;
-        if (!audioSourceNode) audioSourceNode = audioCtx.createMediaElementSource(audioPlayer);
+        const fctx = getFileCtx();
+        if (fctx.state === 'suspended') await fctx.resume();
+        if (!audioSourceNode) audioSourceNode = fctx.createMediaElementSource(audioPlayer);
         if (!fileAnalyserNode) {
-          fileAnalyserNode = audioCtx.createAnalyser();
+          fileAnalyserNode = fctx.createAnalyser();
           fileAnalyserNode.fftSize = 2048;
           fileAnalyserNode.smoothingTimeConstant = 0.85;
         }
         try { audioSourceNode.disconnect(); } catch(e) {}
         try { fileAnalyserNode.disconnect(); } catch(e) {}
         audioSourceNode.connect(fileAnalyserNode);
-        fileAnalyserNode.connect(audioCtx.destination);
+        fileAnalyserNode.connect(fctx.destination);
         await audioPlayer.play();
         isFileActive = true;
         vizMode = 'file';

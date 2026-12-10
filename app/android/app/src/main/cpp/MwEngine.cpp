@@ -1,8 +1,11 @@
 #include "MwEngine.h"
+#include "Graph.h"
 
 #include <android/log.h>
 #include <cmath>
 #include <cstring>
+#include <algorithm>
+#include <chrono>
 #include <thread>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "MwEngine", __VA_ARGS__)
@@ -72,6 +75,8 @@ bool MwEngine::openOutputLocked() {
         return false;
     }
     mSampleRate.store(s->getSampleRate());
+    mNotes.prepare(s->getSampleRate());                  // память под реверб — до старта потока
+    graph::shared().prepare(s->getSampleRate());         // нативный Web Audio страниц
     // Автоподстройка: начинаем с минимального буфера и увеличиваем его при каждом провале (xrun).
     // Это и убирает треск: буфер растёт ровно настолько, насколько не успевает конкретный телефон.
     s->setBufferSizeInFrames(s->getFramesPerBurst() * 2);
@@ -229,20 +234,127 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
         }
     }
 
-    // Общая громкость + защита от перегруза
-    uint32_t pos = mScopePos.load(std::memory_order_relaxed);
+    // Общая громкость генератора
     for (int32_t f = 0; f < frames; f++) {
         mCurMaster += k * (masterT - mCurMaster);
         float *o = out + (size_t)f * channels;
+        for (int c = 0; c < channels; c++) o[c] *= mCurMaster;
+    }
+    // Ноты (Organic Studio): свой реверб и лимитер, добавляются поверх
+    mNotes.render(out, frames, channels);
+    // Граф Web Audio страниц (native-webaudio.js)
+    graph::shared().render(out, frames, channels, &MwEngine::graphMic, this);
+
+    // Защита от перегруза, осциллограф, запись WAV
+    uint32_t pos = mScopePos.load(std::memory_order_relaxed);
+    const bool rec = mRecOn.load(std::memory_order_acquire);
+    uint64_t rpos = mRecWrite.load(std::memory_order_relaxed);
+    const uint64_t rread = mRecRead.load(std::memory_order_acquire);
+    for (int32_t f = 0; f < frames; f++) {
+        float *o = out + (size_t)f * channels;
         for (int c = 0; c < channels; c++) {
-            float s = o[c] * mCurMaster;
+            const float s = o[c];
             o[c] = s > 1.f ? 1.f : (s < -1.f ? -1.f : s);
         }
-        mScopeL[pos & (kScopeSize - 1)] = o[0];
-        mScopeR[pos & (kScopeSize - 1)] = channels >= 2 ? o[1] : o[0];
+        const float l = o[0], r = channels >= 2 ? o[1] : o[0];
+        mScopeL[pos & (kScopeSize - 1)] = l;
+        mScopeR[pos & (kScopeSize - 1)] = r;
         pos++;
+        if (rec) {
+            if (rpos - rread < (uint64_t)kRecRing) {
+                mRecBuf[(rpos & (kRecRing - 1)) * 2] = l;
+                mRecBuf[(rpos & (kRecRing - 1)) * 2 + 1] = r;
+                rpos++;
+            } else {
+                mRecDropped.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
     }
     mScopePos.store(pos, std::memory_order_release);
+    if (rec) mRecWrite.store(rpos, std::memory_order_release);
+}
+
+// ---------- микрофон для графа: из кольца входа, с пересчётом частоты (вход может идти на другой частоте) ----------
+void MwEngine::graphMic(void *self, float *dst, int frames) { static_cast<MwEngine *>(self)->readMicForGraph(dst, frames); }
+
+void MwEngine::readMicForGraph(float *dst, int frames) {
+    const uint64_t w = mInputPos.load(std::memory_order_acquire);
+    // Вход остановлен (позиция не растёт ~0,2 с) или ещё мало данных — тишина
+    if (w == mGMicLastW) mGMicStale += frames; else { mGMicStale = 0; mGMicLastW = w; }
+    if (w < 2048 || mGMicStale > mSampleRate.load() / 5) {
+        std::memset(dst, 0, sizeof(float) * frames);
+        mGMicPos = -1;
+        return;
+    }
+    const double ratio = (double)mInputRate.load() / (double)std::max(8000, mSampleRate.load());
+    // Держим отставание чтения ~1024 сэмпла: без щелчков от рывков потоков и без растущей задержки
+    if (mGMicPos < 0 || mGMicPos > (double)w - 2 || (double)w - mGMicPos > 8192) mGMicPos = (double)w - 1024;
+    for (int i = 0; i < frames; i++) {
+        const uint64_t idx = (uint64_t)mGMicPos;
+        const float f = (float)(mGMicPos - (double)idx);
+        const float a = mInput[idx & (kInputSize - 1)], b = mInput[(idx + 1) & (kInputSize - 1)];
+        dst[i] = a + (b - a) * f;
+        mGMicPos += ratio;
+        if (mGMicPos > (double)w - 2) mGMicPos = (double)w - 2;
+    }
+}
+
+// ---------- ноты ----------
+bool MwEngine::pushNote(const NoteCmd &c) { return mNotes.push(c); }
+
+// ---------- запись WAV: аудиопоток пишет в кольцо, отдельный поток сбрасывает его в файл ----------
+bool MwEngine::recStart(const char *path, int maxSeconds) {
+    std::lock_guard<std::mutex> g(mRecLock);
+    if (mRecThread.joinable()) return false;
+    FILE *f = fopen(path, "wb");
+    if (!f) return false;
+    mRecFile = f;
+    mRecFrames = 0;
+    mRecMax = (uint64_t)std::max(1, maxSeconds) * (uint64_t)std::max(8000, mSampleRate.load());
+    mRecDropped.store(0);
+    mRecRead.store(mRecWrite.load());
+    mRecRun.store(true);
+    mRecOn.store(true, std::memory_order_release);
+    mRecThread = std::thread([this]() {
+        std::vector<float> chunk;
+        chunk.reserve(8192 * 2);
+        while (true) {
+            const bool running = mRecRun.load();
+            const uint64_t w = mRecWrite.load(std::memory_order_acquire);
+            uint64_t r = mRecRead.load(std::memory_order_relaxed);
+            while (r < w) {
+                const uint64_t n = std::min<uint64_t>(w - r, 8192);
+                chunk.resize((size_t)n * 2);
+                for (uint64_t i = 0; i < n; i++) {
+                    chunk[i * 2] = mRecBuf[((r + i) & (kRecRing - 1)) * 2];
+                    chunk[i * 2 + 1] = mRecBuf[((r + i) & (kRecRing - 1)) * 2 + 1];
+                }
+                if (mRecFrames < mRecMax) {
+                    const uint64_t keep = std::min<uint64_t>(n, mRecMax - mRecFrames);
+                    fwrite(chunk.data(), sizeof(float) * 2, (size_t)keep, mRecFile);
+                    mRecFrames += keep;
+                }
+                r += n;
+                mRecRead.store(r, std::memory_order_release);
+            }
+            if (mRecFrames >= mRecMax) mRecOn.store(false);      // лимит длины записи
+            if (!running) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    });
+    return true;
+}
+
+int64_t MwEngine::recStop(int *sampleRate) {
+    std::lock_guard<std::mutex> g(mRecLock);
+    *sampleRate = mSampleRate.load();
+    if (!mRecThread.joinable()) return -1;
+    mRecOn.store(false, std::memory_order_release);
+    mRecRun.store(false);
+    mRecThread.join();
+    fclose(mRecFile);
+    mRecFile = nullptr;
+    return (int64_t)mRecFrames;
 }
 
 oboe::DataCallbackResult MwEngine::onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t numFrames) {
