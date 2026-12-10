@@ -3,7 +3,7 @@
    Новая страница = одна строка здесь. Пути считаются от корня проекта (папка midi). */
 /* ВЕРСИЯ ПРИЛОЖЕНИЯ — единственное место, где её нужно менять при каждой выкладке.
    Читают: sw.js (имя кеша и обновление), меню (подпись внизу). */
-self.MW_VERSION = '19.3';
+self.MW_VERSION = '20.0';
 
 self.MW_PAGES = [
   { group: 'Звук и генераторы', items: [
@@ -17,7 +17,8 @@ self.MW_PAGES = [
     { path: 'container/binGenCod90.html', title: 'Код → звук' },
     { path: 'container/HelmgoltzFormGenDrop.html', title: 'Формогенератор' },
     { path: 'container/Optifreq.html', title: 'Акусто-оптика' },
-    { path: 'container/calc_music.html', title: 'Анализ музыкального строя' }
+    { path: 'container/calc_music.html', title: 'Анализ музыкального строя' },
+    { path: 'container/tuner.html', title: 'Анализатор частоты (микрофон)' }
   ]},
   { group: 'Свет, физика и ДНК', items: [
     { path: 'container/genCvetZvukPro.html', title: 'Свет + Звук' },

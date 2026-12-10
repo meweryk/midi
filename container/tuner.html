@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Анализатор частоты</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  body { margin: 0; padding: 12px; min-height: 100vh; box-sizing: border-box; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .readout { text-align: center; padding: 18px 12px 14px; background: radial-gradient(circle at 50% 0%, #4a2380 0%, var(--panel) 70%); }
+  .hz { font: 700 clamp(40px, 12vw, 72px)/1.05 "JetBrains Mono", ui-monospace, monospace; letter-spacing: -1px;
+        background: linear-gradient(90deg, #f0d0ff, #9ff5da); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hz small { font-size: .38em; letter-spacing: 0; }
+  .note { margin-top: 6px; font-size: 26px; font-weight: 700; color: var(--accent); }
+  .note span { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+  .meter { position: relative; height: 26px; margin: 14px auto 4px; max-width: 520px; border-radius: 13px;
+           background: linear-gradient(90deg, #a04a4a 0%, #b8742a 25%, #3e7a5a 45%, #3e7a5a 55%, #b8742a 75%, #a04a4a 100%); opacity: .85; }
+  .meter i { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; left: 50%; border-radius: 2px;
+             background: #fff; box-shadow: 0 0 10px #fff; transition: left .08s linear; }
+  .meter b { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: rgba(0,0,0,.45); }
+  .scale { display: flex; justify-content: space-between; max-width: 520px; margin: 0 auto; font-size: 11px; color: var(--muted); }
+  .stats { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .stats b { color: var(--text); font-weight: 600; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .controls .full { grid-column: 1 / -1; }
+  .controls button { min-height: 48px; font-size: 16px; }
+  #startBtn.on { background: linear-gradient(180deg, #c05a5a, #7f3838); }
+  canvas { width: 100%; height: 220px; display: block; border-radius: 10px; background: #0b0414; }
+  .peaks td:first-child { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .engine { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .log-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .log-actions button { flex: 1; }
+  .muted { color: var(--muted); font-size: 13px; }
+  @media (min-width: 900px) {
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  }
+</style>
+<script src="../splash.js"></script>
+<script src="../native.js"></script>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../desktop.css">
+</head>
+<body class="mw-ui">
+<div class="wrap">
+  <div class="panel readout">
+    <div class="hz" id="hz">—<small> Гц</small></div>
+    <div class="note" id="note">—<span id="octInfo"></span></div>
+    <div class="meter"><b></b><i id="needle"></i></div>
+    <div class="scale"><span>−50¢</span><span>−25¢</span><span>0</span><span>+25¢</span><span>+50¢</span></div>
+    <div class="stats">
+      <span>Отклонение: <b id="cents">—</b></span>
+      <span>Чистота: <b id="clarity">—</b></span>
+      <span>Уровень: <b id="level">—</b></span>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="startBtn" class="full" type="button">Включить микрофон</button>
+    <div>
+      <label for="ref">Строй (ля первой октавы)</label>
+      <select id="ref">
+        <option value="440">A4 = 440 Гц</option>
+        <option value="432">A4 = 432 Гц</option>
+        <option value="custom">Своя частота…</option>
+      </select>
+    </div>
+    <div>
+      <label for="range">Диапазон спектра</label>
+      <select id="range">
+        <option value="30-2000">30 Гц – 2 кГц (голос, инструменты)</option>
+        <option value="30-8000" selected>30 Гц – 8 кГц</option>
+        <option value="20-20000">20 Гц – 20 кГц (весь слух)</option>
+      </select>
+    </div>
+    <div class="engine full" id="engine"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <canvas id="spec" width="900" height="300" aria-label="Спектр"></canvas>
+      <div class="muted" style="margin-top:6px">Спектр микрофона, шкала частот логарифмическая. Точки — найденные пики.</div>
+    </div>
+    <div class="panel">
+      <table class="peaks">
+        <thead><tr><th>Пик, Гц</th><th>Нота</th><th>дБ</th></tr></thead>
+        <tbody id="peaks"><tr><td colspan="3" class="muted">Включите микрофон</td></tr></tbody>
+      </table>
+      <div class="log-actions">
+        <button type="button" id="markBtn">Записать замер</button>
+        <button type="button" id="csvBtn">Замеры в CSV</button>
+      </div>
+      <div class="muted" id="logInfo" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  var NOTES_RU = ['До', 'До♯', 'Ре', 'Ре♯', 'Ми', 'Фа', 'Фа♯', 'Соль', 'Соль♯', 'Ля', 'Ля♯', 'Си'];
+  var LOG_KEY = 'tuner_log_v1', REF_KEY = 'tuner_ref_v1', MAX_LOG = 300;
+  var $ = function (id) { return document.getElementById(id); };
+  var na = self.MW && MW.native && MW.native.audio;
+  var running = false, raf = 0, pending = false, src = null, last = null, hist = [];
+  var ref = 440, minHz = 30, maxHz = 8000;
+
+  // ---------- строй ----------
+  try { var r = parseFloat(localStorage.getItem(REF_KEY)); if (r > 300 && r < 600) ref = r; } catch (e) {}
+  function syncRefSelect() {
+    var sel = $('ref');
+    if (ref === 440 || ref === 432) sel.value = String(ref);
+    else {
+      var o = sel.querySelector('option[data-x]') || document.createElement('option');
+      o.setAttribute('data-x', '1'); o.value = String(ref); o.textContent = 'A4 = ' + ref + ' Гц';
+      if (!o.parentNode) sel.insertBefore(o, sel.lastElementChild);
+      sel.value = String(ref);
+    }
+  }
+  syncRefSelect();
+  $('ref').addEventListener('change', function (e) {
+    var v = e.target.value;
+    if (v === 'custom') {
+      MW.prompt('Частота ля первой октавы (A4), Гц:', ref).then(function (t) {
+        var x = MW.csv.num(t);
+        if (x > 300 && x < 600) ref = Math.round(x * 1000) / 1000;
+        try { localStorage.setItem(REF_KEY, String(ref)); } catch (err) {}
+        syncRefSelect();
+      });
+      return;
+    }
+    ref = parseFloat(v);
+    try { localStorage.setItem(REF_KEY, String(ref)); } catch (err) {}
+  });
+  $('range').addEventListener('change', function (e) {
+    var p = e.target.value.split('-'); minHz = +p[0]; maxHz = +p[1];
+  });
+
+  function noteOf(f) {
+    if (!(f > 0)) return null;
+    var n = 12 * Math.log2(f / ref) + 57;            // 57 = A4 от C0
+    var k = Math.round(n);
+    return { name: NOTES[((k % 12) + 12) % 12], ru: NOTES_RU[((k % 12) + 12) % 12], octave: Math.floor(k / 12), cents: (n - k) * 100,
+             exact: ref * Math.pow(2, (k - 57) / 12) };
+  }
+
+  // ---------- источник: нативный (APK) или браузер ----------
+  function NativeSource() {
+    return {
+      name: 'нативный анализ (C++/Oboe, без обработки звука системой)',
+      start: function () { return na.startInput(); },
+      stop: function () { return na.stopInput(); },
+      read: function () {
+        return na.analyze({ fftSize: maxHz > 10000 ? 8192 : 4096, bins: 360, minHz: minHz, maxHz: maxHz, peaks: 8 });
+      }
+    };
+  }
+  function WebSource() {
+    var ctx, stream, an, time, freq;
+    function yin(x, sr) {
+      var n = x.length, W = n >> 1, tauMin = Math.max(2, Math.floor(sr / Math.min(maxHz, sr / 4))), tauMax = Math.min(W - 2, Math.floor(sr / Math.max(minHz, 20)));
+      var d = new Float32Array(tauMax + 1), run = 0; d[0] = 1;
+      for (var tau = 1; tau <= tauMax; tau++) {
+        var s = 0;
+        for (var j = 0; j < W; j++) { var df = x[j] - x[j + tau]; s += df * df; }
+        run += s; d[tau] = run > 0 ? s * tau / run : 1;
+      }
+      var best = -1;
+      for (tau = tauMin; tau < tauMax; tau++) if (d[tau] < 0.12) { while (tau + 1 < tauMax && d[tau + 1] < d[tau]) tau++; best = tau; break; }
+      if (best < 0) { best = tauMin; for (tau = tauMin; tau < tauMax; tau++) if (d[tau] < d[best]) best = tau; if (d[best] > 0.35) return [0, 0]; }
+      var a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c, sh = den ? 0.5 * (a - c) / den : 0;
+      return [sr / (best + sh), Math.max(0, 1 - b)];
+    }
+    return {
+      name: 'анализ в браузере (Web Audio)',
+      start: function () {
+        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+          stream = s;
+          ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+          an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
+          ctx.createMediaStreamSource(s).connect(an);
+          time = new Float32Array(4096); freq = new Float32Array(an.frequencyBinCount);
+        });
+      },
+      stop: function () {
+        if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        if (ctx) ctx.close();
+        stream = ctx = an = null;
+        return Promise.resolve();
+      },
+      read: function () {
+        if (!an) return Promise.resolve({ ready: false });
+        var sr = ctx.sampleRate;
+        an.getFloatTimeDomainData(time);
+        an.getFloatFrequencyData(freq);
+        var sum = 0; for (var i = 0; i < time.length; i++) sum += time[i] * time[i];
+        var rms = Math.sqrt(sum / time.length), db = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
+        var p = db > -65 ? yin(time, sr) : [0, 0];
+        var binHz = sr / an.fftSize, bins = 360, lo = Math.log(Math.max(minHz, binHz)), hi = Math.log(Math.min(maxHz, sr / 2)), sp = [];
+        for (var b = 0; b < bins; b++) {
+          var k0 = Math.max(1, Math.floor(Math.exp(lo + (hi - lo) * b / bins) / binHz)), k1 = Math.min(freq.length - 1, Math.ceil(Math.exp(lo + (hi - lo) * (b + 1) / bins) / binHz)), m = -140;
+          for (var k = k0; k <= k1; k++) if (freq[k] > m) m = freq[k];
+          sp.push(m);
+        }
+        var peaks = [], top = -140, kl = Math.max(2, Math.floor(minHz / binHz)), kh = Math.min(freq.length - 3, Math.floor(maxHz / binHz));
+        for (k = kl; k <= kh; k++) if (freq[k] > top) top = freq[k];
+        for (k = kl; k <= kh; k++) {
+          var v = freq[k];
+          if (v > Math.max(top - 60, -100) && v > freq[k - 1] && v >= freq[k + 1] && v > freq[k - 2] && v >= freq[k + 2]) {
+            var dd = freq[k - 1] - 2 * v + freq[k + 1], s2 = dd ? 0.5 * (freq[k - 1] - freq[k + 1]) / dd : 0;
+            peaks.push({ freq: (k + s2) * binHz, db: v });
+          }
+        }
+        peaks.sort(function (x, y) { return y.db - x.db; });
+        return Promise.resolve({ ready: true, sampleRate: sr, rmsDb: db, pitch: p[0], clarity: p[1], peaks: peaks.slice(0, 8), spectrum: sp });
+      }
+    };
+  }
+
+  // ---------- отрисовка ----------
+  var cv = $('spec'), g = cv.getContext('2d');
+  function fitCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    return dpr;
+  }
+  function draw(r) {
+    var dpr = fitCanvas(), W = cv.width, H = cv.height, sp = r.spectrum || [];
+    g.clearRect(0, 0, W, H);
+    var lo = Math.log(minHz), hi = Math.log(Math.min(maxHz, (r.sampleRate || 48000) / 2));
+    var xOf = function (f) { return (Math.log(f) - lo) / (hi - lo) * W; };
+    var yOf = function (db) { return H - (Math.max(-110, Math.min(0, db)) + 110) / 110 * H; };
+    g.font = (11 * dpr) + 'px Inter, sans-serif'; g.fillStyle = 'rgba(179,153,212,.7)'; g.strokeStyle = 'rgba(94,53,140,.45)'; g.lineWidth = 1;
+    [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach(function (f) {
+      if (f < minHz || f > maxHz) return;
+      var x = xOf(f); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+      g.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x + 3 * dpr, H - 4 * dpr);
+    });
+    if (sp.length) {
+      var grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, 'rgba(159,245,218,.9)'); grad.addColorStop(.5, 'rgba(223,160,255,.6)'); grad.addColorStop(1, 'rgba(94,53,140,.15)');
+      g.beginPath(); g.moveTo(0, H);
+      for (var i = 0; i < sp.length; i++) g.lineTo((i + .5) / sp.length * W, yOf(sp[i]));
+      g.lineTo(W, H); g.closePath(); g.fillStyle = grad; g.fill();
+    }
+    (r.peaks || []).forEach(function (p, i) {
+      var x = xOf(p.freq), y = yOf(p.db);
+      g.beginPath(); g.arc(x, y, (i ? 3 : 5) * dpr, 0, 7); g.fillStyle = i ? '#dfa0ff' : '#fff'; g.fill();
+    });
+    if (r.pitch > 0) {
+      var px = xOf(r.pitch); g.strokeStyle = 'rgba(255,255,255,.8)'; g.setLineDash([4 * dpr, 4 * dpr]);
+      g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke(); g.setLineDash([]);
+    }
+  }
+  function show(r) {
+    $('level').textContent = r.rmsDb > -119 ? r.rmsDb.toFixed(0) + ' дБ' : '—';
+    var f = r.pitch > 0 && r.clarity > 0.6 ? r.pitch : 0;
+    if (f) { hist.push(f); if (hist.length > 5) hist.shift(); } else hist = [];
+    var med = hist.length ? hist.slice().sort(function (a, b) { return a - b; })[hist.length >> 1] : 0;
+    var nt = noteOf(med);
+    if (nt) {
+      $('hz').innerHTML = med.toFixed(med < 1000 ? 2 : 1) + '<small> Гц</small>';
+      $('note').firstChild.nodeValue = nt.name + nt.octave + ' ';
+      $('octInfo').textContent = nt.ru + ' · точно ' + nt.exact.toFixed(2) + ' Гц';
+      $('cents').textContent = (nt.cents >= 0 ? '+' : '') + nt.cents.toFixed(1) + '¢';
+      $('needle').style.left = (50 + Math.max(-50, Math.min(50, nt.cents))) + '%';
+      $('clarity').textContent = Math.round(r.clarity * 100) + '%';
+      last = { t: new Date().toISOString(), hz: +med.toFixed(3), note: nt.name + nt.octave, cents: +nt.cents.toFixed(1), ref: ref };
+    } else {
+      $('clarity').textContent = r.clarity ? Math.round(r.clarity * 100) + '%' : '—';
+    }
+    var rows = (r.peaks || []).map(function (p) {
+      var n = noteOf(p.freq);
+      return '<tr><td>' + p.freq.toFixed(2) + '</td><td>' + (n ? n.name + n.octave + ' ' + (n.cents >= 0 ? '+' : '') + n.cents.toFixed(0) + '¢' : '') + '</td><td>' + p.db.toFixed(1) + '</td></tr>';
+    });
+    $('peaks').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="3" class="muted">Тишина</td></tr>';
+    draw(r);
+  }
+  function loop() {
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    if (pending) return;
+    pending = true;
+    src.read().then(function (r) { if (running && r && r.ready) show(r); })
+      .catch(function () {})
+      .then(function () { pending = false; });
+  }
+
+  function start() {
+    src = na ? NativeSource() : WebSource();
+    $('startBtn').disabled = true;
+    src.start().then(function (info) {
+      running = true; hist = [];
+      $('startBtn').textContent = 'Выключить микрофон'; $('startBtn').classList.add('on');
+      $('engine').textContent = 'Источник: ' + src.name + (info && info.inputRate ? ', ' + info.inputRate + ' Гц' : '');
+      raf = requestAnimationFrame(loop);
+    }).catch(function (e) {
+      MW.alert('Нет доступа к микрофону: ' + (e && e.message || e));
+    }).then(function () { $('startBtn').disabled = false; });
+  }
+  function stop() {
+    running = false; cancelAnimationFrame(raf);
+    if (src) src.stop();
+    $('startBtn').textContent = 'Включить микрофон'; $('startBtn').classList.remove('on');
+  }
+  $('startBtn').addEventListener('click', function () { running ? stop() : start(); });
+  // Экран погас или ушли на другую вкладку — микрофон отпускаем (батарея, приватность)
+  document.addEventListener('visibilitychange', function () { if (document.hidden && running) stop(); });
+  window.addEventListener('pagehide', function () { if (running) stop(); });
+
+  // ---------- журнал замеров ----------
+  function readLog() { try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function logInfo() { var n = readLog().length; $('logInfo').textContent = n ? 'Замеров сохранено: ' + n : 'Замеров пока нет.'; }
+  $('markBtn').addEventListener('click', function () {
+    if (!last) { MW.alert('Сначала поймайте устойчивый тон.'); return; }
+    var log = readLog(); log.push(last); if (log.length > MAX_LOG) log = log.slice(-MAX_LOG);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {}
+    MW.toast ? MW.toast('Записано: ' + last.hz + ' Гц (' + last.note + ')') : 0;
+    logInfo();
+  });
+  $('csvBtn').addEventListener('click', function () {
+    var log = readLog();
+    if (!log.length) { MW.alert('Замеров пока нет.'); return; }
+    var rows = [['Время', 'Частота, Гц', 'Нота', 'Отклонение, ¢', 'A4, Гц']].concat(log.map(function (x) {
+      return [x.t, String(x.hz).replace('.', ','), x.note, String(x.cents).replace('.', ','), x.ref];
+    }));
+    var text = '﻿' + MW.csv.stringify(rows, ';');
+    MW.saveFile('zamery-chastoty.csv', new Blob([text], { type: 'text/csv;charset=utf-8' }), { share: true });
+  });
+  logInfo();
+  if (!na && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+    $('engine').textContent = 'Браузер не даёт доступ к микрофону (нужен https).';
+  } else {
+    $('engine').textContent = 'Источник: ' + (na ? 'нативный анализ (C++/Oboe)' : 'Web Audio в браузере');
+  }
+})();
+</script>
+<script src="../pages.js"></script>
+<script src="../menu.js"></script>
+<script src="../sw-register.js"></script>
+</body>
+</html>

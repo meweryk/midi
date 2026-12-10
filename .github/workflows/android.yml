@@ -1,0 +1,98 @@
+# Сборка Android-приложения (APK) из этого же репозитория.
+#  - на каждый PR: APK как артефакт сборки (для проверки);
+#  - на каждое слияние в main: новый релиз с APK, ссылка на скачивание всегда одна:
+#    https://github.com/meweryk/midi/releases/latest/download/midi-bells.apk
+# Подпись: секреты MW_KEYSTORE_BASE64 и MW_KEYSTORE_PASSWORD (Settings → Secrets → Actions).
+# Без них APK подписывается временным ключом и не обновляет уже установленную версию.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Версия из pages.js
+        run: |
+          V=$(node -e "global.self=global; require('./pages.js'); process.stdout.write(String(self.MW_VERSION))")
+          echo "MW_VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "MW_VERSION_CODE=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+          echo "Версия $V, сборка $((1000 + ${{ github.run_number }}))"
+
+      - name: Сайт внутрь приложения (офлайн-копии библиотек)
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:www
+          npx cap sync android
+
+      # Ключ подписи — только для сборок из самого репозитория (PR из чужих форков секреты не получают)
+      - name: Ключ подписи
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          KS: ${{ secrets.MW_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "MW_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Подпись: постоянный ключ из секретов"
+          else
+            echo "::warning::Секрет MW_KEYSTORE_BASE64 не задан — APK подписан временным ключом"
+          fi
+
+      - name: Сборка APK
+        working-directory: app/android
+        env:
+          MW_KEYSTORE_PASSWORD: ${{ secrets.MW_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease \
+            -PmwVersionCode="$MW_VERSION_CODE" -PmwVersionName="$MW_VERSION_NAME"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/midi-bells.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/midi-bells-$MW_VERSION_NAME.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midi-bells-${{ env.MW_VERSION_NAME }}-${{ env.MW_VERSION_CODE }}
+          path: out/midi-bells.apk
+          retention-days: 30
+
+      - name: Релиз (только main)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-v${MW_VERSION_NAME}-${MW_VERSION_CODE}"
+          gh release create "$TAG" out/midi-bells.apk "out/midi-bells-$MW_VERSION_NAME.apk" \
+            --target "$GITHUB_SHA" --latest \
+            --title "MIDI Bells $MW_VERSION_NAME (сборка $MW_VERSION_CODE)" \
+            --notes "APK для Android 7+. Установите поверх прежней версии — пресеты сохранятся. Постоянная ссылка: https://github.com/${{ github.repository }}/releases/latest/download/midi-bells.apk"

@@ -1,0 +1,5 @@
+# Ключи подписи Android никогда не коммитим (они только в секретах GitHub)
+*.jks
+*.keystore
+*.p12
+MW_KEYSTORE_*.txt

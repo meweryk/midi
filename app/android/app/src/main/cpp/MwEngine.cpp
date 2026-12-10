@@ -1,0 +1,360 @@
+#include "MwEngine.h"
+
+#include <android/log.h>
+#include <cmath>
+#include <cstring>
+#include <thread>
+
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "MwEngine", __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "MwEngine", __VA_ARGS__)
+
+namespace mw {
+
+namespace {
+constexpr double kTwoPi = 6.283185307179586;
+
+inline double frac(double x) { return x - std::floor(x); }
+
+// PolyBLEP: убирает алиасинг (металлический «звон») у прямоугольной и пилообразной волн
+inline float polyBlep(double t, double dt) {
+    if (t < dt) { t /= dt; return (float)(t + t - t * t - 1.0); }
+    if (t > 1.0 - dt) { t = (t - 1.0) / dt; return (float)(t * t + t + t + 1.0); }
+    return 0.f;
+}
+
+inline float osc(int wave, double p, double dt) {
+    switch (wave) {
+        case kSquare: {
+            float v = p < 0.5 ? 1.f : -1.f;
+            v += polyBlep(p, dt);
+            v -= polyBlep(frac(p + 0.5), dt);
+            return v;
+        }
+        case kSaw: {
+            float v = (float)(2.0 * p - 1.0);
+            v -= polyBlep(p, dt);
+            return v;
+        }
+        case kTriangle:
+            return (float)(1.0 - 4.0 * std::fabs(frac(p + 0.25) - 0.5));
+        default:
+            return (float)std::sin(kTwoPi * p);
+    }
+}
+
+inline bool finite(float v) { return std::isfinite(v); }
+} // namespace
+
+MwEngine &MwEngine::get() {
+    static MwEngine engine;
+    return engine;
+}
+
+bool MwEngine::openOutputLocked() {
+    oboe::AudioStreamBuilder b;
+    b.setDirection(oboe::Direction::Output)
+        ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
+        ->setSharingMode(oboe::SharingMode::Exclusive)
+        ->setFormat(oboe::AudioFormat::Float)
+        ->setChannelCount(oboe::ChannelCount::Stereo)
+        ->setUsage(oboe::Usage::Media)
+        ->setContentType(oboe::ContentType::Music)
+        ->setDataCallback(this)
+        ->setErrorCallback(this);
+    if (mRequestedRate > 0) {
+        b.setSampleRate(mRequestedRate)
+            ->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium);
+    }
+    std::shared_ptr<oboe::AudioStream> s;
+    oboe::Result r = b.openStream(s);
+    if (r != oboe::Result::OK) {
+        LOGW("openStream(out): %s", oboe::convertToText(r));
+        return false;
+    }
+    mSampleRate.store(s->getSampleRate());
+    // Автоподстройка: начинаем с минимального буфера и увеличиваем его при каждом провале (xrun).
+    // Это и убирает треск: буфер растёт ровно настолько, насколько не успевает конкретный телефон.
+    s->setBufferSizeInFrames(s->getFramesPerBurst() * 2);
+    mTuner = std::make_unique<oboe::LatencyTuner>(*s);
+    r = s->requestStart();
+    if (r != oboe::Result::OK) {
+        LOGW("requestStart(out): %s", oboe::convertToText(r));
+        s->close();
+        mTuner.reset();
+        return false;
+    }
+    mOut = s;
+    LOGI("output: %d Hz, burst %d, api %d, exclusive %d", s->getSampleRate(), s->getFramesPerBurst(),
+         (int)s->getAudioApi(), s->getSharingMode() == oboe::SharingMode::Exclusive);
+    return true;
+}
+
+bool MwEngine::start(int sampleRate) {
+    std::lock_guard<std::mutex> g(mLock);
+    if (sampleRate != 0 && (sampleRate < 8000 || sampleRate > 192000)) sampleRate = 0;
+    mWantOutput.store(true);
+    if (mOut) {
+        if (sampleRate == mRequestedRate) return true;
+        mOut->stop();
+        mOut->close();
+        mOut.reset();
+        mTuner.reset();
+    }
+    mRequestedRate = sampleRate;
+    return openOutputLocked();
+}
+
+void MwEngine::stop() {
+    std::lock_guard<std::mutex> g(mLock);
+    mWantOutput.store(false);
+    if (mOut) {
+        mOut->stop();
+        mOut->close();
+        mOut.reset();
+    }
+    mTuner.reset();
+    for (auto &v : mVoices) v.state.store(0);
+    for (auto &rt : mRt) rt = VoiceRuntime();
+}
+
+EngineInfo MwEngine::info() {
+    std::lock_guard<std::mutex> g(mLock);
+    EngineInfo i;
+    if (mOut) {
+        i.running = 1;
+        i.sampleRate = mOut->getSampleRate();
+        i.framesPerBurst = mOut->getFramesPerBurst();
+        i.bufferSize = mOut->getBufferSizeInFrames();
+        i.bufferCapacity = mOut->getBufferCapacityInFrames();
+        auto x = mOut->getXRunCount();
+        i.xruns = x ? x.value() : -1;
+        i.api = (int)mOut->getAudioApi();
+        i.exclusive = mOut->getSharingMode() == oboe::SharingMode::Exclusive;
+    } else {
+        i.sampleRate = mSampleRate.load();
+    }
+    i.inputRunning = mIn ? 1 : 0;
+    i.inputRate = mInputRate.load();
+    return i;
+}
+
+void MwEngine::setVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart) {
+    if (slot < 0 || slot >= kMaxVoices) return;
+    if (!finite(freq) || !finite(gain) || !finite(pan) || !finite(phaseDeg) || !finite(fmDev)) return;
+    const float nyq = mSampleRate.load() * 0.5f;
+    VoiceParams &v = mVoices[slot];
+    v.freq.store(freq < 0.f ? 0.f : (freq > nyq ? nyq : freq));
+    v.gain.store(clamp01(gain));
+    v.pan.store(pan < -1.f ? -1.f : (pan > 1.f ? 1.f : pan));
+    v.wave.store(wave >= kSine && wave <= kTriangle ? wave : kSine);
+    v.phaseDeg.store(std::fmod(phaseDeg, 360.f));
+    v.fmDev.store(std::fabs(fmDev) > nyq ? nyq : std::fabs(fmDev));
+    if (restart || v.state.load() != 1) v.noteGen.fetch_add(1);
+    v.state.store(1);
+}
+
+void MwEngine::releaseVoice(int slot) {
+    if (slot < 0 || slot >= kMaxVoices) return;
+    int expected = 1;
+    mVoices[slot].state.compare_exchange_strong(expected, 2);
+}
+
+void MwEngine::releaseAll() {
+    for (int i = 0; i < kMaxVoices; i++) releaseVoice(i);
+}
+
+void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
+    const double sr = (double)mSampleRate.load();
+    // Сглаживание ~10 мс: без щелчков при изменении громкости, частоты и панорамы
+    const float k = 1.f - std::exp(-1.f / (0.010f * (float)sr));
+    const float masterT = mMaster.load();
+    const double fmInc = (double)mFmFreq.load() / sr;
+
+    std::memset(out, 0, sizeof(float) * frames * channels);
+
+    // Значение общего FM-генератора на каждый кадр (считаем один раз для всех голосов)
+    float fmBuf[1024];
+    const int32_t chunk = frames > 1024 ? 1024 : frames;
+
+    for (int32_t base = 0; base < frames; base += chunk) {
+        const int32_t n = (frames - base) < chunk ? (frames - base) : chunk;
+        for (int32_t f = 0; f < n; f++) {
+            fmBuf[f] = (float)std::sin(kTwoPi * mFmPhase);
+            mFmPhase = frac(mFmPhase + fmInc);
+        }
+        for (int i = 0; i < kMaxVoices; i++) {
+            VoiceParams &v = mVoices[i];
+            const int state = v.state.load(std::memory_order_acquire);
+            VoiceRuntime &rt = mRt[i];
+            if (state == 0) { rt.curGain = 0.f; continue; }
+            const uint32_t gen = v.noteGen.load();
+            const float freqT = v.freq.load(), panT = v.pan.load();
+            const float gainT = state == 1 ? v.gain.load() : 0.f;
+            const float phaseT = v.phaseDeg.load() / 360.f;
+            const float dev = v.fmDev.load();
+            const int wave = v.wave.load();
+            if (gen != rt.seenGen) {         // новое включение: фаза с нуля, частота сразу целевая
+                rt.seenGen = gen;
+                rt.phase = 0.0;
+                rt.curFreq = freqT;
+                rt.curPan = panT;
+                rt.curPhaseOff = phaseT;
+                rt.curGain = 0.f;
+            }
+            float *o = out + (size_t)base * channels;
+            for (int32_t f = 0; f < n; f++) {
+                rt.curGain += k * (gainT - rt.curGain);
+                rt.curFreq += k * (freqT - rt.curFreq);
+                rt.curPan += k * (panT - rt.curPan);
+                rt.curPhaseOff += k * (phaseT - rt.curPhaseOff);
+                const double inst = (double)rt.curFreq + (double)dev * fmBuf[f];
+                const double dt = std::fabs(inst) / sr;
+                const float s = osc(wave, frac(rt.phase + rt.curPhaseOff), dt < 0.5 ? dt : 0.5) * rt.curGain;
+                rt.phase = frac(rt.phase + inst / sr);
+                // Равномощная панорама, как у StereoPannerNode в браузере
+                const float x = (rt.curPan + 1.f) * 0.25f * (float)M_PI;
+                if (channels >= 2) {
+                    o[0] += s * std::cos(x);
+                    o[1] += s * std::sin(x);
+                } else {
+                    o[0] += s;
+                }
+                o += channels;
+            }
+            if (state == 2 && rt.curGain < 1e-5f) {
+                int expected = 2;
+                v.state.compare_exchange_strong(expected, 0);
+                rt.curGain = 0.f;
+            }
+        }
+    }
+
+    // Общая громкость + защита от перегруза
+    uint32_t pos = mScopePos.load(std::memory_order_relaxed);
+    for (int32_t f = 0; f < frames; f++) {
+        mCurMaster += k * (masterT - mCurMaster);
+        float *o = out + (size_t)f * channels;
+        for (int c = 0; c < channels; c++) {
+            float s = o[c] * mCurMaster;
+            o[c] = s > 1.f ? 1.f : (s < -1.f ? -1.f : s);
+        }
+        mScopeL[pos & (kScopeSize - 1)] = o[0];
+        mScopeR[pos & (kScopeSize - 1)] = channels >= 2 ? o[1] : o[0];
+        pos++;
+    }
+    mScopePos.store(pos, std::memory_order_release);
+}
+
+oboe::DataCallbackResult MwEngine::onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t numFrames) {
+    if (stream->getDirection() == oboe::Direction::Input) {
+        const float *in = static_cast<const float *>(audioData);
+        const int ch = stream->getChannelCount();
+        uint64_t pos = mInputPos.load(std::memory_order_relaxed);
+        for (int32_t f = 0; f < numFrames; f++) {
+            mInput[pos & (kInputSize - 1)] = in[(size_t)f * ch];
+            pos++;
+        }
+        mInputPos.store(pos, std::memory_order_release);
+        return oboe::DataCallbackResult::Continue;
+    }
+    if (mTuner) mTuner->tune();
+    renderOutput(static_cast<float *>(audioData), numFrames, stream->getChannelCount());
+    return oboe::DataCallbackResult::Continue;
+}
+
+bool MwEngine::onError(oboe::AudioStream *, oboe::Result) {
+    return false; // пусть Oboe сам закроет поток, переоткроем в onErrorAfterClose
+}
+
+void MwEngine::onErrorAfterClose(oboe::AudioStream *stream, oboe::Result error) {
+    // Наушники подключили/отключили, сменилось устройство: переоткрываем поток.
+    const bool isInput = stream->getDirection() == oboe::Direction::Input;
+    LOGW("stream %s closed: %s", isInput ? "in" : "out", oboe::convertToText(error));
+    // Переоткрываем в отдельном потоке: здесь нельзя ждать mLock (stop() мог взять его и ждать закрытия)
+    std::thread([this, stream, isInput]() {
+        std::lock_guard<std::mutex> g(mLock);
+        if (isInput) {
+            if (mIn.get() != stream) return;          // поток уже закрыли или заменили
+            mIn.reset();
+            if (mWantInput.load()) openInputLocked();
+        } else {
+            if (mOut.get() != stream) return;
+            mOut.reset();
+            mTuner.reset();
+            if (mWantOutput.load()) openOutputLocked();
+        }
+    }).detach();
+}
+
+int MwEngine::copyScope(float *left, float *right, int frames) {
+    if (frames <= 0) return 0;
+    if (frames > kScopeSize / 2) frames = kScopeSize / 2;
+    const uint32_t end = mScopePos.load(std::memory_order_acquire);
+    const uint32_t start = end - (uint32_t)frames;
+    for (int i = 0; i < frames; i++) {
+        left[i] = mScopeL[(start + i) & (kScopeSize - 1)];
+        right[i] = mScopeR[(start + i) & (kScopeSize - 1)];
+    }
+    return frames;
+}
+
+bool MwEngine::openInputLocked() {
+    oboe::AudioStreamBuilder b;
+    b.setDirection(oboe::Direction::Input)
+        ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
+        ->setSharingMode(oboe::SharingMode::Shared)
+        ->setFormat(oboe::AudioFormat::Float)
+        ->setChannelCount(oboe::ChannelCount::Mono)
+        ->setInputPreset(oboe::InputPreset::Unprocessed) // без шумодава и АРУ: честный спектр
+        ->setDataCallback(this)
+        ->setErrorCallback(this);
+    std::shared_ptr<oboe::AudioStream> s;
+    oboe::Result r = b.openStream(s);
+    if (r != oboe::Result::OK) {
+        // На части телефонов Unprocessed недоступен
+        b.setInputPreset(oboe::InputPreset::VoiceRecognition);
+        r = b.openStream(s);
+    }
+    if (r != oboe::Result::OK) {
+        LOGW("openStream(in): %s", oboe::convertToText(r));
+        return false;
+    }
+    mInputRate.store(s->getSampleRate());
+    mInputPos.store(0);
+    r = s->requestStart();
+    if (r != oboe::Result::OK) {
+        s->close();
+        return false;
+    }
+    mIn = s;
+    return true;
+}
+
+bool MwEngine::startInput() {
+    std::lock_guard<std::mutex> g(mLock);
+    mWantInput.store(true);
+    if (mIn) return true;
+    return openInputLocked();
+}
+
+void MwEngine::stopInput() {
+    std::lock_guard<std::mutex> g(mLock);
+    mWantInput.store(false);
+    if (mIn) {
+        mIn->stop();
+        mIn->close();
+        mIn.reset();
+    }
+}
+
+int MwEngine::copyInput(float *dst, int n, int *sampleRate) {
+    *sampleRate = mInputRate.load();
+    if (n <= 0 || n > kInputSize / 2) return 0;
+    const uint64_t end = mInputPos.load(std::memory_order_acquire);
+    if (end < (uint64_t)n) return 0;
+    const uint64_t start = end - (uint64_t)n;
+    for (int i = 0; i < n; i++) dst[i] = mInput[(start + i) & (kInputSize - 1)];
+    return n;
+}
+
+} // namespace mw

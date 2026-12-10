@@ -1,0 +1,96 @@
+// Нативный аудиодвижок MIDI Bells: синтез на Oboe (AAudio, при его отсутствии OpenSL ES)
+// с низкой задержкой и автоподстройкой буфера, плюс захват микрофона для анализа частот.
+// Управление из Java идёт через атомарные параметры: аудиопоток никогда не ждёт блокировок.
+#pragma once
+
+#include <oboe/Oboe.h>
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <vector>
+
+namespace mw {
+
+constexpr int kMaxVoices = 64;
+constexpr int kScopeSize = 8192;      // кольцевой буфер осциллографа (кадров), степень двойки
+constexpr int kInputSize = 32768;     // кольцевой буфер микрофона (сэмплов), степень двойки
+
+enum Wave : int { kSine = 0, kSquare = 1, kSaw = 2, kTriangle = 3 };
+
+struct VoiceParams {
+    std::atomic<float> freq{440.f};
+    std::atomic<float> gain{0.f};
+    std::atomic<float> pan{0.f};
+    std::atomic<float> phaseDeg{0.f};
+    std::atomic<float> fmDev{0.f};    // девиация частоты (Гц) от общего FM-генератора
+    std::atomic<int> wave{kSine};
+    std::atomic<int> state{0};        // 0 — выключен, 1 — звучит, 2 — затухает
+    std::atomic<uint32_t> noteGen{0}; // увеличивается при каждом новом включении (сброс фазы)
+};
+
+struct VoiceRuntime {
+    double phase = 0.0;
+    float curFreq = 0.f, curGain = 0.f, curPan = 0.f, curPhaseOff = 0.f;
+    uint32_t seenGen = 0;
+};
+
+struct EngineInfo {
+    int sampleRate = 0, framesPerBurst = 0, bufferSize = 0, bufferCapacity = 0;
+    int xruns = 0, api = -1, exclusive = 0, running = 0, inputRate = 0, inputRunning = 0;
+};
+
+class MwEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
+public:
+    static MwEngine &get();
+
+    bool start(int sampleRate);
+    void stop();
+    EngineInfo info();
+
+    void setVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart);
+    void releaseVoice(int slot);
+    void releaseAll();
+    void setMaster(float gain) { mMaster.store(clamp01(gain)); }
+    void setFm(float freq) { mFmFreq.store(freq); }
+
+    int copyScope(float *left, float *right, int frames);
+
+    bool startInput();
+    void stopInput();
+    // Копирует последние n сэмплов микрофона; возвращает их число (0 — данных ещё мало)
+    int copyInput(float *dst, int n, int *sampleRate);
+
+    oboe::DataCallbackResult onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t numFrames) override;
+    bool onError(oboe::AudioStream *stream, oboe::Result error) override;
+    void onErrorAfterClose(oboe::AudioStream *stream, oboe::Result error) override;
+
+private:
+    MwEngine() = default;
+    static float clamp01(float v) { return v != v ? 0.f : (v < 0.f ? 0.f : (v > 1.f ? 1.f : v)); }
+    bool openOutputLocked();
+    bool openInputLocked();
+    void renderOutput(float *out, int32_t frames, int32_t channels);
+
+    std::mutex mLock;                                // только для открытия/закрытия потоков
+    std::shared_ptr<oboe::AudioStream> mOut, mIn;
+    std::unique_ptr<oboe::LatencyTuner> mTuner;
+    int mRequestedRate = 0;
+    std::atomic<bool> mWantOutput{false}, mWantInput{false};
+    std::atomic<int> mSampleRate{48000};
+
+    VoiceParams mVoices[kMaxVoices];
+    VoiceRuntime mRt[kMaxVoices];
+    std::atomic<float> mMaster{0.8f}, mFmFreq{0.f};
+    float mCurMaster = 0.8f;
+    double mFmPhase = 0.0;
+
+    float mScopeL[kScopeSize] = {}, mScopeR[kScopeSize] = {};
+    std::atomic<uint32_t> mScopePos{0};
+
+    float mInput[kInputSize] = {};
+    std::atomic<uint64_t> mInputPos{0};
+    std::atomic<int> mInputRate{48000};
+};
+
+} // namespace mw

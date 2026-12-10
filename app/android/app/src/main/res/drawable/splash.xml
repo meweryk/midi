@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Стартовая заставка (Android 7–11): тёмно-фиолетовый градиент и эмблема по центру -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial" android:gradientRadius="80%p"
+                android:centerX="0.5" android:centerY="0.42"
+                android:startColor="#4A2380" android:endColor="#14071F" />
+        </shape>
+    </item>
+    <item android:width="200dp" android:height="200dp" android:gravity="center"
+        android:drawable="@drawable/splash_emblem" />
+</layer-list>

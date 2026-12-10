@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MIDI Bells</string>
+    <string name="title_activity_main">MIDI Bells</string>
+    <string name="package_name">io.github.meweryk.midibells</string>
+    <string name="custom_url_scheme">io.github.meweryk.midibells</string>
+</resources>

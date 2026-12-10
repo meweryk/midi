@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.meweryk.midibells",
+  "appName": "MIDI Bells",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
