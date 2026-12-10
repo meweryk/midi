@@ -17,5 +17,12 @@ final class MwAudioNative {
     static native float[] nScope(int frames);
     static native boolean nStartInput();
     static native void nStopInput();
+    static native int nNotes(float[] packed);
+    static native void nStopNotes();
+    static native void nNotesConfig(float master, float reverb);
+    static native int nActiveNotes();
+    static native boolean nRecStart(String path, int maxSeconds);
+    /** [кадров (-1 — записи не было), частота дискретизации] */
+    static native long[] nRecStop();
     static native float[] nAnalyze(int fftSize, int bins, float minHz, float maxHz, int maxPeaks);
 }

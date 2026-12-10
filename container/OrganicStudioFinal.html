@@ -567,6 +567,13 @@ body {
         sampleRate: 48000,
         latencyHint: "interactive",
       });
+      // В Android-приложении ноты синтезирует нативный движок (C++/Oboe): свой реверб и лимитер,
+      // точное время нот секвенции, нет треска от главного потока WebView. Браузерный граф молчит.
+      const NATIVE = !!(self.MW && MW.native && MW.native.audio && MW.native.audio.enabled());
+      if (NATIVE) {
+        audioCtx.suspend();
+        MW.native.audio.notesConfig(0.5, 0.2);
+      }
       const masterGain = audioCtx.createGain();
       masterGain.gain.value = 0.5;
       const limiter = audioCtx.createDynamicsCompressor();
@@ -664,8 +671,33 @@ body {
       // Вызываем после построения клавиатуры
       updateFrequencies();
 
+      // Те же обертоны, огибающие и режим BI, что и в браузерной версии ниже, но в нативном движке
+      function nativePlayNote(f, start) {
+        const att = parseFloat(document.getElementById("attack").value),
+          dec = parseFloat(document.getElementById("decay").value);
+        const rel = parseFloat(document.getElementById("release").value),
+          env = document.getElementById("envType").value;
+        const ovs = document.getElementById("overtones").value.split(",")
+          .map((s) => s.trim().split(":").map(Number))
+          .filter((x) => x.length === 2 && isFinite(x[0]) && isFinite(x[1]) && x[0] > 0);
+        const totalWeight = ovs.reduce((s, x) => s + x[1], 0) || 1;
+        const delay = Math.max(0, start - audioCtx.currentTime);
+        ovs.forEach(([m, a]) => {
+          const freq = f * m, amp = (a / totalWeight) * 0.9;
+          if (isBiMode) {
+            const shift = freq / 128, fl = +(freq - shift).toFixed(6), fr = +(freq + shift).toFixed(6);
+            MW.native.audio.note({ freqL: fl, freqR: fr, phaseR: fr / (4 * freq), amp, att, dec, rel, env, bi: true,
+                                   pulseL: fl / 120, pulseR: fr / 120, delay });
+          } else {
+            MW.native.audio.note({ freqL: freq, freqR: freq, phaseR: 0.25, amp, att, dec, rel, env, bi: false,
+                                   pulseL: freq / 120, pulseR: freq / 120, delay });
+          }
+        });
+      }
+
       function playNote(f, start = audioCtx.currentTime) {
         if (!f || f === 0) return;
+        if (NATIVE) return nativePlayNote(f, start);
         if (audioCtx.state === "suspended") audioCtx.resume();
         
         const att = parseFloat(document.getElementById("attack").value),
@@ -828,6 +860,7 @@ body {
       }
       
       function stopAllSounds() {
+        if (NATIVE) MW.native.audio.stopNotes();
         activeOscillators.forEach(osc => {
           try { osc.stop(); } catch(e) {}
           osc.disconnect();
@@ -917,6 +950,8 @@ body {
         R = [],
         rec = false;
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      // Запись: ScriptProcessor работает в главном потоке и сам вызывает треск, поэтому
+      // он подключается только на время записи (раньше работал всегда).
       const proc = audioCtx.createScriptProcessor(isMobile ? 8192 : 4096, 2, 2);
       proc.onaudioprocess = (e) => {
         if (rec) {
@@ -924,12 +959,17 @@ body {
           R.push(new Float32Array(e.inputBuffer.getChannelData(1)));
         }
       };
-      limiter.connect(proc);
-      proc.connect(audioCtx.destination);
-      document.getElementById("recBtn").onclick = function () {
+      document.getElementById("recBtn").onclick = async function () {
         if (!rec) {
-          L = [];
-          R = [];
+          if (NATIVE) {
+            try { await MW.native.audio.recStart(); }
+            catch (e) { MW.alert("Запись не началась: " + (e && e.message || e)); return; }
+          } else {
+            L = [];
+            R = [];
+            limiter.connect(proc);
+            proc.connect(audioCtx.destination);
+          }
           rec = true;
           this.classList.add("active-rec");
           this.innerText = "СТОП";
@@ -937,6 +977,15 @@ body {
           rec = false;
           this.classList.remove("active-rec");
           this.innerText = "ЗАПИСЬ WAV";
+          if (NATIVE) {
+            const baseName = await MW.prompt("Имя файла:", "Organic_Session");
+            const name = (baseName || "Organic_Session") + (isBiMode ? "_BI" : "") + ".wav";
+            MW.native.audio.recStop(name)
+              .then((r) => MW.toast && MW.toast("Сохранено: " + r.path + " (" + r.seconds + " с)"))
+              .catch((e) => MW.alert("Не удалось сохранить WAV: " + (e && e.message || e)));
+            return;
+          }
+          try { limiter.disconnect(proc); proc.disconnect(); } catch (e) {}
           saveWav();
         }
       };

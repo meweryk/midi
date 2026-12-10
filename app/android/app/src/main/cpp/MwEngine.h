@@ -8,13 +8,18 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <cstdio>
+#include <thread>
 #include <vector>
+
+#include "NoteSynth.h"
 
 namespace mw {
 
 constexpr int kMaxVoices = 64;
 constexpr int kScopeSize = 8192;      // кольцевой буфер осциллографа (кадров), степень двойки
 constexpr int kInputSize = 32768;     // кольцевой буфер микрофона (сэмплов), степень двойки
+constexpr int kRecRing = 1 << 18;     // кольцо записи WAV (кадров, ~5 с), степень двойки
 
 enum Wave : int { kSine = 0, kSquare = 1, kSaw = 2, kTriangle = 3 };
 
@@ -61,6 +66,13 @@ public:
     // Копирует последние n сэмплов микрофона; возвращает их число (0 — данных ещё мало)
     int copyInput(float *dst, int n, int *sampleRate);
 
+    bool pushNote(const NoteCmd &c);
+    int activeNotes() const { return mNotes.activeVoices(); }
+
+    // Запись выхода в файл (float32 стерео без заголовка); WAV-заголовок добавляет Java
+    bool recStart(const char *path, int maxSeconds);
+    int64_t recStop(int *sampleRate);   // кадров записано, -1 — запись не шла
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t numFrames) override;
     bool onError(oboe::AudioStream *stream, oboe::Result error) override;
     void onErrorAfterClose(oboe::AudioStream *stream, oboe::Result error) override;
@@ -91,6 +103,17 @@ private:
     float mInput[kInputSize] = {};
     std::atomic<uint64_t> mInputPos{0};
     std::atomic<int> mInputRate{48000};
+
+    NoteSynth mNotes;
+
+    std::mutex mRecLock;
+    std::thread mRecThread;
+    FILE *mRecFile = nullptr;
+    float mRecBuf[kRecRing * 2] = {};
+    std::atomic<uint64_t> mRecWrite{0}, mRecRead{0};
+    std::atomic<bool> mRecOn{false}, mRecRun{false};
+    std::atomic<uint64_t> mRecDropped{0};
+    uint64_t mRecFrames = 0, mRecMax = 0;
 };
 
 } // namespace mw

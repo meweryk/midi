@@ -10,6 +10,7 @@ find_package(oboe REQUIRED CONFIG)
 add_library(mwaudio SHARED
     MwEngine.cpp
     Analyzer.cpp
+    NoteSynth.cpp
     jni_bridge.cpp)
 
 target_compile_options(mwaudio PRIVATE -Wall -Wextra -Werror=return-type -O3 -ffast-math -fno-exceptions)
