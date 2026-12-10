@@ -34,6 +34,21 @@
   try { rate = +localStorage.getItem(RATE_KEY) || 48000; } catch (e) {}
   if (backend && backend.rate) rate = backend.rate;
 
+  // Частота движка становится известна после запуска; при первом запуске на телефоне не с 48 кГц
+  // часы контекстов сразу переводятся на настоящую частоту (иначе время шло бы с ошибкой)
+  function setRate(r) {
+    r = +r;
+    if (!(r >= 8000 && r <= 192000) || r === rate) return;
+    rate = r;
+    try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) {}
+    ctxSlots.forEach(function (c) {
+      if (!c || c.sampleRate === r) return;
+      var t = c.currentTime;
+      c.sampleRate = r;
+      c._f = t * r; c._ft = performance.now();
+    });
+  }
+
   /* ---------- транспорт ---------- */
   var queue = [], bufQueue = [], flushing = false, started = null;
   function b64(f32) {
@@ -51,7 +66,7 @@
     if (backend) return Promise.resolve();
     if (!started) {
       started = AudioP.start({ background: false }).then(function (info) {
-        if (info && info.sampleRate) { try { localStorage.setItem(RATE_KEY, String(info.sampleRate)); } catch (e) {} }
+        if (info && info.sampleRate) setRate(info.sampleRate);
         return info;
       }).catch(function (e) { started = null; console.warn('[MW graph] start', e && e.message); });
     }
@@ -130,10 +145,7 @@
   MW.graphPoll = poll;
   function onPoll(r, req) {
     var now = performance.now();
-    if (r.rate && r.rate !== rate) {
-      rate = r.rate;
-      try { localStorage.setItem(RATE_KEY, String(rate)); } catch (e) {}
-    }
+    if (r.rate && r.rate !== rate) setRate(r.rate);
     var fr = r.frames || {};
     req.ctx.forEach(function (i) {
       var c = ctxSlots[i];
