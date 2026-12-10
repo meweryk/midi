@@ -54,7 +54,7 @@
       var l = readSettings().latency;
       if (l !== 'auto') return l;
       var page = document.documentElement.getAttribute('data-mw-page') || '';
-      return INTERACTIVE.indexOf(page) >= 0 ? 'interactive' : 'playback';
+      return INTERACTIVE.indexOf(page) >= 0 ? (isApp ? 'balanced' : 'interactive') : 'playback';
     }
   };
 
@@ -79,6 +79,8 @@
       if (opts && typeof opts === 'object') for (var k in opts) o[k] = opts[k];
       // «Авто» уважает выбор страницы; явный выбор в меню важнее страницы
       if (o.latencyHint == null || readSettings().latency !== 'auto') o.latencyHint = MW.audioSettings.latencyHint();
+      // В WebView приложения самый маленький буфер ('interactive') трещит заметнее, чем в Chrome: берём 'balanced'
+      else if (isApp && o.latencyHint === 'interactive') o.latencyHint = 'balanced';
       var ctx;
       try { ctx = new Orig(o); } catch (e) { ctx = new Orig(); }
       if (isApp) {
