@@ -52,24 +52,32 @@ jobs:
           npm run build:www
           npx cap sync android
 
-      # Ключ подписи — только для сборок из самого репозитория (PR из чужих форков секреты не получают)
+      # Ключ подписи — только для сборок из самого репозитория (PR из чужих форков секреты не получают).
+      # Лишние переводы строк и пробелы при вставке секрета убираются; ключ проверяется до сборки.
       - name: Ключ подписи
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           KS: ${{ secrets.MW_KEYSTORE_BASE64 }}
+          PW_RAW: ${{ secrets.MW_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "MW_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Подпись: постоянный ключ из секретов"
-          else
+          if [ -z "$KS" ]; then
             echo "::warning::Секрет MW_KEYSTORE_BASE64 не задан — APK подписан временным ключом"
+            exit 0
           fi
+          PW=$(printf '%s' "$PW_RAW" | tr -d '\r\n')
+          echo "::add-mask::$PW"
+          printf '%s' "$KS" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$PW" -alias midibells > /dev/null 2>&1; then
+            echo "::error::Ключ не открывается: проверьте, что MW_KEYSTORE_PASSWORD — содержимое MW_KEYSTORE_PASSWORD.txt, а MW_KEYSTORE_BASE64 — всё содержимое MW_KEYSTORE_BASE64.txt"
+            rm -f "$RUNNER_TEMP/release.jks"
+            exit 1
+          fi
+          echo "MW_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "MW_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "Подпись: постоянный ключ из секретов (проверен)"
 
       - name: Сборка APK
         working-directory: app/android
-        env:
-          MW_KEYSTORE_PASSWORD: ${{ secrets.MW_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease \
