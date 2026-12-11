@@ -116,6 +116,24 @@
         .info-modal-content .close:hover {
             color: #fff;
         }
+        /* Панель модели катушки Родина */
+        .rod-panel { width: 100%; max-width: 500px; border: 1px solid var(--accent); border-radius: 6px; padding: 10px; box-sizing: border-box; background: var(--panel); margin-bottom: 12px; }
+        .rod-panel[hidden] { display: none; }
+        .rod-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 8px; flex-wrap: wrap; }
+        .rod-head span { color: #0cf; }
+        .rod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; }
+        .rod-grid select, .rod-grid input[type=number] { width: 100%; height: 34px; box-sizing: border-box; background: #000; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 4px 6px; font-family: inherit; font-size: 13px; }
+        .rod-grid input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; margin: 0; }
+        .rod-inline { display: flex; gap: 4px; }
+        .rod-inline input { flex: 1; min-width: 0; }
+        .rod-inline button { height: 34px; min-width: 40px; }
+        .rod-checks { display: flex; flex-direction: column; gap: 4px; }
+        .rod-checks label { display: flex; gap: 6px; align-items: center; font-size: 11px !important; margin: 0; cursor: pointer; }
+        .rod-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; margin-top: 10px; }
+        .rod-stat { background: rgba(0,0,0,.3); border: 1px solid #333; border-radius: 4px; padding: 5px 7px; }
+        .rod-stat span { display: block; font-size: 10px; color: var(--muted, #b399d4); }
+        .rod-stat b { font-size: 12px; color: var(--text, #f0e6ff); word-break: break-word; }
+        .rod-hint { font-size: 11px; color: var(--muted, #b399d4); margin-top: 8px; line-height: 1.4; }
     </style>
     <script src="../splash.js"></script>
     <script src="../native.js"></script>
@@ -199,6 +217,36 @@
     </div>
 
     <div class="canvas-container"><canvas id="lissajous"></canvas></div>
+
+    <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
+    <div class="rod-panel" id="rodPanel" hidden>
+        <div class="rod-head">
+            <b>КАТУШКА РОДИНА: ПРОВОД НА ТОРЕ + ПОЛЕ ПО БИО–САВАРУ</b>
+            <span id="rodBusy"></span>
+        </div>
+        <div class="rod-grid">
+            <div><label for="rodN">ПОЗИЦИЙ</label>
+                <select id="rodN"><option value="12">12</option><option value="24">24</option><option value="36">36</option></select></div>
+            <div><label for="rodS">ШАГ ПРОПУСКА</label><select id="rodS"></select></div>
+            <div><label for="rodRatio">r / R ТОРА: <span id="rodRatioV"></span></label>
+                <input type="range" id="rodRatio" min="0.15" max="0.75" step="0.01"></div>
+            <div><label for="rodCounter">КАНАЛ 2</label>
+                <select id="rodCounter"><option value="1">встречно (крест)</option><option value="0">в ту же сторону</option></select></div>
+            <div><label for="rodOffset">СДВИГ КАНАЛА 2 (поз.)</label>
+                <input type="number" id="rodOffset" min="0" max="35.5" step="0.5"></div>
+            <div><label for="rodTarget">ПОДОБРАТЬ r/R ПОД УГОЛ</label>
+                <div class="rod-inline"><input type="number" id="rodTarget" min="40" max="140" step="1" value="90"><button type="button" id="rodFit">°</button></div></div>
+            <div><label for="rodRcm">R ТОРА, см</label><input type="number" id="rodRcm" min="0.5" max="100" step="0.5"></div>
+            <div><label for="rodWire">ПРОВОД ⌀, мм</label><input type="number" id="rodWire" min="0.05" max="5" step="0.05"></div>
+            <div class="rod-checks">
+                <label><input type="checkbox" id="rodLinesChk"> силовые линии</label>
+                <label><input type="checkbox" id="rodVecChk"> векторы поля</label>
+            </div>
+        </div>
+        <div class="rod-hint" id="rodMsg"></div>
+        <div class="rod-stats" id="rodStats"></div>
+        <div class="rod-hint">Жёлтый провод — канал L, голубой — канал R. Белые петли — как меняется вектор поля в точках внутри трубки за окно звука, розовые — на оси отверстия. Зелёные линии — силовые линии поля при текущем отношении токов. Красные номера позиций — 3, 6, 9 по цифровому корню.</div>
+    </div>
     
     <!-- Модальное окно настроек WAV -->
     <div id="wavSettingsModal" class="wav-modal" style="display: none;">
@@ -264,9 +312,9 @@
 
         <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
         <p>Переключатель рядом с SAVE PRESET меняет способ отрисовки 3D-траектории:<br>
-        • <strong>2</strong> — классическая отрисовка фигуры Лиссажу.<br>
-        • <strong>24</strong> — симуляция 12 парных катушек Родина, расположенных по кругу.<br>
-        Каждая из 12 катушек получает сигнал с небольшим фазовым сдвигом (эффект «бегущей волны»). Благодаря этому линии плавно перетекают друг в друга, образуя единый закрученный тороидальный вихрь.</p>
+        • <strong>2</strong> — две скрещенные под 90° катушки: вектор поля B = (L, R) в центре. Ось Z — время (окно звука), поэтому видно направление вращения: при сдвиге 90° получается спираль, при 0° — плоская линия.<br>
+        • <strong>24</strong> — модель катушки Родина. Провод лежит на торе и на каждом витке проходит через центральное отверстие, перескакивая на «шаг пропуска» позиций (для 24 позиций обычно 11). Канал L — первый провод, канал R — второй, намотанный встречно со сдвигом, поэтому провода пересекаются крестом. Угол пересечения задаётся геометрией (r/R тора), а СДВИГ ФАЗ — это сдвиг токов по времени: это два разных угла.<br>
+        Поле считается по закону Био–Савара от реальных токов I1 = L, I2 = R. Под картинкой: углы пересечения, поле в центре отверстия и в трубке, вращение поля, индуктивности и сравнение с обычным тороидом и соленоидом из того же провода. Модель не показывает «лишней» энергии: поля просто складываются или частично гасят друг друга.</p>
 
         <h4>🌪️ СДВИГ И МОДУЛЯЦИЯ ФАЗ</h4>
         <p><strong>СДВИГ ФАЗ (0-360°)</strong> — статическая задержка между L и R каналами.<br>
@@ -312,6 +360,8 @@ function setPairs(mode) {
     pairMode = mode;
     document.getElementById('btnPair2').classList.toggle('active', mode === 2);
     document.getElementById('btnPair24').classList.toggle('active', mode === 24);
+    rodPanelVisibility();
+    if (mode === 24 && !rodModel) rodBuild();
     if (!animId) renderStaticFrame();
 }
 
@@ -801,118 +851,567 @@ function drawReferenceCircle(d, cx, cy, scale) {
     d.setLineDash([]);
 }
 
-function drawFieldTrajectory(d, cx, cy, scale, datL, datR) {
-    d.strokeStyle = '#0f0';
-    d.lineWidth = 1.2;
-    d.shadowColor = '#0f0';
-    d.shadowBlur = 4;
+// ===================== Модель катушки Родина (режим 3D «24») =====================
+// Единицы модели: радиус тора R = 1. Поле считаем по закону Био–Савара в единицах μ0/4π = 1,
+// перевод в мкТл: B[мкТл] = 0.1 · I[А] · Bмодели / R[м].
+const ROD_KEY = 'vortex_rodin_v1';
+const ROD_SEG = 36;                 // отрезков провода на один оборот вокруг трубки
+const ROD_SOFT2 = 0.02 * 0.02;      // сглаживание у самого провода (чтобы не было бесконечности)
+const ROD_DEF = { N: 24, s: 11, ratio: 0.40, counter: true, offset: 0.5, Rcm: 5, wireMm: 0.5, lines: true, vectors: true };
+let rod = Object.assign({}, ROD_DEF);
+let rodModel = null;                 // геометрия, поля в пробных точках, статистика
+let rodLines = null;                 // семейства силовых линий по углу ψ = atan2(I2, I1)
+let rodWorker = null, rodJob = 0;
 
-    if (pairMode === 2) {
-        d.beginPath();
-        for (let i = 0; i < datL.length; i++) {
-            const Bx = (datL[i] - 128) / 128;
-            const By = (datR[i] - 128) / 128;
-            
-            const R = Math.hypot(Bx, By);
-            const Bz = Math.sin((i / datL.length) * Math.PI * 4 + Bx * Math.PI) * R;
-
-            const pt = project3D(Bx, By, Bz, cx, cy, scale);
-            if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
-        }
-        d.stroke();
-    } else {
-        const numPairs = 12;
-        for (let k = 0; k < numPairs; k++) {
-            const angle = k * (Math.PI * 2 / numPairs);
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-
-            d.beginPath();
-            const shift = Math.floor((k / numPairs) * datL.length);
-
-            for (let i = 0; i < datL.length; i++) {
-                const idx = (i + shift) % datL.length;
-                const Bx = (datL[idx] - 128) / 128;
-                const By = (datR[idx] - 128) / 128;
-
-                const Lx = Bx * cosA + By * sinA;
-                const Ly = -Bx * sinA + By * cosA;
-
-                const R = Math.hypot(Lx, Ly);
-                const Lz = Math.sin((idx / datL.length) * Math.PI * 4 + Lx * Math.PI) * R;
-
-                const pt = project3D(Lx, Ly, Lz, cx, cy, scale);
-                if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
-            }
-            d.stroke();
-        }
-    }
-    d.shadowBlur = 0;
+function rodGcd(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+function rodSkipOptions(N) {
+    const out = [];
+    for (let s = 1; s < N; s++) if (rodGcd(N, s) === 1) out.push(s);
+    return out;
+}
+function rodDefaultSkip(N) {
+    // типичная схема: провод уходит почти на противоположную сторону (N/2 − 1)
+    const opts = rodSkipOptions(N);
+    let best = opts[0];
+    for (const s of opts) if (Math.abs(s - (N / 2 - 1)) < Math.abs(best - (N / 2 - 1))) best = s;
+    return best;
+}
+function rodNum(v, lo, hi, def) {
+    v = parseFloat(v);
+    return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
+}
+function rodSanitize(o) {
+    const r = Object.assign({}, ROD_DEF);
+    if (!o || typeof o !== 'object') return r;
+    const N = parseInt(o.N, 10);
+    r.N = [12, 24, 36].indexOf(N) >= 0 ? N : 24;
+    const s = parseInt(o.s, 10);
+    r.s = (s >= 1 && s < r.N && rodGcd(r.N, s) === 1) ? s : rodDefaultSkip(r.N);
+    r.ratio = rodNum(o.ratio, 0.15, 0.75, ROD_DEF.ratio);
+    r.counter = o.counter !== false;
+    r.offset = rodNum(o.offset, 0, r.N - 0.5, ROD_DEF.offset);
+    r.Rcm = rodNum(o.Rcm, 0.5, 100, ROD_DEF.Rcm);
+    r.wireMm = rodNum(o.wireMm, 0.05, 5, ROD_DEF.wireMm);
+    r.lines = o.lines !== false;
+    r.vectors = o.vectors !== false;
+    return r;
+}
+function rodLoad() {
+    try { rod = rodSanitize(JSON.parse(localStorage.getItem(ROD_KEY) || 'null')); }
+    catch (e) { rod = Object.assign({}, ROD_DEF); }
+}
+function rodSave() {
+    try { localStorage.setItem(ROD_KEY, JSON.stringify(rod)); } catch (e) {}
 }
 
-function drawInstantaneousVector(d, cx, cy, scale, datL, datR) {
-    const n = datL.length - 1;
-    const origin = project3D(0, 0, 0, cx, cy, scale);
+// Провод на поверхности тора: φ = φ0 + знак·(s/N)·θ, θ от 0 до 2π·T (T витков вокруг трубки).
+// При θ = 0 провод на внешнем экваторе, при θ = π проходит через центральное отверстие.
+function rodWire(N, s, ratio, sign, phi0) {
+    const T = N / rodGcd(N, s);
+    const n = T * ROD_SEG;
+    const p = new Float32Array((n + 1) * 3);
+    for (let i = 0; i <= n; i++) {
+        const th = (i / ROD_SEG) * 2 * Math.PI;
+        const ph = phi0 + sign * (s / N) * th;
+        const rr = 1 + ratio * Math.cos(th);
+        p[i * 3] = rr * Math.cos(ph);
+        p[i * 3 + 1] = rr * Math.sin(ph);
+        p[i * 3 + 2] = ratio * Math.sin(th);
+    }
+    return p;
+}
+// Обычный тороид: T витков, за всю намотку провод один раз обходит тор
+function rodToroid(T, ratio) {
+    const n = T * ROD_SEG, p = new Float32Array((n + 1) * 3);
+    for (let i = 0; i <= n; i++) {
+        const th = (i / ROD_SEG) * 2 * Math.PI, ph = th / T, rr = 1 + ratio * Math.cos(th);
+        p[i * 3] = rr * Math.cos(ph); p[i * 3 + 1] = rr * Math.sin(ph); p[i * 3 + 2] = ratio * Math.sin(th);
+    }
+    return p;
+}
+// Соленоид радиуса r длиной 2πR (тор, «развёрнутый» в прямую), ось Z, центр в начале координат
+function rodSolenoid(T, ratio) {
+    const n = T * ROD_SEG, p = new Float32Array((n + 1) * 3), len = 2 * Math.PI;
+    for (let i = 0; i <= n; i++) {
+        const th = (i / ROD_SEG) * 2 * Math.PI;
+        p[i * 3] = ratio * Math.cos(th); p[i * 3 + 1] = ratio * Math.sin(th); p[i * 3 + 2] = -len / 2 + len * i / n;
+    }
+    return p;
+}
+function rodLength(p) {
+    let L = 0;
+    for (let i = 3; i < p.length; i += 3) L += Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2], p[i + 2] - p[i - 1]);
+    return L;
+}
+// Закон Био–Савара для ломаной при токе 1 (μ0/4π = 1)
+function rodField(p, x, y, z, out) {
+    let bx = 0, by = 0, bz = 0;
+    for (let i = 3; i < p.length; i += 3) {
+        const ax = p[i - 3], ay = p[i - 2], az = p[i - 1];
+        const lx = p[i] - ax, ly = p[i + 1] - ay, lz = p[i + 2] - az;
+        const dx = x - (ax + lx / 2), dy = y - (ay + ly / 2), dz = z - (az + lz / 2);
+        const d2 = dx * dx + dy * dy + dz * dz + ROD_SOFT2;
+        const k = 1 / (d2 * Math.sqrt(d2));
+        bx += (ly * dz - lz * dy) * k;
+        by += (lz * dx - lx * dz) * k;
+        bz += (lx * dy - ly * dx) * k;
+    }
+    out[0] = bx; out[1] = by; out[2] = bz;
+    return out;
+}
+// Индуктивность по формуле Неймана (в единицах модели, R = 1); a — радиус провода в единицах R
+function rodNeumann(p, q, selfA) {
+    let M = 0;
+    const n = p.length / 3 - 1, m = q.length / 3 - 1;
+    for (let i = 0; i < n; i++) {
+        const ax = p[i * 3], ay = p[i * 3 + 1], az = p[i * 3 + 2];
+        const lx = p[i * 3 + 3] - ax, ly = p[i * 3 + 4] - ay, lz = p[i * 3 + 5] - az;
+        const mx = ax + lx / 2, my = ay + ly / 2, mz = az + lz / 2;
+        for (let j = 0; j < m; j++) {
+            if (selfA && i === j) continue;
+            const bx = q[j * 3], by = q[j * 3 + 1], bz = q[j * 3 + 2];
+            const kx = q[j * 3 + 3] - bx, ky = q[j * 3 + 4] - by, kz = q[j * 3 + 5] - bz;
+            const d = Math.hypot(mx - bx - kx / 2, my - by - ky / 2, mz - bz - kz / 2);
+            M += (lx * kx + ly * ky + lz * kz) / Math.max(d, 1e-6);
+        }
+        if (selfA) { const l = Math.hypot(lx, ly, lz); M += 2 * l * (Math.log(2 * l / selfA) - 0.75); }
+    }
+    return M;
+}
+// Эллипс поля при двух синусоидальных токах 1 А со сдвигом фаз Δ: B(t) = Re[(B1 + B2·e^{iΔ})·e^{iωt}]
+function rodEllipse(b1, b2, dphi) {
+    const c = Math.cos(dphi), s = Math.sin(dphi);
+    const re = [b1[0] + b2[0] * c, b1[1] + b2[1] * c, b1[2] + b2[2] * c];
+    const im = [b2[0] * s, b2[1] * s, b2[2] * s];
+    const rr = re[0] * re[0] + re[1] * re[1] + re[2] * re[2];
+    const ii = im[0] * im[0] + im[1] * im[1] + im[2] * im[2];
+    const ri = re[0] * im[0] + re[1] * im[1] + re[2] * im[2];
+    const mid = (rr + ii) / 2, half = Math.sqrt(((rr - ii) / 2) ** 2 + ri * ri);
+    const major = Math.sqrt(Math.max(0, mid + half)), minor = Math.sqrt(Math.max(0, mid - half));
+    return { major, minor, circ: major > 1e-12 ? minor / major : 0 };
+}
 
-    if (pairMode === 2) {
-        const Bx = (datL[n] - 128) / 128;
-        const By = (datR[n] - 128) / 128;
-        const R = Math.hypot(Bx, By);
-        const Bz = Math.sin((n / datL.length) * Math.PI * 4 + Bx * Math.PI) * R;
+function rodBuild() {
+    const N = rod.N, s = rod.s, ratio = rod.ratio;
+    const g = rodGcd(N, s), T = N / g;
+    const dPhi = 2 * Math.PI / N;
+    const w1 = rodWire(N, s, ratio, 1, 0);
+    const w2 = rodWire(N, s, ratio, rod.counter ? -1 : 1, rod.offset * dPhi);
 
-        const tip = project3D(Bx, By, Bz, cx, cy, scale);
+    // Пробные точки: N точек на средней окружности трубки и 3 точки на оси отверстия
+    const probes = [];
+    for (let k = 0; k < N; k++) probes.push([Math.cos(k * dPhi + dPhi / 2), Math.sin(k * dPhi + dPhi / 2), 0]);
+    probes.push([0, 0, 0], [0, 0, 0.5], [0, 0, -0.5]);
+    const tmp = [0, 0, 0];
+    const B1 = probes.map(q => rodField(w1, q[0], q[1], q[2], tmp).slice());
+    const B2 = probes.map(q => rodField(w2, q[0], q[1], q[2], tmp).slice());
+    let bmax = 1e-12;
+    for (let i = 0; i < probes.length; i++) bmax = Math.max(bmax, Math.hypot(...B1[i]) + Math.hypot(...B2[i]));
 
-        d.beginPath();
-        d.strokeStyle = 'rgba(0, 255, 150, 0.9)';
-        d.lineWidth = 2;
-        d.moveTo(origin.x, origin.y);
-        d.lineTo(tip.x, tip.y);
-        d.stroke();
-
-        d.beginPath();
-        d.fillStyle = '#fff';
-        d.arc(tip.x, tip.y, 4, 0, Math.PI * 2);
-        d.fill();
-
-        const mag   = Math.hypot(Bx, By, Bz);
-        const phase = Math.atan2(By, Bx) * 180 / Math.PI;
-        d.fillStyle = '#0cf';
-        d.font = '11px Courier New';
-        d.fillText(`|B| = ${mag.toFixed(3)}`, 10, 18);
-        d.fillText(`∠B = ${phase.toFixed(1)}°`, 10, 32);
-    } else {
-        const numPairs = 12;
-        d.fillStyle = '#fff';
-        d.strokeStyle = 'rgba(0, 255, 150, 0.8)';
-        d.lineWidth = 1;
-
-        for (let k = 0; k < numPairs; k++) {
-            const angle = k * (Math.PI * 2 / numPairs);
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const shift = Math.floor((k / numPairs) * datL.length);
-            const idx = (n + shift) % datL.length;
-
-            const Bx = (datL[idx] - 128) / 128;
-            const By = (datR[idx] - 128) / 128;
-
-            const Lx = Bx * cosA + By * sinA;
-            const Ly = -Bx * sinA + By * cosA;
-            const R = Math.hypot(Lx, Ly);
-            const Lz = Math.sin((idx / datL.length) * Math.PI * 4 + Lx * Math.PI) * R;
-
-            const tip = project3D(Lx, Ly, Lz, cx, cy, scale);
-            
-            d.beginPath();
-            d.moveTo(origin.x, origin.y);
-            d.lineTo(tip.x, tip.y);
-            d.stroke();
-            
-            d.beginPath();
-            d.arc(tip.x, tip.y, 2, 0, Math.PI * 2);
-            d.fill();
+    // Углы пересечения проводов (только если второй канал намотан встречно — иначе витки параллельны)
+    const cross = [];
+    if (rod.counter) {
+        // Канал 1 на высоте θ проходит через φ = sθ/N + 2πi/T, канал 2 — через φ0 − sθ/N + 2πk/T.
+        // Пересечение, когда разность кратна 2π/T: θ = N/(2s)·(φ0 + 2πq/T).
+        const phi0 = rod.offset * dPhi, step = 2 * Math.PI / T;
+        for (let q = -4 * N; q <= 4 * N; q++) {
+            const th = (N / (2 * s)) * (phi0 + q * step);
+            if (th < 0 || th >= 2 * Math.PI - 1e-9) continue;
+            const rr = 1 + ratio * Math.cos(th);
+            const a = Math.atan(rr * s / (N * ratio));     // угол провода к поперечному направлению трубки
+            cross.push(2 * a * 180 / Math.PI);
         }
     }
+    let cMin = 0, cMax = 0, cMean = 0;
+    if (cross.length) {
+        cMin = Math.min(...cross); cMax = Math.max(...cross);
+        cMean = cross.reduce((a, b) => a + b, 0) / cross.length;
+    }
+    // Каждое найденное θ даёт T точек пересечения (по одной на каждый виток)
+    rodModel = { N, s, g, T, ratio, w1, w2, probes, B1, B2, bmax, cross, cMin, cMax, cMean, crossCount: cross.length * T, stats: null };
+    rodComputeStats();
+    rodStartLines();
+}
+
+// Числа для панели: поле в центре и в трубке, вращение поля, индуктивности, сравнение с тороидом и соленоидом
+function rodComputeStats() {
+    const m = rodModel; if (!m) return;
+    const Rm = rod.Rcm / 100, a = (rod.wireMm / 2000) / Rm;          // радиус провода в единицах R
+    const uT = 0.1 / Rm;                                              // перевод поля при токе 1 А в мкТл
+    const nH = 1e-7 * Rm * 1e6;                                       // перевод индуктивности в мкГн
+    const dphi = (parseFloat(document.getElementById('phaseShift').value) || 0) * Math.PI / 180;
+    const iC = m.N;                                                   // индекс точки в центре отверстия
+    const tubeB1 = m.B1[0], tubeB2 = m.B2[0];
+    const eC = rodEllipse(m.B1[iC], m.B2[iC], dphi);
+    const eT = rodEllipse(tubeB1, tubeB2, dphi);
+    // наклон линий поля одного канала в трубке: угол между B и направлением вдоль тора
+    const q = m.probes[0], tor = [-q[1], q[0], 0];
+    const bt = tubeB1[0] * tor[0] + tubeB1[1] * tor[1];
+    const twist = Math.atan2(Math.hypot(tubeB1[0] - bt * tor[0], tubeB1[1] - bt * tor[1], tubeB1[2]), Math.abs(bt)) * 180 / Math.PI;
+
+    const len = rodLength(m.w1);
+    const L1 = rodNeumann(m.w1, m.w1, a), L2 = rodNeumann(m.w2, m.w2, a), M = rodNeumann(m.w1, m.w2, 0);
+    // сравнение: тот же провод (та же длина) намотан обычным тороидом и обычным соленоидом
+    const Tt = Math.max(3, Math.round(len / (2 * Math.PI * m.ratio)));
+    const tor0 = rodToroid(Tt, m.ratio), sol = rodSolenoid(Tt, m.ratio);
+    const tmp = [0, 0, 0];
+    const torC = Math.hypot(...rodField(tor0, 0, 0, 0, tmp)), torT = Math.hypot(...rodField(tor0, q[0], q[1], 0, tmp));
+    const solC = Math.hypot(...rodField(sol, 0, 0, 0, tmp));
+    const r1C = Math.hypot(...m.B1[iC]), r1T = Math.hypot(...tubeB1);
+    m.stats = {
+        lenM: len * Rm, eC, eT, twist, uT, r1C, r1T,
+        L1: L1 * nH, L2: L2 * nH, M: M * nH, k: M / Math.sqrt(Math.abs(L1 * L2)),
+        torT: Tt, torC, torTube: torT, torL: rodNeumann(tor0, tor0, a) * nH,
+        solC, solL: rodNeumann(sol, sol, a) * nH
+    };
+    rodRenderStats();
+}
+
+function rodFmt(v, d) {
+    if (!isFinite(v)) return '—';
+    const a = Math.abs(v);
+    const dd = d !== undefined ? d : (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3);
+    return v.toFixed(dd).replace('.', ',');
+}
+function rodRenderStats() {
+    const box = document.getElementById('rodStats');
+    if (!box || !rodModel || !rodModel.stats) return;
+    const m = rodModel, st = m.stats, u = st.uT;
+    const rows = [
+        ['Витков на канал', String(m.T) + (m.g > 1 ? ' (замкнулся раньше)' : '')],
+        ['Длина провода канала', rodFmt(st.lenM) + ' м'],
+        ['Порядок позиций', rodOrder(m.N, m.s)],
+        ['Пересечений проводов', rod.counter ? String(m.crossCount) : 'нет: витки параллельны'],
+        ['Угол пересечения мин / сред / макс', rod.counter ? rodFmt(m.cMin, 0) + '° / ' + rodFmt(m.cMean, 0) + '° / ' + rodFmt(m.cMax, 0) + '°' : '—'],
+        ['Поле в центре отверстия, 1 канал', rodFmt(st.r1C * u) + ' мкТл/А'],
+        ['Поле в трубке, 1 канал', rodFmt(st.r1T * u) + ' мкТл/А'],
+        ['Наклон линий поля в трубке', rodFmt(st.twist, 0) + '° к оси тора'],
+        ['Оба канала, сдвиг ' + (document.getElementById('phaseShift').value || 0) + '°: центр', rodFmt(st.eC.major * u) + ' мкТл, вращение ' + rodFmt(st.eC.circ * 100, 0) + '%'],
+        ['Оба канала: в трубке', rodFmt(st.eT.major * u) + ' мкТл, вращение ' + rodFmt(st.eT.circ * 100, 0) + '%'],
+        ['Индуктивность L1 / L2', rodFmt(st.L1) + ' / ' + rodFmt(st.L2) + ' мкГн'],
+        ['Взаимная M, связь k', rodFmt(st.M) + ' мкГн, k = ' + rodFmt(st.k, 2)],
+        ['Последовательно: L1+L2+2M / L1+L2−2M', rodFmt(st.L1 + st.L2 + 2 * st.M) + ' / ' + rodFmt(st.L1 + st.L2 - 2 * st.M) + ' мкГн'],
+        ['Обычный тороид (' + st.torT + ' витков): центр / трубка', rodFmt(st.torC * u) + ' / ' + rodFmt(st.torTube * u) + ' мкТл/А, L ' + rodFmt(st.torL) + ' мкГн'],
+        ['Соленоид (' + st.torT + ' витков, длина 2πR): центр', rodFmt(st.solC * u) + ' мкТл/А, L ' + rodFmt(st.solL) + ' мкГн']
+    ];
+    box.textContent = '';
+    for (const [k, v] of rows) {
+        const d = document.createElement('div'); d.className = 'rod-stat';
+        const a = document.createElement('span'); a.textContent = k;
+        const b = document.createElement('b'); b.textContent = v;
+        d.append(a, b); box.appendChild(d);
+    }
+}
+// Порядок, в котором провод проходит позиции на внешнем экваторе, и цифровой корень каждой (3-6-9 выделены)
+function rodOrder(N, s) {
+    const out = [];
+    for (let j = 0; j < Math.min(N, 12); j++) {
+        const pos = ((j * s) % N) + 1;
+        out.push(pos + '(' + (1 + (pos - 1) % 9) + ')');
+    }
+    return out.join(' ') + (N > 12 ? ' …' : '');
+}
+
+// ---------- Силовые линии в фоне (Web Worker) ----------
+const ROD_PSI = 12;   // ψ от 0 до π: направление поля зависит только от отношения токов I2/I1
+function rodWorkerSrc() {
+    return `
+const SOFT2 = ${ROD_SOFT2};
+function field(p, x, y, z, o) {
+  let bx = 0, by = 0, bz = 0;
+  for (let i = 3; i < p.length; i += 3) {
+    const ax = p[i-3], ay = p[i-2], az = p[i-1];
+    const lx = p[i]-ax, ly = p[i+1]-ay, lz = p[i+2]-az;
+    const dx = x-(ax+lx/2), dy = y-(ay+ly/2), dz = z-(az+lz/2);
+    const d2 = dx*dx+dy*dy+dz*dz+SOFT2, k = 1/(d2*Math.sqrt(d2));
+    bx += (ly*dz-lz*dy)*k; by += (lz*dx-lx*dz)*k; bz += (lx*dy-ly*dx)*k;
+  }
+  o[0] = bx; o[1] = by; o[2] = bz;
+}
+onmessage = (e) => {
+  const { job, w1, w2, ratio, N, nPsi } = e.data;
+  const a = [0,0,0], b = [0,0,0];
+  const seeds = [];
+  for (let k = 0; k < 8; k++) { const f = k * Math.PI / 4 + 0.2; seeds.push([Math.cos(f)*(1+ratio*0.45), Math.sin(f)*(1+ratio*0.45), 0]); }
+  for (let k = 0; k < 6; k++) { const f = k * Math.PI / 3, rr = 0.12 + 0.12 * (k % 3); seeds.push([rr*Math.cos(f), rr*Math.sin(f), 0]); }
+  const H = 0.03, STEPS = 220, LIM = 2.0;
+  for (let ip = 0; ip < nPsi; ip++) {
+    const psi = ip * Math.PI / nPsi, c1 = Math.cos(psi), c2 = Math.sin(psi);
+    const dir = (x, y, z, o) => {
+      field(w1, x, y, z, a); field(w2, x, y, z, b);
+      const vx = c1*a[0]+c2*b[0], vy = c1*a[1]+c2*b[1], vz = c1*a[2]+c2*b[2];
+      const n = Math.hypot(vx, vy, vz) || 1;
+      o[0] = vx/n; o[1] = vy/n; o[2] = vz/n; return n;
+    };
+    const lines = [];
+    const k1 = [0,0,0], k2 = [0,0,0], k3 = [0,0,0], k4 = [0,0,0];
+    for (const sd of seeds) {
+      for (const sg of [1, -1]) {
+        const pts = [sd[0], sd[1], sd[2]], mags = [];
+        let x = sd[0], y = sd[1], z = sd[2];
+        for (let st = 0; st < STEPS; st++) {
+          const mag = dir(x, y, z, k1); mags.push(mag);
+          const h = sg * H;
+          dir(x+k1[0]*h/2, y+k1[1]*h/2, z+k1[2]*h/2, k2);
+          dir(x+k2[0]*h/2, y+k2[1]*h/2, z+k2[2]*h/2, k3);
+          dir(x+k3[0]*h, y+k3[1]*h, z+k3[2]*h, k4);
+          x += h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6;
+          y += h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6;
+          z += h*(k1[2]+2*k2[2]+2*k3[2]+k4[2])/6;
+          if (!isFinite(x) || Math.hypot(x, y, z) > LIM) break;
+          pts.push(x, y, z);
+        }
+        mags.push(mags[mags.length-1] || 0);
+        lines.push({ p: new Float32Array(pts), m: new Float32Array(mags) });
+      }
+    }
+    postMessage({ job, ip, lines });
+  }
+  postMessage({ job, done: true });
+};`;
+}
+function rodStartLines() {
+    const m = rodModel; if (!m) return;
+    rodJob++;
+    rodLines = new Array(ROD_PSI).fill(null);
+    if (!rod.lines) { if (rodWorker) { rodWorker.terminate(); rodWorker = null; } return; }
+    if (rodWorker) rodWorker.terminate();          // старый расчёт больше не нужен
+    let url = null;
+    try {
+        url = URL.createObjectURL(new Blob([rodWorkerSrc()], { type: 'text/javascript' }));
+        rodWorker = new Worker(url);
+    } catch (e) { rodWorker = null; }
+    if (url) URL.revokeObjectURL(url);
+    if (!rodWorker) return;
+    const job = rodJob;
+    rodWorker.onmessage = (e) => {
+        const d = e.data;
+        if (d.job !== job) return;
+        if (d.done) { rodWorker.terminate(); rodWorker = null; rodStatus(''); if (!animId) renderStaticFrame(); return; }
+        rodLines[d.ip] = d.lines;
+        rodStatus('Силовые линии: ' + (d.ip + 1) + ' из ' + ROD_PSI);
+        if (!animId) renderStaticFrame();
+    };
+    rodStatus('Силовые линии: считаю…');
+    rodWorker.postMessage({ job, w1: m.w1, w2: m.w2, ratio: m.ratio, N: m.N, nPsi: ROD_PSI });
+}
+function rodStatus(t) { const el = document.getElementById('rodBusy'); if (el) el.textContent = t; }
+
+// ---------- Отрисовка режима «24» ----------
+function rodScale() { return 1 / ((1 + rodModel.ratio) * 1.12); }
+function rodPolyline(d, p, cx, cy, scale, k) {
+    d.beginPath();
+    for (let i = 0; i < p.length; i += 3) {
+        const pt = project3D(p[i] * k, p[i + 1] * k, p[i + 2] * k, cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.stroke();
+}
+function rodDraw(d, cx, cy, scale, datL, datR) {
+    if (!rodModel) rodBuild();
+    const m = rodModel, k = rodScale();
+    const n = datL ? datL.length : 0;
+    const iL = n ? datL[n - 1] : Math.SQRT1_2, iR = n ? datR[n - 1] : Math.SQRT1_2;
+
+    // средняя окружность тора и позиции 1..N на внешнем экваторе
+    d.setLineDash([4, 5]); d.lineWidth = 1; d.strokeStyle = 'rgba(223,160,255,0.35)';
+    d.beginPath();
+    for (let i = 0; i <= 96; i++) {
+        const f = i / 96 * 2 * Math.PI, pt = project3D(Math.cos(f) * k, Math.sin(f) * k, 0, cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.stroke(); d.setLineDash([]);
+    d.font = '10px Courier New';
+    for (let j = 0; j < m.N; j++) {
+        const f = j * 2 * Math.PI / m.N, rr = (1 + m.ratio) * k * 1.08;
+        const pt = project3D(rr * Math.cos(f), rr * Math.sin(f), 0, cx, cy, scale);
+        const dr = 1 + j % 9;
+        d.fillStyle = (dr % 3 === 0) ? '#ff8a8a' : 'rgba(240,230,255,0.75)';
+        d.fillText(String(j + 1), pt.x - 6, pt.y + 4);
+    }
+
+    // провода: яркость по мгновенному току канала
+    d.lineWidth = 1.1;
+    d.strokeStyle = `rgba(255, 204, 51, ${0.25 + 0.65 * Math.min(1, Math.abs(iL))})`;
+    rodPolyline(d, m.w1, cx, cy, scale, k);
+    d.strokeStyle = `rgba(51, 224, 255, ${0.25 + 0.65 * Math.min(1, Math.abs(iR))})`;
+    rodPolyline(d, m.w2, cx, cy, scale, k);
+
+    // силовые линии для текущего отношения токов
+    if (rod.lines && rodLines) {
+        let psi = Math.atan2(iR, iL);
+        if (psi < 0) psi += Math.PI;
+        if (psi >= Math.PI) psi -= Math.PI;
+        let ip = Math.round(psi / Math.PI * ROD_PSI) % ROD_PSI;
+        let fam = rodLines[ip];
+        for (let t = 1; !fam && t < ROD_PSI; t++) fam = rodLines[(ip + t) % ROD_PSI];
+        if (fam) {
+            d.lineWidth = 1.3;
+            d.shadowColor = '#7fffd4'; d.shadowBlur = 3;
+            for (const ln of fam) {
+                d.strokeStyle = 'rgba(127, 255, 212, 0.4)';
+                rodPolyline(d, ln.p, cx, cy, scale, k);
+            }
+            d.shadowBlur = 0;
+        }
+    }
+
+    // векторы поля в пробных точках: годограф B(t) = I1(t)·B1 + I2(t)·B2 за окно анализатора
+    if (rod.vectors) {
+        const vs = 0.28 * k / m.bmax;
+        const stepI = Math.max(1, Math.floor(n / 256));
+        for (let p = 0; p < m.probes.length; p++) {
+            const q = m.probes[p], b1 = m.B1[p], b2 = m.B2[p];
+            const isAxis = p >= m.N;
+            if (n) {
+                d.beginPath();
+                d.strokeStyle = isAxis ? 'rgba(255,120,200,0.8)' : 'rgba(255,255,255,0.45)';
+                d.lineWidth = 1;
+                for (let i = 0; i < n; i += stepI) {
+                    const a = datL[i], b = datR[i];
+                    const pt = project3D(q[0] * k + (a * b1[0] + b * b2[0]) * vs, q[1] * k + (a * b1[1] + b * b2[1]) * vs, q[2] * k + (a * b1[2] + b * b2[2]) * vs, cx, cy, scale);
+                    if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+                }
+                d.stroke();
+            }
+            const o = project3D(q[0] * k, q[1] * k, q[2] * k, cx, cy, scale);
+            const t = project3D(q[0] * k + (iL * b1[0] + iR * b2[0]) * vs, q[1] * k + (iL * b1[1] + iR * b2[1]) * vs, q[2] * k + (iL * b1[2] + iR * b2[2]) * vs, cx, cy, scale);
+            d.beginPath(); d.strokeStyle = isAxis ? '#ff78c8' : '#fff'; d.lineWidth = 1.6;
+            d.moveTo(o.x, o.y); d.lineTo(t.x, t.y); d.stroke();
+            d.beginPath(); d.fillStyle = isAxis ? '#ff78c8' : '#fff'; d.arc(t.x, t.y, 2, 0, Math.PI * 2); d.fill();
+        }
+    }
+
+    // подпись: мгновенное поле в центре отверстия
+    const c1 = m.B1[m.N], c2 = m.B2[m.N];
+    const bz = (iL * c1[2] + iR * c2[2]) * (rodModel.stats ? rodModel.stats.uT : 0);
+    d.fillStyle = '#0cf'; d.font = '11px Courier New';
+    d.fillText(`I1 = ${iL.toFixed(2)}  I2 = ${iR.toFixed(2)} (отн.)`, 10, 18);
+    d.fillText(`Bz центр = ${bz.toFixed(2)} мкТл при 1 А пика`, 10, 32);
+    d.fillStyle = '#ffcc33'; d.fillText('канал 1 (L)', 10, 48);
+    d.fillStyle = '#33e0ff'; d.fillText('канал 2 (R)' + (rod.counter ? ', встречно' : ''), 10, 62);
+}
+
+// ---------- Панель настроек модели ----------
+function rodPanelVisibility() {
+    const p = document.getElementById('rodPanel');
+    if (p) p.hidden = !(is3DMode && pairMode === 24);
+}
+function rodFillSkip() {
+    const sel = document.getElementById('rodS');
+    sel.textContent = '';
+    for (const s of rodSkipOptions(rod.N)) {
+        const o = document.createElement('option');
+        o.value = String(s); o.textContent = String(s) + (s === rodDefaultSkip(rod.N) ? ' (обычно)' : '');
+        sel.appendChild(o);
+    }
+    sel.value = String(rod.s);
+}
+function rodSyncUI() {
+    document.getElementById('rodN').value = String(rod.N);
+    rodFillSkip();
+    document.getElementById('rodRatio').value = String(rod.ratio);
+    document.getElementById('rodRatioV').textContent = rod.ratio.toFixed(2).replace('.', ',');
+    document.getElementById('rodCounter').value = rod.counter ? '1' : '0';
+    const off = document.getElementById('rodOffset');
+    off.max = String(rod.N - 0.5); off.value = String(rod.offset);
+    document.getElementById('rodRcm').value = String(rod.Rcm);
+    document.getElementById('rodWire').value = String(rod.wireMm);
+    document.getElementById('rodLinesChk').checked = rod.lines;
+    document.getElementById('rodVecChk').checked = rod.vectors;
+}
+// Средний угол пересечения встречных проводов как функция r/R (по всей окружности трубки)
+function rodMeanAngle(N, s, ratio) {
+    let sum = 0; const K = 360;
+    for (let i = 0; i < K; i++) {
+        const th = (i + 0.5) / K * 2 * Math.PI;
+        sum += 2 * Math.atan((1 + ratio * Math.cos(th)) * s / (N * ratio));
+    }
+    return sum / K * 180 / Math.PI;
+}
+function rodFit() {
+    const target = rodNum(document.getElementById('rodTarget').value, 40, 140, 90);
+    // угол убывает с ростом r/R — ищем делением пополам в допустимом диапазоне
+    let lo = 0.15, hi = 0.75;
+    const aLo = rodMeanAngle(rod.N, rod.s, lo), aHi = rodMeanAngle(rod.N, rod.s, hi);
+    let msg = '';
+    if (target >= aLo) { rod.ratio = lo; msg = 'Угол ' + Math.round(target) + '° недостижим при этом шаге: максимум ' + Math.round(aLo) + '°'; }
+    else if (target <= aHi) { rod.ratio = hi; msg = 'Угол ' + Math.round(target) + '° недостижим при этом шаге: минимум ' + Math.round(aHi) + '°'; }
+    else {
+        for (let it = 0; it < 40; it++) {
+            const mid = (lo + hi) / 2;
+            if (rodMeanAngle(rod.N, rod.s, mid) > target) lo = mid; else hi = mid;
+        }
+        rod.ratio = Math.round((lo + hi) / 2 * 100) / 100;
+    }
+    if (!rod.counter) { rod.counter = true; msg = (msg ? msg + '. ' : '') + 'Канал 2 переключён на встречную намотку'; }
+    rodChanged();
+    document.getElementById('rodMsg').textContent = msg;
+}
+function rodChanged() {
+    rod = rodSanitize(rod);
+    rodSave();
+    rodSyncUI();
+    rodBuild();
+    if (!animId) renderStaticFrame();
+}
+function rodBindUI() {
+    rodLoad();
+    rodSyncUI();
+    rodPanelVisibility();
+    const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+    on('rodN', 'change', e => { rod.N = parseInt(e.target.value, 10); rod.s = rodDefaultSkip(rod.N); rod.offset = Math.min(rod.offset, rod.N - 0.5); rodChanged(); });
+    on('rodS', 'change', e => { rod.s = parseInt(e.target.value, 10); rodChanged(); });
+    on('rodRatio', 'input', e => { document.getElementById('rodRatioV').textContent = parseFloat(e.target.value).toFixed(2).replace('.', ','); });
+    on('rodRatio', 'change', e => { rod.ratio = parseFloat(e.target.value); rodChanged(); });
+    on('rodCounter', 'change', e => { rod.counter = e.target.value === '1'; rodChanged(); });
+    on('rodOffset', 'change', e => { rod.offset = Math.round(parseFloat(e.target.value) * 2) / 2; rodChanged(); });
+    on('rodRcm', 'change', e => { rod.Rcm = parseFloat(e.target.value); rod = rodSanitize(rod); rodSave(); rodSyncUI(); rodComputeStats(); if (!animId) renderStaticFrame(); });
+    on('rodWire', 'change', e => { rod.wireMm = parseFloat(e.target.value); rod = rodSanitize(rod); rodSave(); rodSyncUI(); rodComputeStats(); });
+    on('rodLinesChk', 'change', e => { rod.lines = e.target.checked; rodSave(); rodStartLines(); if (!animId) renderStaticFrame(); });
+    on('rodVecChk', 'change', e => { rod.vectors = e.target.checked; rodSave(); if (!animId) renderStaticFrame(); });
+    on('rodFit', 'click', rodFit);
+    on('phaseShift', 'change', () => { if (rodModel) rodComputeStats(); });
+    // уходим со страницы — фоновый расчёт не нужен
+    window.addEventListener('pagehide', () => { if (rodWorker) { rodWorker.terminate(); rodWorker = null; } });
+}
+
+// ---------- Режим «2»: два скрещенных канала, ось Z = время ----------
+// B = (L, R) — поле в центре двух скрещенных под 90° катушек. Окно анализатора
+// разворачивается вдоль Z (старые отсчёты внизу, новые вверху), поэтому видно
+// направление вращения: правая спираль — против часовой стрелки, левая — по часовой.
+function pairDraw(d, cx, cy, scale, datL, datR) {
+    // последние 512 отсчётов (~10 мс): спираль читается, а не сливается в клубок
+    const n0 = datL.length;
+    if (!n0) return;
+    const off = Math.max(0, n0 - 512);
+    datL = datL.subarray(off); datR = datR.subarray(off);
+    const n = datL.length;
+    d.strokeStyle = '#0f0'; d.lineWidth = 1.2; d.shadowColor = '#0f0'; d.shadowBlur = 4;
+    d.beginPath();
+    for (let i = 0; i < n; i++) {
+        const z = -1 + 2 * i / (n - 1);
+        const pt = project3D(datL[i], datR[i], z, cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.stroke(); d.shadowBlur = 0;
+    // знаковая площадь годографа: знак = направление вращения
+    // circ = Σ(x·dy − y·dx) / Σ(|r|·|dr|): +1 круг против часовой, −1 по часовой, 0 линия
+    let area = 0, norm = 0;
+    for (let i = 1; i < n; i++) {
+        const x = datL[i - 1], y = datR[i - 1], dx = datL[i] - x, dy = datR[i] - y;
+        area += x * dy - y * dx; norm += Math.hypot(x, y) * Math.hypot(dx, dy);
+    }
+    const rot = norm > 1e-9 ? area / norm : 0;
+    const Bx = datL[n - 1], By = datR[n - 1];
+    const o = project3D(0, 0, 1, cx, cy, scale), tip = project3D(Bx, By, 1, cx, cy, scale);
+    d.beginPath(); d.strokeStyle = 'rgba(0,255,150,0.9)'; d.lineWidth = 2;
+    d.moveTo(o.x, o.y); d.lineTo(tip.x, tip.y); d.stroke();
+    d.beginPath(); d.fillStyle = '#fff'; d.arc(tip.x, tip.y, 4, 0, Math.PI * 2); d.fill();
+    d.fillStyle = '#0cf'; d.font = '11px Courier New';
+    d.fillText(`|B| = ${Math.hypot(Bx, By).toFixed(3)}`, 10, 18);
+    d.fillText(`∠B = ${(Math.atan2(By, Bx) * 180 / Math.PI).toFixed(1)}°`, 10, 32);
+    d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 46);
 }
 
 function drawFrame(d, canvas, datL, datR, clear) {
@@ -929,16 +1428,19 @@ function drawFrame(d, canvas, datL, datR, clear) {
 
     if (is3DMode) {
         draw3DAxes(d, cx, cy, scale);
-        drawReferenceCircle(d, cx, cy, scale);
-        drawFieldTrajectory(d, cx, cy, scale, datL, datR);
-        drawInstantaneousVector(d, cx, cy, scale, datL, datR);
+        if (pairMode === 24) {
+            rodDraw(d, cx, cy, scale, datL, datR);
+        } else {
+            drawReferenceCircle(d, cx, cy, scale);
+            pairDraw(d, cx, cy, scale, datL, datR);
+        }
     } else {
         d.beginPath();
         d.strokeStyle = '#0f0';
         d.lineWidth = 1.5;
         for (let i = 0; i < datL.length; i++) {
-            const x = (datL[i] / 255) * canvas.width;
-            const y = (datR[i] / 255) * canvas.height;
+            const x = (datL[i] + 1) / 2 * canvas.width;
+            const y = (datR[i] + 1) / 2 * canvas.height;
             if (i === 0) d.moveTo(x, y); else d.lineTo(x, y);
         }
         d.stroke();
@@ -959,7 +1461,8 @@ function renderStaticFrame() {
             const cy = canvas.height / 2;
             const scale = canvas.width * 0.35;
             draw3DAxes(d, cx, cy, scale);
-            drawReferenceCircle(d, cx, cy, scale);
+            if (pairMode === 24) rodDraw(d, cx, cy, scale, null, null);
+            else drawReferenceCircle(d, cx, cy, scale);
         }
         return;
     }
@@ -987,6 +1490,7 @@ function toggle3DMode() {
     btn.textContent = is3DMode ? "РЕЖИМ: 3D" : "РЕЖИМ: 2D";
     btn.style.background = is3DMode ? "#0f0" : "#333";
     btn.style.color = is3DMode ? "#000" : "#0f0";
+    rodPanelVisibility();
     if (!animId) renderStaticFrame();
 }
 
@@ -1031,16 +1535,17 @@ function visualize(anaL, anaR) {
     const canvas = document.getElementById('lissajous');
     const d = canvas.getContext('2d');
     canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-    const datL = new Uint8Array(anaL.frequencyBinCount);
-    const datR = new Uint8Array(anaR.frequencyBinCount);
+    // float-отсчёты (−1…1): точнее, чем 8-битные, и нужны для расчёта поля
+    const datL = new Float32Array(anaL.fftSize);
+    const datR = new Float32Array(anaR.fftSize);
 
     cachedDatL = datL;
     cachedDatR = datR;
 
     function draw() {
         animId = requestAnimationFrame(draw);
-        anaL.getByteTimeDomainData(datL);
-        anaR.getByteTimeDomainData(datR);
+        anaL.getFloatTimeDomainData(datL);
+        anaR.getFloatTimeDomainData(datR);
         drawFrame(d, canvas, datL, datR, false);
     }
     draw();
@@ -1082,7 +1587,7 @@ async function savePreset() {
     const name = await MW.prompt("Имя пресета:");
     if(!name) return;
     
-    let lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
+    let lib = readLib();
     lib.push({
         name: name,
         freq: freqVal,
@@ -1098,15 +1603,33 @@ async function savePreset() {
     renderLib();
 }
 
+function readLib() {
+    try {
+        const lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
+        return Array.isArray(lib) ? lib.filter(it => it && typeof it === 'object') : [];
+    } catch (e) { return []; }
+}
+
 function renderLib() {
     const list = document.getElementById('lib');
-    let lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
-    list.innerHTML = "<b>БИБЛИОТЕКА:</b>";
+    const lib = readLib();
+    list.textContent = '';
+    const head = document.createElement('b');
+    head.textContent = 'БИБЛИОТЕКА:';
+    list.appendChild(head);
+    // имя пресета вставляем как текст: из импортированного файла может прийти что угодно
     lib.forEach((it, idx) => {
         const item = document.createElement('div');
         item.className = 'preset-item';
-        item.innerHTML = `<span onclick="load(${idx})" style="cursor:pointer; color:#0f0">${it.name}</span>
-                          <span onclick="del(${idx})" style="color:red; cursor:pointer;">[X]</span>`;
+        const name = document.createElement('span');
+        name.style.cssText = 'cursor:pointer; color:#0f0';
+        name.textContent = String(it.name == null ? '' : it.name).slice(0, 200);
+        name.addEventListener('click', () => load(idx));
+        const x = document.createElement('span');
+        x.style.cssText = 'color:red; cursor:pointer;';
+        x.textContent = '[X]';
+        x.addEventListener('click', () => del(idx));
+        item.append(name, x);
         list.appendChild(item);
     });
 }
@@ -1213,6 +1736,7 @@ async function exportWav() {
     link.href = URL.createObjectURL(blob);
     link.download = name + ".wav";
     link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     
     statusDiv.innerHTML = `✅ Файл "${name}.wav" сгенерирован`;
     setTimeout(() => {
@@ -1223,7 +1747,7 @@ async function exportWav() {
 }
 
 window.load = (i) => {
-    const lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
+    const lib = readLib();
     if (lib[i]) {
         document.getElementById('freqInput').value = lib[i].freq || '';
         document.getElementById('harmonics').value = lib[i].harmonics || '0';
@@ -1236,6 +1760,7 @@ window.load = (i) => {
         document.getElementById('phaseModRange').value = lib[i].phaseModRange !== undefined ? lib[i].phaseModRange : 90;
         
         updateFieldsState();
+        if (rodModel) rodComputeStats();
     }
 };
 
@@ -1248,7 +1773,7 @@ function closeInfoModal() {
 }
 
 window.del = (i) => {
-    let lib = JSON.parse(localStorage.getItem('vortex_lib') || '[]');
+    let lib = readLib();
     lib.splice(i,1);
     localStorage.setItem('vortex_lib', JSON.stringify(lib));
     renderLib();
@@ -1258,6 +1783,7 @@ window.onload = () => {
     detectSystemCapabilities();
     renderLib();
     setup3DControls();
+    rodBindUI();
     setupFieldClickWarning();
     document.getElementById('harmonics').addEventListener('input', updateFieldsState);
     updateFieldsState();

@@ -453,6 +453,7 @@
     flicker_frequencies_seq: 1, flicker_volumes_seq: 1, flicker_sound_enabled: 1,
     tuner_log_v1: 1, tuner_ref_v1: 1,                                // tuner
     chladni_vortex_v1: 1,                                            // chladni-vortex
+    vortex_rodin_v1: 1,                                              // Vortex-gen (катушка Родина, режим 3D 24)
     mw_audio_settings_v1: 1                                          // native.js (настройки звука)
   };
   var MW_KEY_PREFIXES = ['Helmholtz_Order_'];
