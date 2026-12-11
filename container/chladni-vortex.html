@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Вихри Хладни</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  body { margin: 0; padding: 12px; min-height: 100vh; box-sizing: border-box; }
+  .cv { max-width: 760px; margin: 0 auto; }
+  .cv h1 { font-size: 18px; margin: 2px 0 10px; text-align: center; font-weight: 700;
+           background: linear-gradient(90deg, #f0d0ff, #9ff5da); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cv .panel h2 { font-size: 14px; margin: 0 0 8px; color: var(--accent); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cv .row { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+  .cv .row > * { flex: 1 1 0; min-width: 0; }
+  .cv .row > .fit { flex: 0 0 auto; }
+  .cv button { min-height: 42px; padding: 8px 10px; font-size: 14px; }
+  .cv button.sm { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+  .cv button.on { background: linear-gradient(180deg, #b06ae0, #7d3cb0); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .cv textarea { min-height: 64px; resize: vertical; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
+  .cv .seg { display: flex; gap: 4px; }
+  .cv .seg button { flex: 1 1 0; min-width: 0; }
+  .cv .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .cv .err { color: #ff9a9a; font-size: 13px; margin-top: 6px; min-height: 0; }
+  .cv .err:empty { display: none; }
+  .cv input[type=range] { padding: 0; height: 26px; accent-color: var(--accent); background: transparent; border: 0; }
+  .cv .val { font: 600 13px "JetBrains Mono", ui-monospace, monospace; color: var(--text); }
+  .cv .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .cv .tabs button { flex: 1 1 0; }
+  .cv .hidden { display: none !important; }
+  .cv .time { display: flex; justify-content: space-between; font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--muted); }
+  .cv .fname { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
+
+  .cv .view { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0b0414; border-radius: 10px; overflow: hidden; }
+  .cv .view canvas { width: 100%; height: 100%; display: block; }
+  .cv .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .cv .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .cv .mosaic { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 8px; }
+  .cv .mosaic figure { margin: 0; }
+  .cv .mosaic canvas { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 6px; background: #0b0414; }
+  .cv .mosaic figcaption { font: 11px "JetBrains Mono", ui-monospace, monospace; color: var(--muted); text-align: center; margin-top: 2px; white-space: pre; overflow: hidden; line-height: 1.3; }
+
+  .cv .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-top: 8px; }
+  .cv .stat { background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .cv .stat span { display: block; font-size: 11px; color: var(--muted); }
+  .cv .stat b { font: 700 16px "JetBrains Mono", ui-monospace, monospace; }
+  .cv .tbl { overflow-x: auto; margin-top: 8px; }
+  .cv .tbl td, .cv .tbl th { padding: 4px 6px; font-size: 12px; white-space: nowrap; }
+  .cv .tbl td { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .cv .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(255,255,255,.25); }
+  .cv .bar { height: 6px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .cv .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8547bd, #7fffd4); }
+  .cv #timeline { width: 100%; height: 170px; display: block; border-radius: 8px; background: #0b0414; margin-top: 8px; touch-action: none; cursor: crosshair; }
+  .cv .readout { font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--text); margin-top: 6px; min-height: 1.4em; word-break: break-word; }
+  .cv details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .cv details p { font-size: 13px; line-height: 1.5; margin: 6px 0; }
+  .cv .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); margin: 0; }
+  .cv .chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+</style>
+<script src="../splash.js"></script>
+<script src="../native.js"></script>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../desktop.css">
+</head>
+<body class="mw-ui">
+<div class="cv">
+  <h1>Вихри Хладни: два канала со сдвигом фазы</h1>
+
+  <div class="cv-grid">
+  <div class="mw-col mw-col-a">
+    <div class="panel">
+      <div class="tabs">
+        <button type="button" id="tabFreq" class="on">Частоты</button>
+        <button type="button" id="tabFile">Аудиофайл</button>
+      </div>
+
+      <div id="pageFreq">
+        <label for="freqText">Частоты кадра через пробел или «;». Новый кадр с новой строки или через «|». Пауза: «-»</label>
+        <textarea id="freqText" spellcheck="false" placeholder="432 528&#10;396 | 639 741"></textarea>
+        <div class="row">
+          <div>
+            <label for="unit">Единицы</label>
+            <select id="unit">
+              <option value="hz">Гц</option>
+              <option value="nm">нм (свет, −40 октав)</option>
+            </select>
+          </div>
+          <div>
+            <label for="mult">Гармоника N (множитель)</label>
+            <input id="mult" inputmode="decimal" value="1">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="organic">Взять из Organic Studio</label>
+            <select id="organic"><option value="">— пресет —</option></select>
+          </div>
+          <div>
+            <label for="step">Шаг кадра, с</label>
+            <input id="step" inputmode="decimal" value="0.5">
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="showBtn" class="ok">Показать</button>
+          <button type="button" id="seqPlay" class="fit">▶ Кадры</button>
+        </div>
+        <div class="err" id="freqErr"></div>
+      </div>
+
+      <div id="pageFile" class="hidden">
+        <div class="row" style="margin-top:0">
+          <button type="button" id="openBtn">Открыть файл</button>
+          <button type="button" id="playBtn" class="fit" disabled>▶</button>
+        </div>
+        <div class="fname" id="fileName">Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 15 минут)</div>
+        <input type="range" id="seek" min="0" max="1000" step="1" value="0" disabled>
+        <div class="time"><span id="tCur">00:00.0</span><span id="tDur">00:00</span></div>
+        <div class="row">
+          <div>
+            <label>Скорость (высота тона сохраняется)</label>
+            <div class="seg" id="speedSeg">
+              <button type="button" class="sm on" data-v="1">1×</button>
+              <button type="button" class="sm" data-v="0.5">0.5×</button>
+              <button type="button" class="sm" data-v="0.25">0.25×</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="peaksK">Пиков в кадре</label>
+            <select id="peaksK"></select>
+          </div>
+          <div>
+            <label for="fmin">От, Гц</label>
+            <input id="fmin" inputmode="decimal" value="60">
+          </div>
+          <div>
+            <label for="fmax">До, Гц</label>
+            <input id="fmax" inputmode="decimal" value="1500">
+          </div>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="useWeights" checked> Учитывать громкость пиков</label>
+        <div class="err" id="fileErr"></div>
+        <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.flac" class="hidden">
+        <audio id="player" preload="auto"></audio>
+      </div>
+    </div>
+  </div>
+
+  <div class="mw-viz">
+    <div class="panel">
+      <div class="seg" id="viewSeg">
+        <button type="button" class="sm on" data-v="phase">Фаза</button>
+        <button type="button" class="sm" data-v="channels">Два канала</button>
+        <button type="button" class="sm" data-v="spin">Спин</button>
+      </div>
+      <div class="view" style="margin-top:8px"><canvas id="view" width="640" height="640"></canvas></div>
+      <div class="legend" id="legend"></div>
+      <div class="mosaic" id="mosaic"></div>
+    </div>
+  </div>
+
+  <div class="mw-col mw-col-b">
+    <div class="panel">
+      <h2>Поле</h2>
+      <label for="phi">Сдвиг между каналами φ: <span class="val" id="phiVal">90°</span></label>
+      <input type="range" id="phi" min="0" max="180" step="1" value="90">
+      <div class="seg">
+        <button type="button" class="sm" data-phi="70">70°</button>
+        <button type="button" class="sm" data-phi="80">80°</button>
+        <button type="button" class="sm" data-phi="90">90°</button>
+        <button type="button" class="sm" data-phi="100">100°</button>
+        <button type="button" class="sm" data-phi="110">110°</button>
+      </div>
+      <label for="plate" style="margin-top:10px">Пластина: C = <span class="val" id="plateVal">2</span> Гц на единицу n²+m² (меньше C — гуще узор)</label>
+      <input type="range" id="plate" min="0" max="1000" step="1" value="500">
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="showVort" checked> Вихри</label>
+        <label class="chk"><input type="checkbox" id="showFlow"> Поток</label>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Вихри +1 / −1</span><b id="sVort">—</b></div>
+        <div class="stat"><span>Суммарный заряд</span><b id="sCharge">—</b></div>
+        <div class="stat"><span>Угол пересечения каналов</span><b id="sAngle">—</b></div>
+        <div class="stat"><span>Доля углов 70–110°</span><b id="sShare">—</b></div>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>f, Гц</th><th>вес</th><th>мода (n, m)</th><th>отстройка</th><th>f/f₁</th><th>свет</th></tr></thead>
+          <tbody id="compBody"></tbody>
+        </table>
+      </div>
+      <div class="hint" id="fieldNote"></div>
+      <div class="row">
+        <button type="button" class="sm" id="pngBtn">Картинка PNG</button>
+        <button type="button" class="sm" id="vortCsvBtn">Вихри кадра CSV</button>
+        <button type="button" class="sm" id="lineCsvBtn">Узловые линии CSV</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Покадровый анализ</h2>
+      <div class="row" style="margin-top:0">
+        <div>
+          <label for="hop">Шаг кадра для файла</label>
+          <select id="hop">
+            <option value="0.05">50 мс</option>
+            <option value="0.1" selected>100 мс</option>
+            <option value="0.2">200 мс</option>
+            <option value="0.5">500 мс</option>
+          </select>
+        </div>
+        <button type="button" id="batchBtn" class="fit">Анализировать</button>
+      </div>
+      <div class="bar"><i id="batchBar"></i></div>
+      <div class="hint" id="batchInfo">Разбирает весь файл или все кадры последовательности: пики, соотношения, моды и вихри в каждом кадре.</div>
+      <canvas id="timeline" width="720" height="170"></canvas>
+      <div class="readout" id="readout"></div>
+      <button type="button" id="tableCsvBtn" style="width:100%;margin-top:8px" disabled>Таблица кадров CSV</button>
+    </div>
+
+    <div class="panel">
+      <details>
+        <summary>Как это устроено</summary>
+        <p>Узор квадратной пластины со свободными краями приближённо описывается парой вырожденных мод: W(n,m) = cos(nπx)·cos(mπy) и W(m,n). Резонансная частота моды растёт как n² + m², поэтому частота f переводится в моду, у которой C·(n² + m²) ближе всего к f. Отстройка в центах показывает, насколько точно частота попадает в резонанс пластины.</p>
+        <p>Два канала складываются со сдвигом фазы φ: Ψ = W(n,m) + e<sup>iφ</sup>·W(m,n). Вихрь возникает там, где пересекаются узловые линии обоих каналов: фаза при обходе точки набегает на ±360°, это заряд +1 или −1. «Спин» показывает направление закрутки (якобиан двух каналов), «поток» — направление обтекания вихрей. При φ = 0° или 180° каналы сливаются и вихрей нет, при 90° они самые круглые.</p>
+        <p>Угол пересечения каналов измеряется в каждом вихре между узловыми линиями Re Ψ и Im Ψ. Несколько частот складываются как мгновенный срез. Цвет «свет» — частота, перенесённая на целое число октав в видимый диапазон 380–780 нм; это условное соответствие, а не физическая связь звука и света.</p>
+        <p>Частоты из файла берутся из спектра (окно Блэкмана 0,19 с с интерполяцией пика), поэтому точность около 0,1 Гц, а не ширина полосы БПФ.</p>
+      </details>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- ======================= Расчёт в фоновом потоке ======================= -->
+<script id="workerSrc" type="text/plain">
+'use strict';
+const G = 256;                // сетка изображения и анализа (степень двойки, точки в центрах клеток)
+const TH = 128;               // сетка миниатюр
+const NMAX = 60;              // предел мод: на сетке 256 это ≥ 8 точек на период, без муара
+const WIN = 4096;              // окно Блэкмана ≈ 0,19 с при 22 050 Гц
+const FFT_N = 8192;            // дополнение нулями ×2
+let pcm = null, sr = 22050;
+let cancel = false;
+let last = null;              // поле последнего кадра (для экспорта)
+
+/* ---------- моды пластины: n > m ≥ 0, n − m чётное, по возрастанию n² + m² ---------- */
+const MODES = [];
+for (let n = 1; n <= NMAX; n++) for (let m = 0; m < n; m++) if ((n - m) % 2 === 0) MODES.push({ n, m, s: n * n + m * m });
+MODES.sort((a, b) => a.s - b.s || b.m - a.m);   // при равенстве n²+m² — большее m
+function pickMode(f, C) {
+  const S = f / C;
+  let lo = 0, hi = MODES.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (MODES[mid].s < S) lo = mid + 1; else hi = mid; }
+  let idx = lo;
+  if (lo > 0 && Math.abs(Math.log(MODES[lo - 1].s / S)) < Math.abs(Math.log(MODES[lo].s / S))) idx = lo - 1;
+  while (idx > 0 && MODES[idx - 1].s === MODES[idx].s) idx--;      // при равенстве — большее m
+  const best = MODES[idx];
+  const top = MODES[MODES.length - 1].s;
+  return { n: best.n, m: best.m, cents: 1200 * Math.log2(f / (C * best.s)), clipped: S > top * 1.06 };   // + : частота выше резонанса моды
+}
+
+const cosCache = new Map();
+function cosTable(size, n) {
+  const key = size * 1000 + n;
+  let t = cosCache.get(key);
+  if (!t) {
+    t = new Float32Array(size);
+    // точки в центрах клеток u = (i + 0.5) / N: нули cos(kπu) не попадают в точки, x = 1/2 лежит между ними
+    for (let i = 0; i < size; i++) t[i] = Math.cos(n * Math.PI * (i + 0.5) / size);
+    cosCache.set(key, t);
+  }
+  return t;
+}
+
+/* ---------- комплексное поле Ψ = Σ w·(W(n,m) + e^{iφ}·W(m,n)) ---------- */
+function field(size, comps, phi) {
+  const re = new Float32Array(size * size), im = new Float32Array(size * size);
+  let c = Math.cos(phi), s = Math.sin(phi);
+  if (Math.abs(s) < 1e-9) s = 0;
+  for (const k of comps) {
+    const cn = cosTable(size, k.n), cm = cosTable(size, k.m), w = k.w;
+    for (let y = 0; y < size; y++) {
+      const cny = cn[y] * w, cmy = cm[y] * w, o = y * size;
+      for (let x = 0; x < size; x++) {
+        const A = cn[x] * cmy, B = cm[x] * cny;
+        re[o + x] += A + c * B;
+        if (s) im[o + x] += s * B;
+      }
+    }
+  }
+  return { re, im, size, flat: s === 0 };
+}
+
+/* ---------- вихри: обход фазы по клетке даёт ±2π ---------- */
+const TWO_PI = Math.PI * 2;
+function wrap(d) { return d > Math.PI ? d - TWO_PI : d < -Math.PI ? d + TWO_PI : d; }
+function vortices(F, keepList) {
+  const { re, im, size } = F;
+  const out = { plus: 0, minus: 0, angleSum: 0, inRange: 0, list: keepList ? [] : null };
+  if (F.flat) return out;
+  const ph = new Float32Array(size * size);
+  for (let i = 0; i < ph.length; i++) ph[i] = Math.atan2(im[i], re[i]);
+  for (let y = 0; y < size - 1; y++) {
+    const o = y * size, o2 = o + size;
+    for (let x = 0; x < size - 1; x++) {
+      const a = ph[o + x], b = ph[o + x + 1], c = ph[o2 + x + 1], d = ph[o2 + x];
+      const e1 = wrap(b - a), e2 = wrap(c - b), e3 = wrap(d - c), e4 = wrap(a - d), w = e1 + e2 + e3 + e4;
+      if (w > -3 && w < 3) continue;
+      if (Math.max(Math.abs(e1), Math.abs(e2), Math.abs(e3), Math.abs(e4)) > Math.PI - 1e-6) continue;   // скачок фазы на 180° — общая узловая линия
+      // индекс строки = физическая ось y (вверх), обход a→b→c→d — против часовой: w > 0 → заряд +1
+      const q = w > 0 ? 1 : -1;
+      // угол между узловыми линиями каналов = угол между градиентами Re и Im
+      const rx = (re[o + x + 1] - re[o + x] + re[o2 + x + 1] - re[o2 + x]);
+      const ry = (re[o2 + x] - re[o + x] + re[o2 + x + 1] - re[o + x + 1]);
+      const ix = (im[o + x + 1] - im[o + x] + im[o2 + x + 1] - im[o2 + x]);
+      const iy = (im[o2 + x] - im[o + x] + im[o2 + x + 1] - im[o + x + 1]);
+      const ang = Math.atan2(Math.abs(rx * iy - ry * ix), rx * ix + ry * iy) * 180 / Math.PI;
+      if (q > 0) out.plus++; else out.minus++;
+      out.angleSum += ang;
+      if (ang >= 70 && ang <= 110) out.inRange++;
+      if (out.list && out.list.length < 16000) out.list.push((x + 1) / size, 1 - (y + 1) / size, q, ang);   // y экрана (вниз)
+    }
+  }
+  return out;
+}
+
+/* ---------- раскраска ---------- */
+const BG = [26, 11, 46];
+const LUT = new Uint8ClampedArray(512 * 3);
+(function () {
+  const st = [[127, 60, 255], [255, 79, 216], [255, 138, 92], [255, 224, 122], [127, 255, 212], [79, 139, 255]];
+  for (let i = 0; i < 512; i++) {
+    const t = i / 512 * st.length, k = Math.floor(t), f = t - k, a = st[k % st.length], b = st[(k + 1) % st.length];
+    for (let j = 0; j < 3; j++) LUT[i * 3 + j] = a[j] + (b[j] - a[j]) * f;
+  }
+})();
+function maxAmp(F) {
+  let mx = 0;
+  for (let i = 0; i < F.re.length; i++) { const a = F.re[i] * F.re[i] + F.im[i] * F.im[i]; if (a > mx) mx = a; }
+  return Math.sqrt(mx);
+}
+function jacobian(F) {
+  const { re, im, size } = F, J = new Float32Array(size * size);
+  for (let y = 1; y < size - 1; y++) for (let x = 1; x < size - 1; x++) {
+    const i = y * size + x;
+    // плюс — закрутка против часовой (ось y вверх)
+    J[i] = (re[i + 1] - re[i - 1]) * (im[i + size] - im[i - size]) - (re[i + size] - re[i - size]) * (im[i + 1] - im[i - 1]);
+  }
+  return J;
+}
+function p99(arr) {
+  const n = Math.min(arr.length, 8192), step = arr.length / n, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) s[i] = Math.abs(arr[Math.floor(i * step)]);
+  s.sort();
+  return s[Math.floor(n * 0.99)] || 1;
+}
+// строки массива идут по оси y вверх, а на экране сверху вниз: переворачиваем
+function flipRows(px, size) {
+  const row = size * 4, tmp = new Uint8ClampedArray(row);
+  for (let a = 0, b = size - 1; a < b; a++, b--) {
+    tmp.set(px.subarray(a * row, a * row + row));
+    px.copyWithin(a * row, b * row, b * row + row);
+    px.set(tmp, b * row);
+  }
+  return px;
+}
+function render(F, view) { return flipRows(renderRaw(F, view), F.size); }
+function renderRaw(F, view) {
+  const { re, im, size } = F, N = size * size, px = new Uint8ClampedArray(N * 4);
+  const mx = maxAmp(F) || 1;
+  if (view === 'spin') {
+    const J = jacobian(F), lim = p99(J) || 1;
+    for (let i = 0; i < N; i++) {
+      let t = J[i] / lim; t = t > 1 ? 1 : t < -1 ? -1 : t;
+      const a = Math.pow(Math.abs(t), 0.7), col = t >= 0 ? [255, 138, 92] : [90, 176, 255];
+      for (let j = 0; j < 3; j++) px[i * 4 + j] = BG[j] + (col[j] - BG[j]) * a;
+      px[i * 4 + 3] = 255;
+    }
+    return px;
+  }
+  for (let i = 0; i < N; i++) {
+    const v = Math.pow(Math.hypot(re[i], im[i]) / mx, 0.6);
+    if (view === 'channels') {
+      const x = i % size;
+      const r1 = x < size - 1 && (re[i] > 0) !== (re[i + 1] > 0), r2 = i + size < N && (re[i] > 0) !== (re[i + size] > 0);
+      const i1 = !F.flat && x < size - 1 && (im[i] > 0) !== (im[i + 1] > 0), i2 = !F.flat && i + size < N && (im[i] > 0) !== (im[i + size] > 0);
+      const R = r1 || r2, I = i1 || i2;
+      let col;
+      if (R && I) col = [255, 255, 255];
+      else if (R) col = [255, 210, 127];
+      else if (I) col = [127, 255, 212];
+      else col = [BG[0] + (61 - BG[0]) * v, BG[1] + (28 - BG[1]) * v, BG[2] + (102 - BG[2]) * v];
+      px[i * 4] = col[0]; px[i * 4 + 1] = col[1]; px[i * 4 + 2] = col[2];
+    } else {
+      const h = ((Math.atan2(im[i], re[i]) + Math.PI) / TWO_PI * 512) | 0, k = (h & 511) * 3;
+      for (let j = 0; j < 3; j++) px[i * 4 + j] = BG[j] + (LUT[k + j] - BG[j]) * v;
+    }
+    px[i * 4 + 3] = 255;
+  }
+  return px;
+}
+// поток j = Re·∇Im − Im·∇Re (обтекание вихрей); знак — направление закрутки
+function flow(F) {
+  const { re, im, size } = F, S = 24, out = [];
+  let mx = 0;
+  for (let gy = 0; gy < S; gy++) for (let gx = 0; gx < S; gx++) {
+    const x = Math.min(size - 2, Math.max(1, Math.floor((gx + 0.5) / S * size))), y = Math.min(size - 2, Math.max(1, Math.floor((gy + 0.5) / S * size))), i = y * size + x;
+    const rx = re[i + 1] - re[i - 1], ry = re[i + size] - re[i - size], ix = im[i + 1] - im[i - 1], iy = im[i + size] - im[i - size];
+    const jx = re[i] * ix - im[i] * rx, jy = re[i] * iy - im[i] * ry, m = Math.hypot(jx, jy);
+    if (m > mx) mx = m;
+    out.push((x + 0.5) / size, 1 - (y + 0.5) / size, jx, -jy, m, rx * iy - ry * ix);   // в координатах экрана
+  }
+  const a = new Float32Array(out);
+  for (let k = 0; k < a.length; k += 6) a[k + 4] = mx ? a[k + 4] / mx : 0;
+  return a;
+}
+
+/* ---------- спектр файла: окно Блэкмана 4096, дополнение нулями до 8192, интерполяция пика ---------- */
+const fre = new Float64Array(FFT_N), fim = new Float64Array(FFT_N), win = new Float64Array(WIN), rev = new Uint32Array(FFT_N);
+const cosT = new Float64Array(FFT_N / 2), sinT = new Float64Array(FFT_N / 2), dB = new Float32Array(FFT_N / 2);
+let hsum = 0;
+(function () {
+  const bits = Math.log2(FFT_N);
+  for (let i = 0; i < WIN; i++) {
+    const u = TWO_PI * i / (WIN - 1);
+    win[i] = 0.42 - 0.5 * Math.cos(u) + 0.08 * Math.cos(2 * u); hsum += win[i];
+  }
+  for (let i = 0; i < FFT_N; i++) {
+    let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r;
+  }
+  for (let i = 0; i < FFT_N / 2; i++) { cosT[i] = Math.cos(TWO_PI * i / FFT_N); sinT[i] = Math.sin(TWO_PI * i / FFT_N); }
+})();
+function fft() {
+  for (let i = 0; i < FFT_N; i++) { const j = rev[i]; if (j > i) { let t = fre[i]; fre[i] = fre[j]; fre[j] = t; t = fim[i]; fim[i] = fim[j]; fim[j] = t; } }
+  for (let size = 2; size <= FFT_N; size <<= 1) {
+    const half = size >> 1, step = FFT_N / size;
+    for (let i = 0; i < FFT_N; i += size) for (let j = 0; j < half; j++) {
+      const k = j * step, l = i + j + half, wr = cosT[k], wi = -sinT[k];
+      const tr = wr * fre[l] - wi * fim[l], ti = wr * fim[l] + wi * fre[l];
+      fre[l] = fre[i + j] - tr; fim[l] = fim[i + j] - ti; fre[i + j] += tr; fim[i + j] += ti;
+    }
+  }
+}
+function peaksAt(t, P) {
+  if (!pcm) return [];
+  const start = Math.round(t * sr) - WIN / 2;
+  for (let i = 0; i < FFT_N; i++) { const j = start + i; fre[i] = i < WIN && j >= 0 && j < pcm.length ? pcm[j] * win[i] : 0; fim[i] = 0; }
+  fft();
+  const norm = 2 / hsum, binW = sr / FFT_N;
+  for (let k = 0; k < FFT_N / 2; k++) dB[k] = 20 * Math.log10(Math.hypot(fre[k], fim[k]) * norm + 1e-12);
+  const lo = Math.max(2, Math.ceil(P.fmin / binW)), hi = Math.min(FFT_N / 2 - 2, Math.floor(P.fmax / binW));
+  let top = -Infinity;
+  for (let k = lo; k <= hi; k++) if (dB[k] > top) top = dB[k];
+  if (!(top > -90)) return [];
+  const floor = Math.max(top - 40, -90), cand = [];       // пики не слабее 40 дБ от главного
+  for (let k = lo; k <= hi; k++) {
+    const b = dB[k];
+    if (b > floor && b >= dB[k - 1] && b > dB[k + 1]) {
+      const a = dB[k - 1], c = dB[k + 1], d = a - 2 * b + c, p = d < 0 ? 0.5 * (a - c) / d : 0;
+      cand.push({ f: (k + p) * binW, db: b - 0.25 * (a - c) * p });
+    }
+  }
+  cand.sort((x, y) => y.db - x.db);
+  const pick = [];
+  for (const c of cand) {
+    if (pick.length >= P.K) break;
+    if (pick.every(p => Math.abs(p.f - c.f) > 3 * sr / WIN)) pick.push(c);
+  }
+  const ref = pick.length ? pick[0].db : 0;
+  for (const p of pick) p.w = P.useWeights ? Math.pow(10, (p.db - ref) / 20) : 1;
+  return pick.sort((x, y) => x.f - y.f);
+}
+
+function modesFor(list, C) {
+  return list.map(p => Object.assign({}, p, pickMode(p.f, C)));
+}
+
+function frame(msg) {
+  const P = msg.params, phi = P.phi * Math.PI / 180;
+  let comps = msg.t != null ? peaksAt(msg.t, P) : msg.comps.map(f => ({ f, w: 1 }));
+  comps = modesFor(comps, P.C);
+  const F = field(G, comps, phi);
+  last = F;
+  const V = vortices(F, true);
+  const img = render(F, P.view);
+  const vort = new Float32Array(V.list);
+  const fl = P.flow ? flow(F) : null;
+  const thumbs = [];
+  if (P.thumbs) for (const c of comps) {
+    const T = field(TH, [{ n: c.n, m: c.m, w: 1 }], phi);
+    thumbs.push(render(T, P.view));
+  }
+  const tr = [img.buffer, vort.buffer].concat(thumbs.map(t => t.buffer));
+  if (fl) tr.push(fl.buffer);
+  self.postMessage({
+    type: 'frame', id: msg.id, t: msg.t, comps, img, size: G, vort, flow: fl, thumbs, th: TH,
+    stats: { plus: V.plus, minus: V.minus, angle: V.plus + V.minus ? V.angleSum / (V.plus + V.minus) : null, share: V.plus + V.minus ? V.inRange / (V.plus + V.minus) : null, flat: F.flat }
+  }, tr);
+}
+
+async function batch(msg) {
+  cancel = false;
+  const P = msg.params, phi = P.phi * Math.PI / 180, rows = [], cache = new Map();
+  let times;
+  if (msg.seq) times = msg.seq.map((_, i) => i * P.step);
+  else {
+    const dur = pcm ? pcm.length / sr : 0;
+    times = [];
+    for (let t = 0; t < dur && times.length < 20000; t += P.hop) times.push(t);
+  }
+  const total = times.length;
+  let lastPost = 0;
+  for (let i = 0; i < total; i++) {
+    if (cancel) { self.postMessage({ type: 'batchDone', cancelled: true }); return; }
+    const t = times[i];
+    let comps = msg.seq ? msg.seq[i].map(f => ({ f, w: 1 })) : peaksAt(t, P);
+    comps = modesFor(comps, P.C);
+    const key = comps.map(c => c.n + ':' + c.m + ':' + Math.round(c.w * 20)).sort().join(',');
+    let st = cache.get(key);
+    if (!st) {
+      const V = vortices(field(G, comps, phi), false);
+      st = { plus: V.plus, minus: V.minus, angle: V.plus + V.minus ? V.angleSum / (V.plus + V.minus) : null, share: V.plus + V.minus ? V.inRange / (V.plus + V.minus) : null };
+      if (cache.size > 3000) cache.clear();
+      cache.set(key, st);
+    }
+    rows.push({ t, comps: comps.map(c => ({ f: c.f, db: c.db, n: c.n, m: c.m, cents: c.cents, w: c.w })), plus: st.plus, minus: st.minus, angle: st.angle, share: st.share });
+    if (i % 8 === 7) {
+      const now = Date.now();
+      if (now - lastPost > 150) { self.postMessage({ type: 'progress', done: i + 1, total }); lastPost = now; }
+      await new Promise(r => setTimeout(r, 0));     // даём потоку принять «Стоп» и запросы кадров
+    }
+  }
+  self.postMessage({ type: 'batchDone', rows, seq: !!msg.seq });
+}
+
+/* ---------- узловые линии каналов (marching squares) ---------- */
+function contours(arr, size, ch, out) {
+  for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) {
+    if (out.length >= 300000 * 5) return;
+    const i = y * size + x, v = [arr[i], arr[i + 1], arr[i + size + 1], arr[i + size]];
+    const P = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], pts = [];
+    for (let e = 0; e < 4; e++) {
+      const a = v[e], b = v[(e + 1) & 3];
+      if ((a > 0) !== (b > 0)) {
+        const f = a / (a - b), A = P[e], B = P[(e + 1) & 3];
+        pts.push(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f);
+      }
+    }
+    const k = 1 / size, h = 0.5 / size;
+    for (let p = 0; p + 3 < pts.length; p += 4) out.push(ch, pts[p] * k + h, pts[p + 1] * k + h, pts[p + 2] * k + h, pts[p + 3] * k + h);
+  }
+}
+
+self.onmessage = function (e) {
+  const msg = e.data;
+  if (msg.type === 'pcm') { pcm = new Float32Array(msg.buffer); sr = msg.sr; self.postMessage({ type: 'pcmReady' }); }
+  else if (msg.type === 'unload') { pcm = null; }
+  else if (msg.type === 'frame') frame(msg);
+  else if (msg.type === 'batch') batch(msg);
+  else if (msg.type === 'cancel') cancel = true;
+  else if (msg.type === 'contours') {
+    const out = [];
+    if (last) { contours(last.re, last.size, 1, out); if (!last.flat) contours(last.im, last.size, 2, out); }
+    const a = new Float32Array(out);
+    self.postMessage({ type: 'contours', data: a }, [a.buffer]);
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'chladni_vortex_v1';
+  var MAX_FILE = 200 * 1024 * 1024, MAX_DUR = 15 * 60, SR = 22050;
+  var MAX_PER_FRAME = 10, MAX_FRAMES = 2000;
+  var C_LIGHT = 299792458;
+
+  /* ---------- настройки (с проверкой всего, что прочитано) ---------- */
+  function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
+  var PLATE2 = Math.round(1000 * Math.log(8) / Math.log(80));   // положение ползунка для C = 2 Гц
+  var S = { phi: 90, plate: PLATE2, view: 'phase', vort: true, flow: false, K: 5, fmin: 60, fmax: 1500, weights: true, hop: 0.1,
+            text: '432 528', unit: 'hz', step: 0.5, mult: 1, speed: 1 };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    S.phi = clamp(saved.phi, 0, 180, 90);
+    S.plate = clamp(saved.plate, 0, 1000, PLATE2);
+    S.view = ['phase', 'channels', 'spin'].indexOf(saved.view) >= 0 ? saved.view : 'phase';
+    S.vort = saved.vort !== false; S.flow = saved.flow === true;
+    S.K = Math.round(clamp(saved.K, 1, 8, 5));
+    S.fmin = clamp(saved.fmin, 20, 10000, 60); S.fmax = clamp(saved.fmax, 40, 10000, 1500);
+    S.weights = saved.weights !== false;
+    S.hop = [0.05, 0.1, 0.2, 0.5].indexOf(saved.hop) >= 0 ? saved.hop : 0.1;
+    if (typeof saved.text === 'string') S.text = saved.text.slice(0, 20000);
+    S.unit = saved.unit === 'nm' ? 'nm' : 'hz';
+    S.step = clamp(saved.step, 0.02, 60, 0.5);
+    S.mult = clamp(saved.mult, 0.001, 1000, 1);
+  } catch (e) {}
+  var saveTimer = 0;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 300);
+  }
+  function plateC() { return S.plate === PLATE2 ? 2 : 0.25 * Math.pow(80, S.plate / 1000); }   // 0,25 … 20 Гц, по умолчанию ровно 2
+
+  /* ---------- свет: перенос частоты на целое число октав в 380–780 нм ---------- */
+  function lightOf(f) {
+    if (!(f > 0)) return null;
+    var k = 0, nm = C_LIGHT / f * 1e9;
+    while (nm > 780 && k < 80) { nm /= 2; k++; }
+    while (nm < 380 && k > -80) { nm *= 2; k--; }
+    return { nm: nm, oct: k, rgb: nmToRgb(nm) };
+  }
+  function nmToRgb(nm) {
+    var R = 0, G = 0, B = 0;
+    if (nm < 440) { R = -(nm - 440) / 60; B = 1; } else if (nm < 490) { G = (nm - 440) / 50; B = 1; }
+    else if (nm < 510) { G = 1; B = -(nm - 510) / 20; } else if (nm < 580) { R = (nm - 510) / 70; G = 1; }
+    else if (nm < 645) { R = 1; G = -(nm - 645) / 65; } else R = 1;
+    var f = nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40 : nm > 700 ? 0.3 + 0.7 * (780 - nm) / 80 : 1;
+    return [R, G, B].map(function (c) { return Math.round(255 * Math.pow(Math.max(0, c * f), 0.8)); });
+  }
+  function nmToHz(nm) { return C_LIGHT / (nm * 1e-9) / Math.pow(2, 40); }
+  function frac(r) {
+    if (!(r > 0)) return '';
+    for (var d = 1; d <= 16; d++) { var n = Math.round(r * d); if (n > 0 && Math.abs(n / d - r) / r < 0.005) return n + '/' + d; }
+    return '';
+  }
+
+  /* ---------- разбор текста частот ---------- */
+  function parseFrames(text, unit, mult) {
+    var lines = String(text).split(/[\r\n|]+/), frames = [], bad = [];
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li].replace(/(\d),(\d)/g, '$1.$2').trim();
+      if (!line) continue;
+      if (frames.length >= MAX_FRAMES) break;
+      var vals = [];
+      if (line !== '-') line.split(/[\s;,]+/).forEach(function (tok) {
+        if (!tok || tok === '-') return;
+        var v = Number(tok);
+        if (!isFinite(v)) { if (bad.length < 3) bad.push(tok.slice(0, 20)); return; }
+        var f = unit === 'nm' ? (v >= 100 && v <= 2000 ? nmToHz(v) : NaN) : v;
+        f *= mult;
+        if (!(f >= 1 && f <= 20000)) { if (bad.length < 3) bad.push(tok.slice(0, 20)); return; }
+        if (vals.length < MAX_PER_FRAME) vals.push(f);
+      });
+      frames.push(vals);
+    }
+    return { frames: frames, bad: bad };
+  }
+
+  /* ---------- фоновый поток ---------- */
+  var worker, busy = false, pending = null, reqId = 0;
+  (function () {
+    var url = URL.createObjectURL(new Blob([$('workerSrc').textContent], { type: 'application/javascript' }));
+    worker = new Worker(url);
+    window.addEventListener('pagehide', function () { URL.revokeObjectURL(url); });
+  })();
+  worker.onerror = function (e) {
+    busy = false; pending = null;
+    showErr('Ошибка расчёта: ' + (e && e.message || 'неизвестно'));
+  };
+  function send(msg, tr) {
+    if (busy) { pending = { msg: msg, tr: tr }; return; }
+    busy = true; worker.postMessage(msg, tr || []);
+  }
+  var batchRunning = false, contourResolve = null;
+  worker.onmessage = function (e) {
+    var m = e.data;
+    if (m.type === 'frame') {
+      busy = false;
+      drawFrame(m);
+      if (pending) { var p = pending; pending = null; send(p.msg, p.tr); }
+    } else if (m.type === 'progress') {
+      $('batchBar').style.width = (100 * m.done / m.total).toFixed(1) + '%';
+      $('batchInfo').textContent = 'Кадр ' + m.done + ' из ' + m.total + '…';
+    } else if (m.type === 'batchDone') {
+      batchRunning = false;
+      $('batchBtn').textContent = 'Анализировать';
+      if (m.cancelled) { $('batchInfo').textContent = 'Остановлено.'; $('batchBar').style.width = '0'; return; }
+      $('batchBar').style.width = '100%';
+      rows = m.rows; rowsSeq = m.seq;
+      $('tableCsvBtn').disabled = !rows.length;
+      var vs = rows.reduce(function (a, r) { return a + r.plus + r.minus; }, 0);
+      $('batchInfo').textContent = 'Готово: ' + rows.length + ' кадров, в среднем ' + (rows.length ? Math.round(vs / rows.length) : 0) + ' вихрей на кадр. Нажмите на ленту, чтобы открыть кадр.';
+      drawTimeline();
+    } else if (m.type === 'pcmReady') {
+      refresh();
+    } else if (m.type === 'contours' && contourResolve) {
+      contourResolve(m.data); contourResolve = null;
+    }
+  };
+
+  /* ---------- состояние источника ---------- */
+  var mode = 'freq';               // 'freq' | 'file'
+  var frames = [[432, 528]], frameIdx = 0;
+  var fileLoaded = false, duration = 0, playing = false, objUrl = null, fileBase = 'chladni';
+  var rows = [], rowsSeq = false;
+  var lastFrame = null;
+  var player = $('player');
+  try { player.preservesPitch = true; player.mozPreservesPitch = true; player.webkitPreservesPitch = true; } catch (e) {}
+
+  function params(thumbs) {
+    return { phi: S.phi, C: plateC(), view: S.view, flow: S.flow, K: S.K, fmin: Math.min(S.fmin, S.fmax - 10), fmax: S.fmax,
+             useWeights: S.weights, thumbs: thumbs !== false, hop: S.hop, step: S.step };
+  }
+  function refresh(thumbs) {
+    if (mode === 'file') {
+      if (!fileLoaded) return;
+      send({ type: 'frame', id: ++reqId, t: player.currentTime || 0, params: params(thumbs) });
+    } else {
+      send({ type: 'frame', id: ++reqId, comps: frames[frameIdx] || [], params: params(thumbs) });
+    }
+  }
+
+  /* ---------- рисование ---------- */
+  var view = $('view'), vctx = view.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  function fitCanvas() {
+    var w = Math.round(Math.min(1280, (view.clientWidth || 640) * (window.devicePixelRatio || 1)));
+    if (w > 0 && view.width !== w) { view.width = w; view.height = w; if (lastFrame) paint(); }
+  }
+  function drawFrame(m) {
+    lastFrame = m;
+    paint();
+    if (m.thumbs && m.thumbs.length === m.comps.length) drawMosaic(m);
+    else if (!m.comps.length) $('mosaic').textContent = '';
+    showStats(m);
+  }
+  function paint() {
+    var m = lastFrame, W = view.width;
+    if (buf.width !== m.size) { buf.width = m.size; buf.height = m.size; }
+    bctx.putImageData(new ImageData(m.img, m.size, m.size), 0, 0);
+    vctx.imageSmoothingEnabled = S.view !== 'channels';
+    vctx.drawImage(buf, 0, 0, W, W);
+    if (S.vort && m.vort.length) {
+      var n = m.vort.length / 4, r = n > 1500 ? Math.max(1.2, W / 420) : Math.max(2.2, W / 200);
+      vctx.lineWidth = Math.max(1, W / 500);
+      for (var k = 0; k < m.vort.length; k += 4) {
+        vctx.strokeStyle = m.vort[k + 2] > 0 ? '#ffb347' : '#5ad1ff';
+        vctx.beginPath(); vctx.arc(m.vort[k] * W, m.vort[k + 1] * W, r, 0, 6.2832); vctx.stroke();
+      }
+    }
+    if (S.flow && m.flow) {
+      var a = m.flow, L = W / 24 * 0.42;
+      vctx.lineWidth = Math.max(1, W / 420);
+      for (var i = 0; i < a.length; i += 6) {
+        var mag = a[i + 4]; if (mag < 0.02) continue;
+        var x = a[i] * W, y = a[i + 1] * W, h = Math.hypot(a[i + 2], a[i + 3]); if (!h) continue;
+        var dx = a[i + 2] / h * L, dy = a[i + 3] / h * L;
+        vctx.strokeStyle = vctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.6 * Math.sqrt(mag)).toFixed(2) + ')';
+        vctx.beginPath(); vctx.moveTo(x - dx, y - dy); vctx.lineTo(x + dx, y + dy); vctx.stroke();
+        var an = Math.atan2(dy, dx), al = L * 0.55;
+        vctx.beginPath(); vctx.moveTo(x + dx, y + dy);
+        vctx.lineTo(x + dx - al * Math.cos(an - 0.45), y + dy - al * Math.sin(an - 0.45));
+        vctx.lineTo(x + dx - al * Math.cos(an + 0.45), y + dy - al * Math.sin(an + 0.45));
+        vctx.closePath(); vctx.fill();
+      }
+    }
+  }
+  function drawMosaic(m) {
+    var box = $('mosaic');
+    while (box.children.length > m.comps.length) box.removeChild(box.lastChild);
+    for (var i = 0; i < m.comps.length; i++) {
+      var fig = box.children[i];
+      if (!fig) {
+        fig = document.createElement('figure');
+        var c = document.createElement('canvas'); c.width = m.th; c.height = m.th;
+        fig.appendChild(c); fig.appendChild(document.createElement('figcaption'));
+        box.appendChild(fig);
+      }
+      var cv = fig.firstChild, cm = m.comps[i];
+      cv.getContext('2d').putImageData(new ImageData(m.thumbs[i], m.th, m.th), 0, 0);
+      fig.lastChild.textContent = cm.f.toFixed(1) + ' Гц\n(' + cm.n + ', ' + cm.m + ')';
+    }
+  }
+  function fmtCents(c) { return (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(0) + '¢'; }
+  function showStats(m) {
+    var st = m.stats;
+    $('sVort').textContent = m.comps.length ? st.plus + ' / ' + st.minus : '—';
+    $('sCharge').textContent = m.comps.length ? (st.plus - st.minus > 0 ? '+' : '') + (st.plus - st.minus) : '—';
+    $('sAngle').textContent = st.angle == null ? '—' : st.angle.toFixed(1) + '°';
+    $('sShare').textContent = st.share == null ? '—' : Math.round(st.share * 100) + '%';
+    var body = $('compBody'); body.textContent = '';
+    var f1 = m.comps.length ? m.comps[0].f : 0, clipped = false;
+    m.comps.forEach(function (c) {
+      var tr = document.createElement('tr'), L = lightOf(c.f);
+      if (c.clipped) clipped = true;
+      var cells = [c.f.toFixed(2), (c.db != null ? c.db.toFixed(0) + ' дБ' : '') + (c.w < 0.999 ? ' · ' + c.w.toFixed(2) : ''),
+                   '(' + c.n + ', ' + c.m + ')', fmtCents(c.cents), f1 ? (c.f / f1).toFixed(4) + (frac(c.f / f1) ? ' ≈ ' + frac(c.f / f1) : '') : ''];
+      cells.forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      var td = document.createElement('td');
+      if (L) {
+        var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = 'rgb(' + L.rgb.join(',') + ')';
+        td.appendChild(sw); td.appendChild(document.createTextNode(L.nm.toFixed(1) + ' нм (' + L.oct + ' окт)'));
+      }
+      tr.appendChild(td);
+      body.appendChild(tr);
+    });
+    var note = [];
+    if (!m.comps.length) note.push(mode === 'file' ? 'В этом месте нет заметных пиков (тишина или шум).' : 'Пустой кадр (пауза).');
+    if (st.flat) note.push('При φ = 0° или 180° каналы сливаются в один, вихрей нет.');
+    if (clipped) note.push('Часть частот выше предела пластины: возьмите C побольше, иначе узор упрётся в разрешение.');
+    if (m.t != null) note.push('Момент ' + fmtTime(m.t, true) + '.');
+    else if (frames.length > 1) note.push('Кадр ' + (frameIdx + 1) + ' из ' + frames.length + '.');
+    $('fieldNote').textContent = note.join(' ');
+  }
+  function updateLegend() {
+    var L = $('legend'); L.textContent = '';
+    var items = S.view === 'phase' ? [['Цвет — фаза, яркость — амплитуда', null]]
+      : S.view === 'channels' ? [['канал 1 (Re)', '#ffd27f'], ['канал 2 (Im)', '#7fffd4'], ['пересечение', '#fff']]
+      : [['закрутка против часовой', '#ff8a5c'], ['по часовой', '#5ab0ff']];
+    if (S.vort) items.push(['вихрь +1', '#ffb347'], ['вихрь −1', '#5ad1ff']);
+    items.forEach(function (it) {
+      var s = document.createElement('span');
+      if (it[1]) { var i = document.createElement('i'); i.style.background = it[1]; s.appendChild(i); }
+      s.appendChild(document.createTextNode(it[0])); L.appendChild(s);
+    });
+  }
+
+  /* ---------- лента кадров ---------- */
+  var tl = $('timeline'), tctx = tl.getContext('2d'), cursorT = null;
+  var tlCache = document.createElement('canvas'), cctx = tlCache.getContext('2d');
+  function tlSize() {
+    var w = Math.round((tl.clientWidth || 720) * (window.devicePixelRatio || 1)), h = Math.round(170 * (window.devicePixelRatio || 1));
+    if (tl.width !== w || tl.height !== h) { tl.width = w; tl.height = h; }
+  }
+  function rowsSpan() { return rows.length ? rows[rows.length - 1].t + (rowsSeq ? S.step : S.hop) : 1; }
+  // лента рисуется один раз в запасной холст, при проигрывании поверх двигается только курсор
+  function drawTimeline() {
+    tlSize();
+    tlCache.width = tl.width; tlCache.height = tl.height;
+    var t0 = tctx; tctx = cctx;
+    drawTimelineBody();
+    tctx = t0;
+    drawCursor();
+  }
+  function drawCursor() {
+    var W = tl.width, H = tl.height;
+    tctx.drawImage(tlCache, 0, 0);
+    if (cursorT != null && rows.length) {
+      var x = cursorT / rowsSpan() * W;
+      tctx.strokeStyle = '#fff'; tctx.lineWidth = Math.max(1, W / 700);
+      tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, H); tctx.stroke();
+    }
+  }
+  function drawTimelineBody() {
+    var W = tl.width, H = tl.height, top = H * 0.58;
+    tctx.fillStyle = '#0b0414'; tctx.fillRect(0, 0, W, H);
+    if (!rows.length) {
+      tctx.fillStyle = '#b399d4'; tctx.font = Math.round(H / 12) + 'px sans-serif';
+      tctx.fillText('Лента появится после анализа', 10, H / 2);
+      return;
+    }
+    var span = rowsSpan(), fl = Infinity, fh = 0, vmax = 1;
+    rows.forEach(function (r) { r.comps.forEach(function (c) { if (c.f < fl) fl = c.f; if (c.f > fh) fh = c.f; }); vmax = Math.max(vmax, r.plus, r.minus); });
+    if (!(fh > fl)) { fl = fl / 1.5 || 50; fh = fh * 1.5 || 2000; }
+    var lfl = Math.log(fl / 1.05), lfh = Math.log(fh * 1.05), bw = Math.max(1, W / rows.length);
+    tctx.strokeStyle = 'rgba(179,153,212,.25)'; tctx.beginPath(); tctx.moveTo(0, top); tctx.lineTo(W, top);
+    var mid = top + (H - top) / 2; tctx.moveTo(0, mid); tctx.lineTo(W, mid); tctx.stroke();
+    rows.forEach(function (r) {
+      var x = r.t / span * W;
+      r.comps.forEach(function (c) {
+        var L = lightOf(c.f), y = top - 4 - (Math.log(c.f) - lfl) / (lfh - lfl) * (top - 8);
+        tctx.fillStyle = L ? 'rgb(' + L.rgb.join(',') + ')' : '#fff';
+        tctx.globalAlpha = 0.35 + 0.65 * Math.min(1, c.w);
+        tctx.fillRect(x, y - 1.5, Math.max(2, bw), 3);
+      });
+      tctx.globalAlpha = 1;
+      var hp = r.plus / vmax * (H - top) / 2 * 0.95, hm = r.minus / vmax * (H - top) / 2 * 0.95;
+      tctx.fillStyle = '#ffb347'; tctx.fillRect(x, mid - hp, Math.max(1, bw), hp);
+      tctx.fillStyle = '#5ad1ff'; tctx.fillRect(x, mid, Math.max(1, bw), hm);
+    });
+    tctx.font = Math.round(H / 15) + 'px sans-serif';
+    [[Math.round(fh) + ' Гц', H / 12 + 2], [Math.round(fl) + ' Гц', top - 6], ['вихри: до ' + vmax + ' (+1 вверх, −1 вниз)', top + H / 13]].forEach(function (l) {
+      var w = tctx.measureText(l[0]).width;
+      tctx.fillStyle = 'rgba(11,4,20,.75)'; tctx.fillRect(2, l[1] - H / 15, w + 6, H / 15 + 4);
+      tctx.fillStyle = '#e6d6ff'; tctx.fillText(l[0], 5, l[1]);
+    });
+  }
+  function rowAt(t) {
+    if (!rows.length) return null;
+    var lo = 0, hi = rows.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (rows[mid].t <= t) lo = mid; else hi = mid - 1; }
+    return { r: rows[lo], i: lo };
+  }
+  function describe(r) {
+    var f1 = r.comps.length ? r.comps[0].f : 0;
+    return fmtTime(r.t, true) + ' · ' + (r.comps.length ? r.comps.map(function (c) { return c.f.toFixed(1); }).join(', ') + ' Гц' : 'пауза') +
+      (r.comps.length > 1 ? ' · соотношения ' + r.comps.slice(1).map(function (c) { var q = c.f / f1; return frac(q) || q.toFixed(3); }).join(', ') : '') +
+      ' · вихри +' + r.plus + ' / −' + r.minus + (r.angle != null ? ' · угол ' + r.angle.toFixed(1) + '°' : '');
+  }
+  var tlDrag = false;
+  function tlPick(e) {
+    if (!rows.length) return;
+    var rect = tl.getBoundingClientRect(), t = Math.max(0, (e.clientX - rect.left) / rect.width) * rowsSpan();
+    var hit = rowAt(t); if (!hit) return;
+    $('readout').textContent = describe(hit.r);
+    if (e.type === 'pointermove' && !tlDrag) return;
+    cursorT = hit.r.t;
+    if (rowsSeq) {
+      if (mode !== 'freq') setMode('freq');
+      frameIdx = Math.min(hit.i, frames.length - 1); refresh();
+    } else if (fileLoaded) {
+      if (mode !== 'file') setMode('file');
+      player.currentTime = Math.min(hit.r.t, duration); updateTime(); refresh();
+    }
+    drawCursor();
+  }
+  tl.addEventListener('pointerdown', function (e) { tlDrag = true; try { tl.setPointerCapture(e.pointerId); } catch (x) {} tlPick(e); });
+  tl.addEventListener('pointermove', tlPick);
+  tl.addEventListener('pointerup', function () { tlDrag = false; });
+  tl.addEventListener('pointercancel', function () { tlDrag = false; });
+
+  /* ---------- источник: частоты ---------- */
+  function showErr(t) { $(mode === 'file' ? 'fileErr' : 'freqErr').textContent = t; }
+  function applyText() {
+    var mult = MWnum($('mult').value);
+    if (!(mult > 0 && mult <= 1000)) { $('freqErr').textContent = 'Множитель гармоники должен быть больше 0.'; return false; }
+    var r = parseFrames($('freqText').value, $('unit').value, mult);
+    S.text = $('freqText').value.slice(0, 20000); S.unit = $('unit').value; S.mult = mult; save();
+    if (!r.frames.length || !r.frames.some(function (f) { return f.length; })) {
+      $('freqErr').textContent = r.bad.length ? 'Не понял: ' + r.bad.join(', ') + (S.unit === 'nm' ? ' (нужно 100–2000 нм)' : ' (нужно 1–20000 Гц)') : 'Введите хотя бы одну частоту.';
+      return false;
+    }
+    $('freqErr').textContent = r.bad.length ? 'Пропущено: ' + r.bad.join(', ') : '';
+    frames = r.frames; if (frameIdx >= frames.length) frameIdx = 0;
+    if (rowsSeq) { rows = []; $('tableCsvBtn').disabled = true; drawTimeline(); }
+    return true;
+  }
+  function MWnum(s) { var v = window.MW && MW.csv ? MW.csv.num(s) : Number(String(s).replace(',', '.')); return v; }
+  $('showBtn').addEventListener('click', function () { stopSeq(); if (applyText()) { frameIdx = 0; refresh(); } });
+  $('freqText').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('showBtn').click(); });
+  $('step').addEventListener('change', function () { var v = MWnum($('step').value); if (v >= 0.02 && v <= 60) { S.step = v; save(); } else $('step').value = S.step; });
+
+  var seqTimer = 0;
+  function stopSeq() { clearInterval(seqTimer); seqTimer = 0; $('seqPlay').textContent = '▶ Кадры'; }
+  $('seqPlay').addEventListener('click', function () {
+    if (seqTimer) { stopSeq(); return; }
+    if (!applyText()) return;
+    if (frames.length < 2) { $('freqErr').textContent = 'Для анимации нужно хотя бы два кадра (строки или «|»).'; return; }
+    $('seqPlay').textContent = '⏸ Кадры';
+    seqTimer = setInterval(function () {
+      frameIdx = (frameIdx + 1) % frames.length;
+      if (rows.length && rowsSeq) { cursorT = frameIdx * S.step; drawCursor(); }
+      refresh();
+    }, Math.max(40, S.step * 1000));
+  });
+
+  // пресеты Organic Studio: seq — частоты через запятую, 0 — пауза
+  (function () {
+    var sel = $('organic'), ps = {};
+    try { ps = JSON.parse(localStorage.getItem('organicPresets') || '{}') || {}; } catch (e) {}
+    Object.keys(ps).slice(0, 500).forEach(function (name) {
+      var o = document.createElement('option'); o.value = name; o.textContent = name.slice(0, 80); sel.appendChild(o);
+    });
+    if (sel.options.length < 2) sel.options[0].textContent = '— пресетов нет —';
+    sel.addEventListener('change', function () {
+      var p = ps[sel.value]; if (!p || typeof p.seq !== 'string') return;
+      var vals = p.seq.split(',').slice(0, MAX_FRAMES).map(function (s) { var v = Number(s.trim()); return v > 0 && v <= 20000 ? +v.toFixed(3) : '-'; });
+      while (vals.length && vals[vals.length - 1] === '-') vals.pop();
+      $('freqText').value = vals.join('\n');
+      $('unit').value = 'hz'; $('mult').value = '1';
+      var st = Number(p.step); if (st >= 0.02 && st <= 60) { S.step = st; $('step').value = st; }
+      stopSeq(); if (applyText()) { frameIdx = 0; refresh(); }
+      sel.value = '';
+    });
+  })();
+
+  /* ---------- источник: аудиофайл ---------- */
+  function fmtTime(s, tenth) {
+    if (!isFinite(s) || s < 0) s = 0;
+    var m = Math.floor(s / 60), r = s - m * 60;
+    return String(m).padStart(2, '0') + ':' + (tenth ? r.toFixed(1).padStart(4, '0') : String(Math.floor(r)).padStart(2, '0'));
+  }
+  function updateTime() {
+    $('tCur').textContent = fmtTime(player.currentTime, true);
+    if (duration > 0 && !seeking) $('seek').value = Math.round(player.currentTime / duration * 1000);
+    if (rows.length && !rowsSeq) { cursorT = player.currentTime; drawCursor(); }
+  }
+  function unloadFile() {
+    pauseFile();
+    player.removeAttribute('src'); try { player.load(); } catch (e) {}
+    if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+    fileLoaded = false; duration = 0;
+    worker.postMessage({ type: 'unload' });
+    $('playBtn').disabled = true; $('seek').disabled = true;
+    $('openBtn').textContent = 'Открыть файл';
+    $('fileName').textContent = 'Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 15 минут)';
+    $('tCur').textContent = '00:00.0'; $('tDur').textContent = '00:00';
+    if (!rowsSeq) { rows = []; $('tableCsvBtn').disabled = true; drawTimeline(); }
+  }
+  $('openBtn').addEventListener('click', function () {
+    if (fileLoaded) { unloadFile(); return; }
+    $('fileInput').value = ''; $('fileInput').click();
+  });
+  $('fileInput').addEventListener('change', function () {
+    var f = $('fileInput').files && $('fileInput').files[0];
+    if (f) loadFile(f);
+  });
+  function waitMeta() {
+    return new Promise(function (res) {
+      var done = function () { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); clearTimeout(t); res(); };
+      var t = setTimeout(done, 10000);
+      player.addEventListener('loadedmetadata', done); player.addEventListener('error', done);
+    });
+  }
+  function decode(buf) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var ctx = new OAC(1, 1, SR);
+    return new Promise(function (res, rej) {
+      var p = ctx.decodeAudioData(buf, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+  }
+  async function loadFile(f) {
+    $('fileErr').textContent = '';
+    if (f.size > MAX_FILE) { $('fileErr').textContent = 'Файл больше 200 МБ.'; return; }
+    unloadFile();
+    $('fileName').textContent = 'Читаю «' + f.name.slice(0, 80) + '»…';
+    try {
+      objUrl = URL.createObjectURL(f);
+      player.src = objUrl;
+      await waitMeta();
+      if (player.error) throw new Error('браузер не умеет играть этот формат');
+      if (isFinite(player.duration) && player.duration > MAX_DUR + 1) throw new Error('файл длиннее 15 минут');
+      var ab = await decode(await f.arrayBuffer());
+      if (ab.duration > MAX_DUR + 1) throw new Error('файл длиннее 15 минут');
+      var n = ab.length, mono = new Float32Array(n), chs = ab.numberOfChannels;
+      for (var c = 0; c < chs; c++) { var d = ab.getChannelData(c); for (var i = 0; i < n; i++) mono[i] += d[i] / chs; }
+      duration = ab.duration; ab = null;
+      worker.postMessage({ type: 'pcm', buffer: mono.buffer, sr: SR }, [mono.buffer]);
+      fileLoaded = true;
+      fileBase = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').slice(0, 60) || 'audio';
+      $('fileName').textContent = f.name.slice(0, 120);
+      $('tDur').textContent = fmtTime(duration);
+      $('playBtn').disabled = false; $('seek').disabled = false;
+      $('openBtn').textContent = 'Выгрузить файл';
+      if (!rowsSeq) { rows = []; $('tableCsvBtn').disabled = true; drawTimeline(); }
+      player.currentTime = 0; updateTime();
+    } catch (e) {
+      unloadFile();
+      $('fileErr').textContent = 'Не удалось открыть файл: ' + (e && e.message || e);
+    }
+  }
+  function pauseFile() {
+    if (!playing) return;
+    playing = false; player.pause(); $('playBtn').textContent = '▶';
+    refresh();
+  }
+  $('playBtn').addEventListener('click', function () {
+    if (!fileLoaded) return;
+    if (playing) { pauseFile(); return; }
+    stopSeq();
+    if (mode !== 'file') setMode('file');
+    player.playbackRate = S.speed;
+    player.play().then(function () {
+      playing = true; $('playBtn').textContent = '❚❚'; loop();
+    }, function (e) { $('fileErr').textContent = 'Не удалось запустить: ' + (e && e.message || e); });
+  });
+  player.addEventListener('ended', function () { playing = false; $('playBtn').textContent = '▶'; updateTime(); });
+  var lastThumb = 0;
+  function loop() {
+    if (!playing) return;
+    requestAnimationFrame(loop);
+    updateTime();
+    if (!busy && mode === 'file') {
+      var now = performance.now(), th = now - lastThumb > 300;
+      if (th) lastThumb = now;
+      refresh(th);
+    }
+  }
+  var seeking = false;
+  $('seek').addEventListener('pointerdown', function () { seeking = true; });
+  $('seek').addEventListener('input', function () {
+    var t = $('seek').value / 1000 * duration;
+    $('tCur').textContent = fmtTime(t, true);
+    if (!playing) { player.currentTime = t; refresh(); }
+  });
+  $('seek').addEventListener('change', function () {
+    seeking = false;
+    player.currentTime = $('seek').value / 1000 * duration; updateTime(); refresh();
+  });
+  Array.prototype.forEach.call($('speedSeg').children, function (b) {
+    b.addEventListener('click', function () {
+      S.speed = Number(b.dataset.v); player.playbackRate = S.speed;
+      Array.prototype.forEach.call($('speedSeg').children, function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  for (var k = 1; k <= 8; k++) { var o = document.createElement('option'); o.value = k; o.textContent = k; $('peaksK').appendChild(o); }
+  function readAnalysis() {
+    S.K = Math.round(clamp($('peaksK').value, 1, 8, 5));
+    var a = MWnum($('fmin').value), b = MWnum($('fmax').value);
+    if (a >= 20 && a <= 10000) S.fmin = a; else $('fmin').value = S.fmin;
+    if (b >= 40 && b <= 10000 && b > S.fmin + 10) S.fmax = b; else $('fmax').value = S.fmax;
+    S.weights = $('useWeights').checked;
+    save(); if (!playing) refresh();
+  }
+  ['peaksK', 'fmin', 'fmax', 'useWeights'].forEach(function (id) { $(id).addEventListener('change', readAnalysis); });
+
+  /* ---------- вкладки и поле ---------- */
+  function setMode(m) {
+    mode = m;
+    $('tabFreq').classList.toggle('on', m === 'freq'); $('tabFile').classList.toggle('on', m === 'file');
+    $('pageFreq').classList.toggle('hidden', m !== 'freq'); $('pageFile').classList.toggle('hidden', m !== 'file');
+    if (m === 'freq') { pauseFile(); refresh(); } else { stopSeq(); if (fileLoaded) refresh(); }
+  }
+  $('tabFreq').addEventListener('click', function () { setMode('freq'); });
+  $('tabFile').addEventListener('click', function () { setMode('file'); });
+
+  function setPhi(v) {
+    S.phi = Math.round(clamp(v, 0, 180, 90)); $('phi').value = S.phi; $('phiVal').textContent = S.phi + '°';
+    document.querySelectorAll('[data-phi]').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.phi) === S.phi); });
+    save(); if (!playing) refresh();
+  }
+  $('phi').addEventListener('input', function () { setPhi($('phi').value); });
+  document.querySelectorAll('[data-phi]').forEach(function (b) { b.addEventListener('click', function () { setPhi(b.dataset.phi); }); });
+  function setPlate(v) {
+    S.plate = Math.round(clamp(v, 0, 1000, PLATE2)); $('plate').value = S.plate;
+    var c = plateC(); $('plateVal').textContent = c < 1 ? c.toFixed(2) : c.toFixed(1);
+    save(); if (!playing) refresh();
+  }
+  $('plate').addEventListener('input', function () { setPlate($('plate').value); });
+  Array.prototype.forEach.call($('viewSeg').children, function (b) {
+    b.addEventListener('click', function () {
+      S.view = b.dataset.v; save();
+      Array.prototype.forEach.call($('viewSeg').children, function (x) { x.classList.toggle('on', x === b); });
+      updateLegend(); if (!playing) refresh();
+    });
+  });
+  $('showVort').addEventListener('change', function () { S.vort = $('showVort').checked; save(); updateLegend(); if (lastFrame) paint(); });
+  $('showFlow').addEventListener('change', function () { S.flow = $('showFlow').checked; save(); if (!playing) refresh(); });
+
+  /* ---------- покадровый анализ ---------- */
+  $('hop').addEventListener('change', function () { S.hop = Number($('hop').value); save(); });
+  $('batchBtn').addEventListener('click', function () {
+    if (batchRunning) { worker.postMessage({ type: 'cancel' }); return; }
+    var msg = { type: 'batch', params: params(false) };
+    if (mode === 'file') {
+      if (!fileLoaded) { showErr('Сначала откройте аудиофайл.'); return; }
+    } else {
+      if (!applyText()) return;
+      if (frames.length < 2) { $('freqErr').textContent = 'Для покадрового анализа нужно несколько кадров (строки или «|»), или откройте аудиофайл.'; return; }
+      msg.seq = frames;
+    }
+    batchRunning = true; rows = []; $('tableCsvBtn').disabled = true;
+    $('batchBtn').textContent = 'Стоп'; $('batchBar').style.width = '0'; $('batchInfo').textContent = 'Считаю…';
+    worker.postMessage(msg);
+  });
+  function num(v, d) { return v == null || !isFinite(v) ? '' : String(+v.toFixed(d)).replace('.', ','); }
+  function saveCsv(name, rowsOut) {
+    var text = '\uFEFF' + MW.csv.stringify(rowsOut, ';');     // в таблицах только числа и наши подписи
+    return MW.saveFile(name, new Blob([text], { type: 'text/csv;charset=utf-8' }), { share: true });
+  }
+  $('tableCsvBtn').addEventListener('click', function () {
+    if (!rows.length) return;
+    var K = rows.reduce(function (a, r) { return Math.max(a, r.comps.length); }, 1);
+    var head = ['Время, с'];
+    for (var i = 1; i <= K; i++) head.push('f' + i + ', Гц', 'дБ' + i, 'n' + i, 'm' + i, 'Отстройка' + i + ', ¢', 'f' + i + '/f1', 'Дробь' + i);
+    head.push('Вихри +1', 'Вихри −1', 'Всего', 'Заряд', 'Угол средний, °', 'Доля 70–110°, %', 'φ, °', 'C, Гц');
+    var out = [head], C = plateC();
+    rows.forEach(function (r) {
+      var line = [num(r.t, 3)], f1 = r.comps.length ? r.comps[0].f : 0;
+      for (var i = 0; i < K; i++) {
+        var c = r.comps[i];
+        if (c) line.push(num(c.f, 3), num(c.db, 1), c.n, c.m, num(c.cents, 1), num(c.f / f1, 5), frac(c.f / f1));
+        else line.push('', '', '', '', '', '', '');
+      }
+      line.push(r.plus, r.minus, r.plus + r.minus, r.plus - r.minus, num(r.angle, 2), r.share == null ? '' : num(r.share * 100, 1), S.phi, num(C, 3));
+      out.push(line);
+    });
+    saveCsv((rowsSeq ? 'posledovatelnost' : fileBase) + '-vihri-kadry.csv', out);
+  });
+  $('vortCsvBtn').addEventListener('click', function () {
+    var m = lastFrame; if (!m || !m.vort.length) { MW.alert('В этом кадре нет вихрей.'); return; }
+    var out = [['x (0..1)', 'y (0..1, вверх)', 'Заряд', 'Угол каналов, °']];
+    for (var k = 0; k < m.vort.length; k += 4) out.push([num(m.vort[k], 5), num(1 - m.vort[k + 1], 5), m.vort[k + 2] > 0 ? 1 : -1, num(m.vort[k + 3], 2)]);
+    saveCsv('vihri-kadr.csv', out);
+  });
+  $('lineCsvBtn').addEventListener('click', function () {
+    if (!lastFrame) return;
+    new Promise(function (res) { contourResolve = res; worker.postMessage({ type: 'contours' }); }).then(function (a) {
+      if (!a.length) { MW.alert('Узловых линий нет.'); return; }
+      var out = [['Канал', 'x1', 'y1', 'x2', 'y2']];
+      for (var k = 0; k < a.length; k += 5) out.push([a[k] === 1 ? 'Re' : 'Im', num(a[k + 1], 5), num(a[k + 2], 5), num(a[k + 3], 5), num(a[k + 4], 5)]);
+      saveCsv('uzlovye-linii.csv', out);
+    });
+  });
+  $('pngBtn').addEventListener('click', function () {
+    view.toBlob(function (b) { if (b) MW.saveFile('vihri-hladni.png', b, { share: true }); }, 'image/png');
+  });
+
+  /* ---------- старт ---------- */
+  $('freqText').value = S.text; $('unit').value = S.unit; $('mult').value = S.mult; $('step').value = S.step;
+  $('peaksK').value = S.K; $('fmin').value = S.fmin; $('fmax').value = S.fmax; $('useWeights').checked = S.weights;
+  $('hop').value = String(S.hop); $('showVort').checked = S.vort; $('showFlow').checked = S.flow;
+  Array.prototype.forEach.call($('viewSeg').children, function (x) { x.classList.toggle('on', x.dataset.v === S.view); });
+  $('phi').value = S.phi; $('phiVal').textContent = S.phi + '°';
+  document.querySelectorAll('[data-phi]').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.phi) === S.phi); });
+  $('plate').value = S.plate; $('plateVal').textContent = plateC().toFixed(plateC() < 1 ? 2 : 1);
+  updateLegend();
+  window.addEventListener('resize', function () { fitCanvas(); drawTimeline(); });
+  window.addEventListener('pagehide', function () { if (objUrl) URL.revokeObjectURL(objUrl); });
+  fitCanvas(); drawTimeline();
+  if (applyText()) refresh();
+})();
+</script>
+<script src="../pages.js"></script>
+<script src="../menu.js"></script>
+<script src="../sw-register.js"></script>
+</body>
+</html>
