@@ -112,7 +112,7 @@
           <button type="button" id="openBtn">Открыть файл</button>
           <button type="button" id="playBtn" class="fit" disabled>▶</button>
         </div>
-        <div class="fname" id="fileName">Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 15 минут)</div>
+        <div class="fname" id="fileName">Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 40 минут)</div>
         <input type="range" id="seek" min="0" max="1000" step="1" value="0" disabled>
         <div class="time"><span id="tCur">00:00.0</span><span id="tDur">00:00</span></div>
         <div class="row">
@@ -573,7 +573,8 @@ self.onmessage = function (e) {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'chladni_vortex_v1';
-  var MAX_FILE = 200 * 1024 * 1024, MAX_DUR = 15 * 60, SR = 22050;
+  // до 15 минут файл хранится с частотой 22 050 Гц (анализ до 11 кГц), длиннее — 11 025 Гц (до 5,5 кГц), чтобы хватило памяти телефона
+  var MAX_FILE = 200 * 1024 * 1024, MAX_DUR = 40 * 60, LONG_DUR = 15 * 60, SR = 22050, SR_LONG = 11025;
   var MAX_PER_FRAME = 10, MAX_FRAMES = 2000;
   var C_LIGHT = 299792458;
 
@@ -707,7 +708,7 @@ self.onmessage = function (e) {
   function refresh(thumbs) {
     if (mode === 'file') {
       if (!fileLoaded) return;
-      send({ type: 'frame', id: ++reqId, t: player.currentTime || 0, params: params(thumbs) });
+      send({ type: 'frame', id: ++reqId, t: nowT(), params: params(thumbs) });
     } else {
       send({ type: 'frame', id: ++reqId, comps: frames[frameIdx] || [], params: params(thumbs) });
     }
@@ -903,7 +904,7 @@ self.onmessage = function (e) {
       frameIdx = Math.min(hit.i, frames.length - 1); refresh();
     } else if (fileLoaded) {
       if (mode !== 'file') setMode('file');
-      player.currentTime = Math.min(hit.r.t, duration); updateTime(); refresh();
+      seekTo(Math.min(hit.r.t, duration)); refresh();
     }
     drawCursor();
   }
@@ -974,19 +975,20 @@ self.onmessage = function (e) {
     return String(m).padStart(2, '0') + ':' + (tenth ? r.toFixed(1).padStart(4, '0') : String(Math.floor(r)).padStart(2, '0'));
   }
   function updateTime() {
-    $('tCur').textContent = fmtTime(player.currentTime, true);
-    if (duration > 0 && !seeking) $('seek').value = Math.round(player.currentTime / duration * 1000);
-    if (rows.length && !rowsSeq) { cursorT = player.currentTime; drawCursor(); }
+    var t = nowT();
+    $('tCur').textContent = fmtTime(t, true);
+    if (duration > 0 && !seeking) $('seek').value = Math.round(t / duration * 1000);
+    if (rows.length && !rowsSeq) { cursorT = t; drawCursor(); }
   }
   function unloadFile() {
     pauseFile();
     player.removeAttribute('src'); try { player.load(); } catch (e) {}
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-    fileLoaded = false; duration = 0;
+    fileLoaded = false; duration = 0; curT = 0; canPlay = false;
     worker.postMessage({ type: 'unload' });
     $('playBtn').disabled = true; $('seek').disabled = true;
     $('openBtn').textContent = 'Открыть файл';
-    $('fileName').textContent = 'Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 15 минут)';
+    $('fileName').textContent = 'Файл не выбран (WAV, MP3, M4A, OGG, FLAC; до 40 минут)';
     $('tCur').textContent = '00:00.0'; $('tDur').textContent = '00:00';
     if (!rowsSeq) { rows = []; $('tableCsvBtn').disabled = true; drawTimeline(); }
   }
@@ -998,49 +1000,111 @@ self.onmessage = function (e) {
     var f = $('fileInput').files && $('fileInput').files[0];
     if (f) loadFile(f);
   });
+  // Время анализа: у файла, который WebView не может проиграть, оно задаётся только перемоткой
+  var curT = 0, canPlay = false;
+  function nowT() { return canPlay ? (player.currentTime || 0) : curT; }
+  function seekTo(t) {
+    curT = Math.max(0, Math.min(duration, t));
+    if (canPlay) { try { player.currentTime = curT; } catch (e) {} }
+    updateTime();
+  }
   function waitMeta() {
     return new Promise(function (res) {
       var done = function () { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); clearTimeout(t); res(); };
-      var t = setTimeout(done, 10000);
+      var t = setTimeout(done, 8000);
       player.addEventListener('loadedmetadata', done); player.addEventListener('error', done);
     });
   }
-  function decode(buf) {
-    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    var ctx = new OAC(1, 1, SR);
+  // Декодирование с запасными путями: телефонные WebView иногда не берут файл одним способом, но берут другим
+  function decodeWith(ctx, buf) {
     return new Promise(function (res, rej) {
       var p = ctx.decodeAudioData(buf, res, rej);
       if (p && p.then) p.then(res, rej);
     });
   }
+  async function decodeAny(buf, rate) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ways = [];
+    if (OAC) ways.push(function () { return { ctx: new OAC(1, 1, rate) }; });
+    if (OAC) ways.push(function () { return { ctx: new OAC(1, 1, 44100) }; });
+    if (AC) ways.push(function () { return { ctx: new AC({ mwBrowser: true }), close: true }; });   // обычный контекст браузера (в APK — не нативный)
+    var lastErr = null;
+    for (var i = 0; i < ways.length; i++) {
+      var w = null;
+      try {
+        w = ways[i]();
+        var ab = await decodeWith(w.ctx, buf.slice(0));
+        if (w.close && w.ctx.close) w.ctx.close().catch(function () {});
+        if (ab && ab.length) return ab;
+      } catch (e) {
+        lastErr = e;
+        if (w && w.close && w.ctx.close) w.ctx.close().catch(function () {});
+      }
+    }
+    var name = lastErr && lastErr.name ? lastErr.name + ': ' : '';
+    throw new Error('не удалось декодировать звук (' + name + (lastErr && lastErr.message || 'формат не поддерживается') + ')');
+  }
+  // Моно и нужная частота: среднее по каналам, при понижении частоты — сглаживание и линейная интерполяция
+  function toMono(ab, rate) {
+    var n = ab.length, chs = ab.numberOfChannels, src = new Float32Array(n);
+    for (var c = 0; c < chs; c++) { var d = ab.getChannelData(c); for (var i = 0; i < n; i++) src[i] += d[i] / chs; }
+    if (ab.sampleRate === rate) return src;
+    var ratio = ab.sampleRate / rate, m = Math.max(1, Math.floor(n / ratio)), out = new Float32Array(m);
+    var sh = 0;
+    if (ratio > 1.01) {                                    // скользящее среднее шириной ≈ ratio: убирает наложение частот
+      var wdt = Math.max(1, Math.round(ratio)), acc = 0, sm = new Float32Array(n);
+      for (var j = 0; j < n; j++) { acc += src[j]; if (j >= wdt) acc -= src[j - wdt]; sm[j] = acc / Math.min(j + 1, wdt); }
+      src = sm; sh = (wdt - 1) / 2;
+    }
+    for (var k = 0; k < m; k++) {
+      var x = Math.min(n - 1, k * ratio + sh), x0 = Math.floor(x), f = x - x0, x1 = Math.min(n - 1, x0 + 1);
+      out[k] = src[x0] * (1 - f) + src[x1] * f;
+    }
+    return out;
+  }
   async function loadFile(f) {
     $('fileErr').textContent = '';
     if (f.size > MAX_FILE) { $('fileErr').textContent = 'Файл больше 200 МБ.'; return; }
+    if (f.size === 0) { $('fileErr').textContent = 'Файл пустой (0 байт). Если он лежит в облаке, сначала скачайте его на телефон.'; return; }
     unloadFile();
+    var step = 'чтение';
     $('fileName').textContent = 'Читаю «' + f.name.slice(0, 80) + '»…';
     try {
       objUrl = URL.createObjectURL(f);
       player.src = objUrl;
       await waitMeta();
-      if (player.error) throw new Error('браузер не умеет играть этот формат');
-      if (isFinite(player.duration) && player.duration > MAX_DUR + 1) throw new Error('файл длиннее 15 минут');
-      var ab = await decode(await f.arrayBuffer());
-      if (ab.duration > MAX_DUR + 1) throw new Error('файл длиннее 15 минут');
-      var n = ab.length, mono = new Float32Array(n), chs = ab.numberOfChannels;
-      for (var c = 0; c < chs; c++) { var d = ab.getChannelData(c); for (var i = 0; i < n; i++) mono[i] += d[i] / chs; }
-      duration = ab.duration; ab = null;
-      worker.postMessage({ type: 'pcm', buffer: mono.buffer, sr: SR }, [mono.buffer]);
-      fileLoaded = true;
+      var metaDur = !player.error && isFinite(player.duration) ? player.duration : NaN;
+      if (metaDur > MAX_DUR + 1) throw new Error('файл длиннее 40 минут');
+      var rate = metaDur > LONG_DUR ? SR_LONG : SR;
+      var buf = await f.arrayBuffer();
+      step = 'декодирование';
+      $('fileName').textContent = 'Декодирую «' + f.name.slice(0, 80) + '»…';
+      var ab = await decodeAny(buf, rate);
+      buf = null;
+      if (ab.duration > MAX_DUR + 1) throw new Error('файл длиннее 40 минут');
+      if (ab.duration > LONG_DUR) rate = SR_LONG;
+      step = 'подготовка';
+      var mono = toMono(ab, rate);
+      ab = null;
+      duration = mono.length / rate;
+      worker.postMessage({ type: 'pcm', buffer: mono.buffer, sr: rate }, [mono.buffer]);
+      fileLoaded = true; curT = 0;
+      canPlay = !player.error && player.readyState > 0;
       fileBase = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').slice(0, 60) || 'audio';
-      $('fileName').textContent = f.name.slice(0, 120);
+      $('fileName').textContent = f.name.slice(0, 120) + (rate === SR_LONG ? ' · длинный файл: анализ до 5 кГц' : '');
       $('tDur').textContent = fmtTime(duration);
-      $('playBtn').disabled = false; $('seek').disabled = false;
+      $('playBtn').disabled = !canPlay; $('seek').disabled = false;
       $('openBtn').textContent = 'Выгрузить файл';
+      if (!canPlay) $('fileErr').textContent = 'Звук этого файла плеер телефона не проигрывает, но анализ, перемотка и покадровый разбор работают.';
       if (!rowsSeq) { rows = []; $('tableCsvBtn').disabled = true; drawTimeline(); }
-      player.currentTime = 0; updateTime();
+      seekTo(0);
     } catch (e) {
       unloadFile();
-      $('fileErr').textContent = 'Не удалось открыть файл: ' + (e && e.message || e);
+      var msg = e && e.message || String(e);
+      if (e && e.name === 'NotReadableError') msg = 'нет доступа к файлу (выберите его заново или скопируйте в «Загрузки»)';
+      else if (e && (e.name === 'RangeError' || /memory|allocation/i.test(msg))) msg = 'не хватило памяти телефона (попробуйте файл короче)';
+      $('fileErr').textContent = 'Не удалось открыть файл (' + step + '): ' + msg;
     }
   }
   function pauseFile() {
@@ -1049,7 +1113,7 @@ self.onmessage = function (e) {
     refresh();
   }
   $('playBtn').addEventListener('click', function () {
-    if (!fileLoaded) return;
+    if (!fileLoaded || !canPlay) return;
     if (playing) { pauseFile(); return; }
     stopSeq();
     if (mode !== 'file') setMode('file');
@@ -1075,11 +1139,11 @@ self.onmessage = function (e) {
   $('seek').addEventListener('input', function () {
     var t = $('seek').value / 1000 * duration;
     $('tCur').textContent = fmtTime(t, true);
-    if (!playing) { player.currentTime = t; refresh(); }
+    if (!playing) { seekTo(t); refresh(); }
   });
   $('seek').addEventListener('change', function () {
     seeking = false;
-    player.currentTime = $('seek').value / 1000 * duration; updateTime(); refresh();
+    seekTo($('seek').value / 1000 * duration); refresh();
   });
   Array.prototype.forEach.call($('speedSeg').children, function (b) {
     b.addEventListener('click', function () {
