@@ -435,12 +435,37 @@
   /* ===================== Экспорт / импорт всех данных (синхронизация файлом) ===================== */
   var FORMAT = 'midi-bells-backup';
   var MAX_IMPORT_BYTES = 20 * 1024 * 1024, MAX_IMPORT_KEYS = 5000;
+  // Только ключи страниц midi. На сайте localStorage общий для всех проектов на meweryk.github.io,
+  // поэтому без списка в файл попадали чужие данные. mw_native_rate не переносим: он свой у каждого устройства.
+  // Новый ключ на странице — добавить сюда, иначе он не попадёт в экспорт.
+  var MW_KEYS = {
+    savedFrequencyLists: 1,                                          // index (генератор частот)
+    savedFrequencySets: 1,                                           // kolokol0018
+    organicPresets: 1,                                               // OrganicStudioFinal
+    vortex_lib: 1,                                                   // Vortex-gen
+    handpan_settings: 1, handpan_user_presets_v1: 1,                 // Handpan
+    Helmholtz_Ayurvedic_Matrices: 1,                                 // HelmgoltzFormGenDrop
+    spectraDatabase: 1,                                              // Raman-ir-uv
+    spector_ray_cm: 1,                                               // Spector_bin
+    binG_record: 1,                                                  // binGenCod90
+    dna_saved_sequences_v1: 1, dna_saved_sequences_v2: 1, dna_saved_sequences: 1, dna_ir_spectrum_v1: 1, // dna
+    flicker_presets: 1, flicker_frequency: 1, flicker_colors_seq: 1, // genCvetZvukPro
+    flicker_frequencies_seq: 1, flicker_volumes_seq: 1, flicker_sound_enabled: 1,
+    tuner_log_v1: 1, tuner_ref_v1: 1,                                // tuner
+    mw_audio_settings_v1: 1                                          // native.js (настройки звука)
+  };
+  var MW_KEY_PREFIXES = ['Helmholtz_Order_'];
+  function isMwKey(k) {
+    if (Object.prototype.hasOwnProperty.call(MW_KEYS, k)) return true;
+    for (var i = 0; i < MW_KEY_PREFIXES.length; i++) if (k.indexOf(MW_KEY_PREFIXES[i]) === 0) return true;
+    return false;
+  }
   function collect() {
     var data = {}, n = 0;
     if (!LS) return { data: data, count: 0 };
     for (var i = 0; i < LS.length; i++) {
       var k = LS.key(i);
-      if (typeof k !== 'string' || k.length > MAX_KEY) continue;
+      if (typeof k !== 'string' || k.length > MAX_KEY || !isMwKey(k)) continue;
       var v = LS.getItem(k);
       if (v == null || v.length > MAX_VALUE) continue;
       data[k] = v; n++;
@@ -474,6 +499,7 @@
         var v = obj.data[k];
         if (n >= MAX_IMPORT_KEYS || k.length === 0 || k.length > MAX_KEY || typeof v !== 'string' || v.length > MAX_VALUE) return;
         if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+        if (!isMwKey(k)) return;                          // старые файлы могли содержать чужие ключи — не загружаем их
         out[k] = v; n++;
       });
       return { data: out, count: n, exported: obj.exported, app: obj.app, source: obj.source };
