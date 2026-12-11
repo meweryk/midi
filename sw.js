@@ -50,6 +50,7 @@ const LEGACY_PAGES = [
   '/midi/container/genCvetZvukPro.html',
   '/midi/container/Optifreq.html',
   '/midi/container/hladni.html',
+  '/midi/container/chladni-vortex.html',
   '/midi/container/dna.html',
   '/midi/container/Raman-ir-uv.html',
   '/midi/container/converter-A.html',

@@ -3,7 +3,7 @@
    Новая страница = одна строка здесь. Пути считаются от корня проекта (папка midi). */
 /* ВЕРСИЯ ПРИЛОЖЕНИЯ — единственное место, где её нужно менять при каждой выкладке.
    Читают: sw.js (имя кеша и обновление), меню (подпись внизу). */
-self.MW_VERSION = '20.3';
+self.MW_VERSION = '20.4';
 
 self.MW_PAGES = [
   { group: 'Звук и генераторы', items: [
@@ -23,6 +23,7 @@ self.MW_PAGES = [
   { group: 'Свет, физика и ДНК', items: [
     { path: 'container/genCvetZvukPro.html', title: 'Свет + Звук' },
     { path: 'container/hladni.html', title: 'Фигуры Хладни' },
+    { path: 'container/chladni-vortex.html', title: 'Вихри Хладни (два канала)' },
     { path: 'container/dna.html', title: 'ДНК-волна' }
   ]},
   { group: 'Спектры и конвертеры', items: [
