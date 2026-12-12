@@ -145,6 +145,7 @@
         .rod-stat { background: rgba(0,0,0,.3); border: 1px solid #333; border-radius: 4px; padding: 5px 7px; }
         .rod-stat span { display: block; font-size: 10px; color: var(--muted, #b399d4); }
         .rod-stat b { font-size: 12px; color: var(--text, #f0e6ff); word-break: break-word; }
+        #pairPanel[data-model=mew] .pair-phys, #pairPanel[data-model=phys] .pair-mew { display: none !important; }
         .rod-hint { font-size: 11px; color: var(--muted, #b399d4); margin-top: 8px; line-height: 1.4; }
     </style>
     <script src="../splash.js"></script>
@@ -161,6 +162,9 @@
             <button class="view-btn" onclick="setView('Z')">ВИД Z (плоскость XY)</button>
             <button class="view-btn" onclick="setView('X')">ВИД X</button>
             <button class="view-btn" onclick="setView('Y')">ВИД Y</button>
+            <button class="view-btn" onclick="setZoom(viewZoom / 1.4)">−</button>
+            <button class="view-btn" id="zoomV" onclick="setZoom(1)" title="Сбросить масштаб">×1</button>
+            <button class="view-btn" onclick="setZoom(viewZoom * 1.4)">+</button>
         </div>
     </div>
 
@@ -246,12 +250,16 @@
     <div class="rod-panel" id="pairPanel" hidden>
         <div class="rod-head"><b>ДВА КОЛЬЦА ПОД 90°: ВЕКТОР B ИЗ ТОЧКИ</b></div>
         <div class="rod-grid">
-            <div><label for="pairWhere">ОТКУДА ВЕКТОР</label>
-                <select id="pairWhere"><option value="c">из центра</option><option value="up">над центром</option><option value="down">под центром</option></select></div>
-            <div class="rod-checks"><label><input type="checkbox" id="pairVol"> петли в точках вокруг</label>
+            <div><label for="pairModel">МОДЕЛЬ ВЫСОТЫ Z</label>
+                <select id="pairModel"><option value="mew">модель mew (не физическая)</option><option value="phys">физическая (Био–Савар)</option></select></div>
+            <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label></div></div>
+            <div class="pair-phys"><label for="pairH">ВЫСОТА ТОЧКИ h: <span id="pairHV"></span></label>
+                <input type="range" id="pairH" min="-0.9" max="0.9" step="0.05"></div>
+            <div class="rod-checks"><label class="pair-phys"><input type="checkbox" id="pairVol"> петли в точках вокруг</label>
                 <label><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
         </div>
-        <div class="rod-hint">Жёлтое кольцо — канал L (его ось X), голубое — канал R (ось Y). Зелёная петля — путь конца вектора магнитной индукции B, длина вектора = сила поля в точке. В центре вектор лежит в плоскости XY: вид сверху (кнопка «Вид Z») — это фигура Лиссажу. Над центром и под центром у поля появляется составляющая по Z, и петли наклоняются: сверху в одну сторону, снизу в другую. Маленькие петли — то же самое в точках вокруг центра; чем ярче, тем сильнее поле. Аура — действующая сила поля по всему объёму за окно звука: цвет меняется на каждом удвоении силы (слои), от тёмно-синего (в 8 раз слабее, чем в центре) до белого (в 8 раз сильнее, у самих проводов). Поворачивайте картинку пальцем, чтобы увидеть объём.</div>
+        <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.</div>
+        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке (0,25; 0,25; h) рядом с центром и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. При h = 0 вектор лежит в плоскости XY, при h &gt; 0 конец поднимается с одной стороны и опускается с другой, при h &lt; 0 наоборот. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. Маленькие петли — поле в точках вокруг центра. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы. Поворачивайте картинку пальцем.</div>
     </div>
 
     <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
@@ -1343,10 +1351,16 @@ function rodPanelVisibility() {
     if (q) q.hidden = !(is3DMode && pairMode === 2);
 }
 function pairBindUI() {
-    const sel = document.getElementById('pairWhere'), vol = document.getElementById('pairVol');
-    sel.value = PAIR.where; vol.checked = PAIR.vol;
-    sel.addEventListener('change', () => { PAIR.where = sel.value; if (!animId) renderStaticFrame(); });
-    vol.addEventListener('change', () => { PAIR.vol = vol.checked; if (!animId) renderStaticFrame(); });
+    const panel = document.getElementById('pairPanel'), sel = document.getElementById('pairModel');
+    const vol = document.getElementById('pairVol'), inv = document.getElementById('pairInv');
+    const hh = document.getElementById('pairH'), hv = document.getElementById('pairHV');
+    const redraw = () => { if (!animId) renderStaticFrame(); };
+    const showH = () => { hv.textContent = fmtNum(PAIR.h, 2); };
+    sel.value = PAIR.model; panel.dataset.model = PAIR.model; vol.checked = PAIR.vol; inv.checked = PAIR.inv; hh.value = PAIR.h; showH();
+    sel.addEventListener('change', () => { PAIR.model = sel.value; panel.dataset.model = sel.value; redraw(); });
+    inv.addEventListener('change', () => { PAIR.inv = inv.checked; redraw(); });
+    hh.addEventListener('input', () => { PAIR.h = parseFloat(hh.value) || 0; PAIR.hp = null; showH(); redraw(); });
+    vol.addEventListener('change', () => { PAIR.vol = vol.checked; redraw(); });
     const pa = document.getElementById('pairAura'), ra = document.getElementById('rodAuraChk');
     pa.checked = AURA.pair; ra.checked = AURA.rod;
     pa.addEventListener('change', () => { AURA.pair = pa.checked; if (!animId) renderStaticFrame(); });
@@ -1439,12 +1453,7 @@ function rodBindUI() {
 // В самом центре b1 = (1,0,0), b2 = (0,1,0): вектор лежит в плоскости XY и рисует фигуру Лиссажу.
 // В точках над и под центром у поля кольца появляется составляющая по Z (знак меняется
 // при переходе через плоскость XY), поэтому петли там наклоняются вверх или вниз.
-const PAIR = { probes: null, main: null, ring1: null, ring2: null, where: 'c', vol: true };
-const PAIR_POINTS = {
-    c: [0, 0, 0],
-    up: [0.3, 0.3, 0.5],
-    down: [0.3, 0.3, -0.5]
-};
+const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0.5, hp: null, vol: false };
 function pairRing(axis, N) {
     const p = new Float64Array((N + 1) * 3);
     for (let i = 0; i <= N; i++) {
@@ -1468,8 +1477,6 @@ function pairInit() {
     PAIR.ring2 = pairRing('y', 256);
     const o = [0, 0, 0];
     rodField(PAIR.ring1, 0, 0, 0, o); PAIR.b0 = o[0];
-    PAIR.main = {};
-    for (const k in PAIR_POINTS) PAIR.main[k] = pairProbe(...PAIR_POINTS[k]);
     // «кокон» точек вокруг центра: три слоя по 6 точек
     PAIR.probes = [];
     for (const z of [-0.45, 0, 0.45]) {
@@ -1521,7 +1528,7 @@ function pairTrace(d, cx, cy, scale, q, datL, datR, k, color, width, vecColor) {
 // За окно звука берём средние <L²>, <R²>, <LR> и получаем действующее (RMS) значение
 // |B|² = <L²>|b1|² + 2<LR>(b1·b2) + <R²>|b2|² — где поле сильнее «пульсирует».
 // Цвет — слой (полоса по логарифму силы, шаг ×2), как изолинии в объёме.
-const AURA = { pair: true, rod: false, pairGrid: null, rodGrid: null, rodFor: null };
+const AURA = { pair: false, rod: false, pairGrid: null, rodGrid: null, rodFor: null };
 const AURA_COLORS = [[40, 20, 120], [90, 30, 200], [170, 40, 230], [240, 60, 170], [255, 140, 60], [255, 230, 120], [255, 255, 255]];
 let auraSeed = 12345;
 function auraRnd() { auraSeed = (auraSeed * 1103515245 + 12345) & 0x7fffffff; return auraSeed / 0x7fffffff; }
@@ -1631,7 +1638,40 @@ function auraRodGrid(m) {
     }
     return AURA.rodGrid;
 }
+// Модель mew (прежняя версия, без физики): Z = sin(4π·i/N + π·Bx)·mult·scaleZ,
+// mult = |B| или cos(|B|·π/2) при INV, scaleZ = 1,5 при INV; N = 1024 отсчёта окна.
+function pairMewZ(i, N, Bx, By) {
+    const R = Math.hypot(Bx, By);
+    const mult = PAIR.inv ? Math.max(0, Math.cos(R * Math.PI / 2)) : R;
+    return Math.sin((i / N) * Math.PI * 4 + Bx * Math.PI) * mult * (PAIR.inv ? 1.5 : 1.0);
+}
+function pairDrawMew(d, cx, cy, scale, datL, datR) {
+    drawReferenceCircle(d, cx, cy, scale);
+    if (AURA.pair) { auraDraw(d, cx, cy, scale, auraPairGrid(), auraStats(datL, datR), 1, 1); auraLegend(d); }
+    if (!datL || !datL.length) return;
+    const off = Math.max(0, datL.length - 1024);
+    datL = datL.subarray(off); datR = datR.subarray(off);
+    const N = datL.length;
+    d.strokeStyle = '#0f0'; d.lineWidth = 1.2; d.shadowColor = '#0f0'; d.shadowBlur = 4;
+    d.beginPath();
+    for (let i = 0; i < N; i++) {
+        const Bx = datL[i], By = datR[i];
+        const pt = project3D(Bx, By, pairMewZ(i, N, Bx, By), cx, cy, scale);
+        if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+    }
+    d.stroke(); d.shadowBlur = 0;
+    const n = N - 1, Bx = datL[n], By = datR[n], Bz = pairMewZ(n, N, Bx, By);
+    const o = project3D(0, 0, 0, cx, cy, scale), tip = project3D(Bx, By, Bz, cx, cy, scale);
+    d.beginPath(); d.strokeStyle = 'rgba(0, 255, 150, 0.9)'; d.lineWidth = 2;
+    d.moveTo(o.x, o.y); d.lineTo(tip.x, tip.y); d.stroke();
+    d.beginPath(); d.fillStyle = '#fff'; d.arc(tip.x, tip.y, 4, 0, Math.PI * 2); d.fill();
+    d.fillStyle = '#0cf'; d.font = '11px Courier New';
+    d.fillText('модель mew (не физическая)' + (PAIR.inv ? ', INV' : ''), 10, 18);
+    d.fillText(`|B| = ${Math.hypot(Bx, By, Bz).toFixed(3)}`, 10, 32);
+    d.fillText(`∠B = ${(Math.atan2(By, Bx) * 180 / Math.PI).toFixed(1)}°, Z = ${Bz.toFixed(3)}`, 10, 46);
+}
 function pairDraw(d, cx, cy, scale, datL, datR) {
+    if (PAIR.model === 'mew') return pairDrawMew(d, cx, cy, scale, datL, datR);
     pairInit();
     if (AURA.pair) { auraDraw(d, cx, cy, scale, auraPairGrid(), auraStats(datL, datR), 1, 1); auraLegend(d); }
     pairDrawRings(d, cx, cy, scale);
@@ -1649,8 +1689,9 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
             pairTrace(d, cx, cy, scale, q, datL, datR, 0.16, col, 1, `rgba(255,255,255,${a})`);
         }
     }
-    // главный вектор: из выбранной точки, длина = сила поля
-    const q = PAIR.main[PAIR.where] || PAIR.main.c;
+    // главный вектор: поле в точке (0,25; 0,25; h), нарисованное из центра (годограф); длина = сила поля
+    if (!PAIR.hp) { const pr = pairProbe(0.25, 0.25, PAIR.h); PAIR.hp = { p: [0, 0, 0], b1: pr.b1, b2: pr.b2, g: pr.g }; }
+    const q = PAIR.hp;
     d.shadowColor = '#0f0'; d.shadowBlur = 4;
     const r = pairTrace(d, cx, cy, scale, q, datL, datR, 0.85, '#0f0', 1.4, 'rgba(0,255,150,0.95)');
     d.shadowBlur = 0;
@@ -1672,9 +1713,12 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
     }
     const B = r.b, mag = Math.hypot(B[0], B[1], B[2]);
     const tilt = mag > 1e-6 ? Math.atan2(B[2], Math.hypot(B[0], B[1])) * 180 / Math.PI : 0;
-    const where = { c: 'центр', up: 'над центром', down: 'под центром' }[PAIR.where] || 'центр';
+    // наклон плоскости, в которой лежит конец вектора: нормаль n = b1 × b2
+    const b1 = q.b1, b2 = q.b2;
+    const nx = b1[1] * b2[2] - b1[2] * b2[1], ny = b1[2] * b2[0] - b1[0] * b2[2], nz = b1[0] * b2[1] - b1[1] * b2[0];
+    const plane = Math.acos(Math.min(1, Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1))) * 180 / Math.PI;
     d.fillStyle = '#0cf'; d.font = '11px Courier New';
-    d.fillText(`точка: ${where}`, 10, 18);
+    d.fillText(`физическая: поле в точке h = ${fmtNum(PAIR.h, 2)}, плоскость петли наклонена на ${plane.toFixed(1)}°`, 10, 18);
     d.fillText(`|B| = ${mag.toFixed(3)} (1 = поле в центре от 1 канала)`, 10, 32);
     d.fillText(`∠B = ${(Math.atan2(B[1], B[0]) * 180 / Math.PI).toFixed(1)}°, наклон к XY ${tilt.toFixed(1)}° (макс ${(tiltMax * 180 / Math.PI).toFixed(1)}°)`, 10, 46);
     d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 60);
@@ -1690,9 +1734,9 @@ function drawFrame(d, canvas, datL, datR, clear) {
     }
     d.fillRect(0, 0, canvas.width, canvas.height);
 
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const scale = canvas.width * 0.35;
+    const cx = canvas.width / 2 + viewPanX;
+    const cy = canvas.height / 2 + viewPanY;
+    const scale = canvas.width * 0.35 * viewZoom;
 
     if (is3DMode) {
         draw3DAxes(d, cx, cy, scale);
@@ -1724,9 +1768,9 @@ function renderStaticFrame() {
         d.fillStyle = '#000';
         d.fillRect(0, 0, canvas.width, canvas.height);
         if (is3DMode) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
-            const scale = canvas.width * 0.35;
+            const cx = canvas.width / 2 + viewPanX;
+            const cy = canvas.height / 2 + viewPanY;
+            const scale = canvas.width * 0.35 * viewZoom;
             draw3DAxes(d, cx, cy, scale);
             if (pairMode === 24) rodDraw(d, cx, cy, scale, null, null);
             else pairDraw(d, cx, cy, scale, null, null);
@@ -1761,6 +1805,13 @@ function toggle3DMode() {
     if (!animId) renderStaticFrame();
 }
 
+let viewZoom = 1, viewPanX = 0, viewPanY = 0;
+function setZoom(z, redraw = true) {
+    viewZoom = Math.max(0.5, Math.min(8, z));
+    if (viewZoom === 1 && redraw) { viewPanX = viewPanY = 0; }
+    const el = document.getElementById('zoomV'); if (el) el.textContent = '×' + fmtNum(viewZoom, 1);
+    if (redraw && !animId) renderStaticFrame();
+}
 function setup3DControls() {
     const canvas = document.getElementById('lissajous');
 
@@ -1789,13 +1840,27 @@ function setup3DControls() {
     window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
     window.addEventListener('mouseup', endDrag);
 
+    // два пальца: щипок — масштаб, сдвиг пальцев — перемещение картинки
+    let pinch = null;
+    const two = (e) => {
+        const a = e.touches[0], b = e.touches[1];
+        return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+    };
     canvas.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        if (e.touches.length === 1 && !pinch) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        else if (e.touches.length === 2) { isDragging = false; pinch = Object.assign(two(e), { z: viewZoom, px: viewPanX, py: viewPanY }); }
     }, { passive: true });
     window.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        if (pinch && e.touches.length === 2) {
+            const t = two(e);
+            setZoom(pinch.z * t.d / pinch.d, false);
+            viewPanX = pinch.px + (t.x - pinch.x); viewPanY = pinch.py + (t.y - pinch.y);
+            if (!animId) renderStaticFrame();
+        } else if (e.touches.length === 1 && !pinch) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
-    window.addEventListener('touchend', endDrag);
+    window.addEventListener('touchend', (e) => { if (!e.touches.length) pinch = null; endDrag(); });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(viewZoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    canvas.addEventListener('dblclick', () => { viewPanX = viewPanY = 0; setZoom(1); });
 }
 
 function visualize(anaL, anaR) {
