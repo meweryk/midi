@@ -89,7 +89,7 @@
   html[data-mw-page="Vortex-gen"] body > .panel { grid-column: 1; grid-row: 1 / -1; }
   html[data-mw-page="Vortex-gen"] body > :not(.panel):not(.mw-bar):not(.mw-scrim):not(.mw-drawer) { grid-column: 2; max-width: none; width: 100%; }
   html[data-mw-page="Vortex-gen"] .canvas-container { margin: 8px 0 0; max-width: none; }
-  html[data-mw-page="Vortex-gen"] .library { max-height: 260px; }
+  html[data-mw-page="Vortex-gen"] .library #lib { max-height: 260px; }
 
   /* ---------- Бинауральные ритмы ---------- */
   html[data-mw-page="SWB_Generator"] .container {
