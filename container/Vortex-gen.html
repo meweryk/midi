@@ -32,10 +32,15 @@
         .view-btn { background: #111; color: var(--accent); border: 1px solid var(--accent); padding: 5px 12px; font-size: 10px; cursor: pointer; border-radius: 3px; font-weight: bold; }
         .view-btn:hover { background: var(--accent); color: #000; }
 
-        .canvas-container { width: 100%; max-width: 500px; aspect-ratio: 1/1; margin: 20px 0; border: 1px solid #2929; position: relative; touch-action: none; }
+        .canvas-container { width: 100%; max-width: 500px; aspect-ratio: 1/1; margin: 6px 0 14px; border: 1px solid #2929; position: relative; touch-action: none; }
         canvas { width: 100%; height: 100%; display: block; background: #000; cursor: grab; }
         canvas:active { cursor: grabbing; }
-        .library { margin-top: 15px; border-top: 1px solid #333; padding-top: 10px; width: 100%; max-height: 150px; overflow-y: auto; }
+        .library { margin-top: 15px; border-top: 1px solid #333; padding-top: 10px; width: 100%; }
+        .library > summary { cursor: pointer; font-weight: bold; font-size: 12px; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; user-select: none; }
+        .library > summary::-webkit-details-marker { display: none; }
+        .library > summary::after { content: '▾'; transition: transform .2s; }
+        .library[open] > summary::after { transform: rotate(180deg); }
+        .library #lib { max-height: 220px; overflow-y: auto; }
         .preset-item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #111; font-size: 12px; align-items: center; }
         .status { font-size: 11px; color: #0cf; margin-top: 10px; word-break: break-all; border: 1px dotted #333; padding: 5px; border-radius: 4px; }
         .param-group { display: flex; gap: 5px; align-items: center; }
@@ -116,6 +121,13 @@
         .info-modal-content .close:hover {
             color: #fff;
         }
+        .file-row { margin-top: 12px; width: 100%; }
+        .file-ctl { display: flex; gap: 6px; align-items: center; }
+        .file-ctl button { height: 34px; min-width: 52px; }
+        .file-ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+        .file-ctl span { font-size: 11px; color: #0cf; white-space: nowrap; }
+        .file-info { font-size: 11px; color: #0cf; margin-top: 6px; line-height: 1.45; border: 1px dotted #333; padding: 5px; border-radius: 4px; word-break: break-word; }
+        .file-info b { color: var(--text, #f0e6ff); }
         /* Панель модели катушки Родина */
         .rod-panel { width: 100%; max-width: 500px; border: 1px solid var(--accent); border-radius: 6px; padding: 10px; box-sizing: border-box; background: var(--panel); margin-bottom: 12px; }
         .rod-panel[hidden] { display: none; }
@@ -141,6 +153,18 @@
     <link rel="stylesheet" href="../desktop.css">
 </head>
 <body>
+
+    <!-- Панель фиксации вида для 3D-режима -->
+    <div class="view-row" style="width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; flex-wrap: wrap; gap: 4px;">
+        <label style="font-size: 9px; color: var(--accent); margin-bottom: 0;">ФИКСАЦИЯ ВИДА:</label>
+        <div class="view-panel">
+            <button class="view-btn" onclick="setView('Z')">ВИД Z (плоскость XY)</button>
+            <button class="view-btn" onclick="setView('X')">ВИД X</button>
+            <button class="view-btn" onclick="setView('Y')">ВИД Y</button>
+        </div>
+    </div>
+
+    <div class="canvas-container"><canvas id="lissajous"></canvas></div>
 
     <div class="panel">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
@@ -202,21 +226,33 @@
             <input type="text" id="harmonics" value="0" placeholder="0 или 3/2, 6/5, 2.5, 5">
         </div>
         
-        <div class="status" id="status">READY</div>
-        <div class="library" id="lib"><b>БИБЛИОТЕКА:</b></div>
-    </div>
-
-    <!-- Панель фиксации вида для 3D-режима -->
-    <div style="width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-        <label style="font-size: 9px; color: var(--accent); margin-bottom: 0;">ФИКСАЦИЯ ВИДА:</label>
-        <div class="view-panel">
-            <button class="view-btn" onclick="setView('Z')">ВИД Z (плоскость XY)</button>
-            <button class="view-btn" onclick="setView('X')">ВИД X</button>
-            <button class="view-btn" onclick="setView('Y')">ВИД Y</button>
+        <div class="file-row">
+            <label>ЗВУК ИЗ ФАЙЛА (стерео: L и R — два канала катушки):</label>
+            <div class="file-ctl">
+                <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden>
+                <button type="button" id="fileBtn" class="btn-mode">ФАЙЛ…</button>
+                <button type="button" id="filePlay" disabled>▶</button>
+                <input type="range" id="fileSeek" min="0" max="1000" value="0" step="1" disabled>
+                <span id="fileTime">—</span>
+            </div>
+            <div class="file-info" id="fileInfo" hidden></div>
         </div>
+        <div class="status" id="status">READY</div>
+        <details class="library" id="libBox"><summary id="libHead">БИБЛИОТЕКА</summary><div id="lib"></div></details>
     </div>
 
-    <div class="canvas-container"><canvas id="lissajous"></canvas></div>
+
+    <!-- Режим 3D + 2: два скрещённых кольца -->
+    <div class="rod-panel" id="pairPanel" hidden>
+        <div class="rod-head"><b>ДВА КОЛЬЦА ПОД 90°: ВЕКТОР B ИЗ ТОЧКИ</b></div>
+        <div class="rod-grid">
+            <div><label for="pairWhere">ОТКУДА ВЕКТОР</label>
+                <select id="pairWhere"><option value="c">из центра</option><option value="up">над центром</option><option value="down">под центром</option></select></div>
+            <div class="rod-checks"><label><input type="checkbox" id="pairVol"> петли в точках вокруг</label>
+                <label><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
+        </div>
+        <div class="rod-hint">Жёлтое кольцо — канал L (его ось X), голубое — канал R (ось Y). Зелёная петля — путь конца вектора магнитной индукции B, длина вектора = сила поля в точке. В центре вектор лежит в плоскости XY: вид сверху (кнопка «Вид Z») — это фигура Лиссажу. Над центром и под центром у поля появляется составляющая по Z, и петли наклоняются: сверху в одну сторону, снизу в другую. Маленькие петли — то же самое в точках вокруг центра; чем ярче, тем сильнее поле. Аура — действующая сила поля по всему объёму за окно звука: цвет меняется на каждом удвоении силы (слои), от тёмно-синего (в 8 раз слабее, чем в центре) до белого (в 8 раз сильнее, у самих проводов). Поворачивайте картинку пальцем, чтобы увидеть объём.</div>
+    </div>
 
     <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
     <div class="rod-panel" id="rodPanel" hidden>
@@ -241,6 +277,7 @@
             <div class="rod-checks">
                 <label><input type="checkbox" id="rodLinesChk"> силовые линии</label>
                 <label><input type="checkbox" id="rodVecChk"> векторы поля</label>
+                <label><input type="checkbox" id="rodAuraChk"> аура (сила поля)</label>
             </div>
         </div>
         <div class="rod-hint" id="rodMsg"></div>
@@ -312,9 +349,14 @@
 
         <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
         <p>Переключатель рядом с SAVE PRESET меняет способ отрисовки 3D-траектории:<br>
-        • <strong>2</strong> — две скрещенные под 90° катушки: вектор поля B = (L, R) в центре. Ось Z — время (окно звука), поэтому видно направление вращения: при сдвиге 90° получается спираль, при 0° — плоская линия.<br>
+        • <strong>2</strong> — два кольцевых соленоида, скрещённых под 90° с общим центром: кольцо L (ось X) и кольцо R (ось Y). Вектор магнитной индукции B выходит из точки наблюдения, его длина — сила поля в этой точке. В центре B = (L, R, 0): вектор лежит в плоскости XY, и вид сверху — это фигура Лиссажу. Над центром и под центром у поля каждого кольца есть составляющая по Z (по Био–Савару), поэтому там петли наклоняются: выше центра в одну сторону, ниже — в другую. «Петли в точках вокруг» показывают то же в кольце точек на трёх высотах.<br>
         • <strong>24</strong> — модель катушки Родина. Провод лежит на торе и на каждом витке проходит через центральное отверстие, перескакивая на «шаг пропуска» позиций (для 24 позиций обычно 11). Канал L — первый провод, канал R — второй, намотанный встречно со сдвигом, поэтому провода пересекаются крестом. Угол пересечения задаётся геометрией (r/R тора), а СДВИГ ФАЗ — это сдвиг токов по времени: это два разных угла.<br>
         Поле считается по закону Био–Савара от реальных токов I1 = L, I2 = R. Под картинкой: углы пересечения, поле в центре отверстия и в трубке, вращение поля, индуктивности и сравнение с обычным тороидом и соленоидом из того же провода. Модель не показывает «лишней» энергии: поля просто складываются или частично гасят друг друга.</p>
+
+        <p><strong>АУРА (СИЛА ПОЛЯ ПО ОБЪЁМУ)</strong> — в режимах 2 и 24. В каждой точке объёма считается действующая (RMS) сила поля за окно звука. Цвет меняется на каждом удвоении силы: тёмно-синий — в 8 раз слабее опорной, белый — в 8 раз сильнее (у самих проводов). Рисуются только границы слоёв, поэтому видны вложенные оболочки, как кокон. Опора: в режиме 2 — поле в центре, в режиме 24 — медиана по объёму. Когда звук меняется (биения, модуляция фазы, музыка), оболочки «дышат».</p>
+
+        <h4>🎧 ЗВУК ИЗ ФАЙЛА</h4>
+        <p>Кнопка ФАЙЛ… загружает стереофайл (WAV, MP3, M4A, OGG, до 10 минут). Левый канал — ток кольца/провода L, правый — R; поле и аура строятся так же, как от генератора. Каждые 0,2 с окно 8192 отсчёта (окно Блэкмана) даёт до 4 основных частот, их уровень в L и R и сдвиг фаз R−L на каждой частоте (✓ — если он в пределах 90° ± 10°). Ниже — сила поля в центре и её размах за 5 секунд: это и есть пульсация. Моно-файл даёт одинаковый ток в обоих кольцах — вектор качается по линии без вращения.</p>
 
         <h4>🌪️ СДВИГ И МОДУЛЯЦИЯ ФАЗ</h4>
         <p><strong>СДВИГ ФАЗ (0-360°)</strong> — статическая задержка между L и R каналами.<br>
@@ -1211,6 +1253,7 @@ function rodDraw(d, cx, cy, scale, datL, datR) {
     if (!rodModel) rodBuild();
     const m = rodModel, k = rodScale();
     const n = datL ? datL.length : 0;
+    if (AURA.rod) { auraDraw(d, cx, cy, scale, auraRodGrid(m), auraStats(datL, datR), null, k); auraLegend(d); }
     const iL = n ? datL[n - 1] : Math.SQRT1_2, iR = n ? datR[n - 1] : Math.SQRT1_2;
 
     // средняя окружность тора и позиции 1..N на внешнем экваторе
@@ -1296,6 +1339,18 @@ function rodDraw(d, cx, cy, scale, datL, datR) {
 function rodPanelVisibility() {
     const p = document.getElementById('rodPanel');
     if (p) p.hidden = !(is3DMode && pairMode === 24);
+    const q = document.getElementById('pairPanel');
+    if (q) q.hidden = !(is3DMode && pairMode === 2);
+}
+function pairBindUI() {
+    const sel = document.getElementById('pairWhere'), vol = document.getElementById('pairVol');
+    sel.value = PAIR.where; vol.checked = PAIR.vol;
+    sel.addEventListener('change', () => { PAIR.where = sel.value; if (!animId) renderStaticFrame(); });
+    vol.addEventListener('change', () => { PAIR.vol = vol.checked; if (!animId) renderStaticFrame(); });
+    const pa = document.getElementById('pairAura'), ra = document.getElementById('rodAuraChk');
+    pa.checked = AURA.pair; ra.checked = AURA.rod;
+    pa.addEventListener('change', () => { AURA.pair = pa.checked; if (!animId) renderStaticFrame(); });
+    ra.addEventListener('change', () => { AURA.rod = ra.checked; if (!animId) renderStaticFrame(); });
 }
 function rodFillSkip() {
     const sel = document.getElementById('rodS');
@@ -1377,41 +1432,254 @@ function rodBindUI() {
 }
 
 // ---------- Режим «2»: два скрещенных канала, ось Z = время ----------
-// B = (L, R) — поле в центре двух скрещенных под 90° катушек. Окно анализатора
-// разворачивается вдоль Z (старые отсчёты внизу, новые вверху), поэтому видно
-// направление вращения: правая спираль — против часовой стрелки, левая — по часовой.
-function pairDraw(d, cx, cy, scale, datL, datR) {
-    // последние 512 отсчётов (~10 мс): спираль читается, а не сливается в клубок
-    const n0 = datL.length;
-    if (!n0) return;
-    const off = Math.max(0, n0 - 512);
-    datL = datL.subarray(off); datR = datR.subarray(off);
-    const n = datL.length;
-    d.strokeStyle = '#0f0'; d.lineWidth = 1.2; d.shadowColor = '#0f0'; d.shadowBlur = 4;
-    d.beginPath();
+// ===== Режим 2: два кольцевых соленоида, скрещённых под 90° =====
+// Кольцо L лежит в плоскости YZ (ось X), кольцо R — в плоскости XZ (ось Y), радиус 1, общий центр.
+// Поле линейно по токам: B(p, t) = L(t)·b1(p) + R(t)·b2(p), где b1, b2 — поле каждого кольца
+// при единичном токе (Био–Савар), нормированное на поле в центре.
+// В самом центре b1 = (1,0,0), b2 = (0,1,0): вектор лежит в плоскости XY и рисует фигуру Лиссажу.
+// В точках над и под центром у поля кольца появляется составляющая по Z (знак меняется
+// при переходе через плоскость XY), поэтому петли там наклоняются вверх или вниз.
+const PAIR = { probes: null, main: null, ring1: null, ring2: null, where: 'c', vol: true };
+const PAIR_POINTS = {
+    c: [0, 0, 0],
+    up: [0.3, 0.3, 0.5],
+    down: [0.3, 0.3, -0.5]
+};
+function pairRing(axis, N) {
+    const p = new Float64Array((N + 1) * 3);
+    for (let i = 0; i <= N; i++) {
+        const t = i / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+        if (axis === 'x') { p[i * 3] = 0; p[i * 3 + 1] = c; p[i * 3 + 2] = s; }
+        else { p[i * 3] = s; p[i * 3 + 1] = 0; p[i * 3 + 2] = c; }
+    }
+    return p;
+}
+function pairProbe(x, y, z) {
+    const o = [0, 0, 0], k = 1 / PAIR.b0;
+    rodField(PAIR.ring1, x, y, z, o); const b1 = [o[0] * k, o[1] * k, o[2] * k];
+    rodField(PAIR.ring2, x, y, z, o); const b2 = [o[0] * k, o[1] * k, o[2] * k];
+    // «сила» точки: средняя длина вектора при равных токах в обоих кольцах
+    const g = Math.sqrt((b1[0] ** 2 + b1[1] ** 2 + b1[2] ** 2 + b2[0] ** 2 + b2[1] ** 2 + b2[2] ** 2) / 2);
+    return { p: [x, y, z], b1, b2, g };
+}
+function pairInit() {
+    if (PAIR.ring1) return;
+    PAIR.ring1 = pairRing('x', 256);
+    PAIR.ring2 = pairRing('y', 256);
+    const o = [0, 0, 0];
+    rodField(PAIR.ring1, 0, 0, 0, o); PAIR.b0 = o[0];
+    PAIR.main = {};
+    for (const k in PAIR_POINTS) PAIR.main[k] = pairProbe(...PAIR_POINTS[k]);
+    // «кокон» точек вокруг центра: три слоя по 6 точек
+    PAIR.probes = [];
+    for (const z of [-0.45, 0, 0.45]) {
+        const r = z === 0 ? 0.55 : 0.42;
+        for (let j = 0; j < 6; j++) {
+            const a = j / 6 * Math.PI * 2 + Math.PI / 6;
+            PAIR.probes.push(pairProbe(r * Math.cos(a), r * Math.sin(a), z));
+        }
+    }
+}
+function pairB(q, L, R, out) {
+    out[0] = L * q.b1[0] + R * q.b2[0];
+    out[1] = L * q.b1[1] + R * q.b2[1];
+    out[2] = L * q.b1[2] + R * q.b2[2];
+    return out;
+}
+function pairDrawRings(d, cx, cy, scale) {
+    const rings = [[PAIR.ring1, 'rgba(255,200,60,0.45)'], [PAIR.ring2, 'rgba(0,200,255,0.45)']];
+    d.lineWidth = 2;
+    for (const [r, c] of rings) {
+        d.beginPath(); d.strokeStyle = c;
+        for (let i = 0; i < r.length; i += 3) {
+            const pt = project3D(r[i], r[i + 1], r[i + 2], cx, cy, scale);
+            if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+        }
+        d.stroke();
+    }
+}
+// траектория конца вектора B из точки q: tip = q.p + k·B(t)
+function pairTrace(d, cx, cy, scale, q, datL, datR, k, color, width, vecColor) {
+    const n = datL.length, b = [0, 0, 0], P = q.p;
+    d.beginPath(); d.strokeStyle = color; d.lineWidth = width;
     for (let i = 0; i < n; i++) {
-        const z = -1 + 2 * i / (n - 1);
-        const pt = project3D(datL[i], datR[i], z, cx, cy, scale);
+        pairB(q, datL[i], datR[i], b);
+        const pt = project3D(P[0] + k * b[0], P[1] + k * b[1], P[2] + k * b[2], cx, cy, scale);
         if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
     }
-    d.stroke(); d.shadowBlur = 0;
-    // знаковая площадь годографа: знак = направление вращения
-    // circ = Σ(x·dy − y·dx) / Σ(|r|·|dr|): +1 круг против часовой, −1 по часовой, 0 линия
+    d.stroke();
+    pairB(q, datL[n - 1], datR[n - 1], b);
+    const o = project3D(P[0], P[1], P[2], cx, cy, scale);
+    const tip = project3D(P[0] + k * b[0], P[1] + k * b[1], P[2] + k * b[2], cx, cy, scale);
+    d.beginPath(); d.strokeStyle = vecColor; d.lineWidth = Math.max(1, width);
+    d.moveTo(o.x, o.y); d.lineTo(tip.x, tip.y); d.stroke();
+    return { b, o, tip };
+}
+
+// ===== Аура: сила поля по объёму =====
+// Сетка точек в объёме; в каждой заранее считаем поле от единичного тока каждого канала (b1, b2).
+// За окно звука берём средние <L²>, <R²>, <LR> и получаем действующее (RMS) значение
+// |B|² = <L²>|b1|² + 2<LR>(b1·b2) + <R²>|b2|² — где поле сильнее «пульсирует».
+// Цвет — слой (полоса по логарифму силы, шаг ×2), как изолинии в объёме.
+const AURA = { pair: true, rod: false, pairGrid: null, rodGrid: null, rodFor: null };
+const AURA_COLORS = [[40, 20, 120], [90, 30, 200], [170, 40, 230], [240, 60, 170], [255, 140, 60], [255, 230, 120], [255, 255, 255]];
+let auraSeed = 12345;
+function auraRnd() { auraSeed = (auraSeed * 1103515245 + 12345) & 0x7fffffff; return auraSeed / 0x7fffffff; }
+function auraGrid(fields, ext, extZ, n, keep) {
+    auraSeed = 12345;
+    // полная сетка n³; точки вне области помечены in = 0
+    const N3 = n * n * n, g = { n3: n, N: N3, step: 2 * ext / (n - 1) };
+    g.p = new Float32Array(N3 * 3); g.b1 = new Float32Array(N3 * 3); g.b2 = new Float32Array(N3 * 3);
+    g.in = new Uint8Array(N3); g.val = new Float32Array(N3); g.band = new Int8Array(N3);
+    const o = [0, 0, 0];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) {
+        const id = (i * n + j) * n + l, a = id * 3;
+        // лёгкий постоянный разброс точек: без него на видах X/Y/Z сетка складывается в ровные ряды
+        const jx = (auraRnd() - 0.5) * 0.6, jy = (auraRnd() - 0.5) * 0.6, jz = (auraRnd() - 0.5) * 0.6;
+        const x = -ext + (i + jx) * g.step, y = -ext + (j + jy) * g.step, z = -extZ + (l + jz) * 2 * extZ / (n - 1);
+        g.p[a] = x; g.p[a + 1] = y; g.p[a + 2] = z;
+        if (!keep(x, y, z)) continue;
+        g.in[id] = 1;
+        fields[0](x, y, z, o); g.b1[a] = o[0]; g.b1[a + 1] = o[1]; g.b1[a + 2] = o[2];
+        fields[1](x, y, z, o); g.b2[a] = o[0]; g.b2[a + 1] = o[1]; g.b2[a + 2] = o[2];
+    }
+    g.list = []; for (let id = 0; id < N3; id++) if (g.in[id]) g.list.push(id);
+    g.depth = new Float32Array(N3);
+    return g;
+}
+function auraStats(datL, datR) {
+    let ll = 0, rr = 0, lr = 0;
+    const n = datL ? datL.length : 0;
+    if (!n) return { ll: 0.5, rr: 0.5, lr: 0 };
+    for (let i = 0; i < n; i++) { const a = datL[i], b = datR[i]; ll += a * a; rr += b * b; lr += a * b; }
+    return { ll: ll / n, rr: rr / n, lr: lr / n };
+}
+// Рисуем не весь объём, а границы слоёв: точку, у которой хотя бы один сосед по сетке
+// попадает в другой слой. Получаются вложенные оболочки («кокон»), сквозь которые видно внутрь.
+// ref — опорная сила (середина шкалы, null = медиана по объёму); k — масштаб координат на экране
+function auraDraw(d, cx, cy, scale, g, st, ref, k) {
+    const P = g.p, B1 = g.b1, B2 = g.b2, n = g.n3, L = g.list;
+    for (const id of L) {
+        const a = id * 3;
+        const s1 = B1[a] * B1[a] + B1[a + 1] * B1[a + 1] + B1[a + 2] * B1[a + 2];
+        const s2 = B2[a] * B2[a] + B2[a + 1] * B2[a + 1] + B2[a + 2] * B2[a + 2];
+        const x12 = B1[a] * B2[a] + B1[a + 1] * B2[a + 1] + B1[a + 2] * B2[a + 2];
+        g.val[id] = Math.sqrt(Math.max(0, st.ll * s1 + 2 * st.lr * x12 + st.rr * s2));
+    }
+    let level0;
+    if (ref == null) {
+        const v = L.map(id => g.val[id]).sort((x, y) => x - y);
+        level0 = v[v.length >> 1] || 1e-9;
+    } else level0 = ref * Math.sqrt(st.ll + st.rr) || 1e-9;
+    const top = AURA_COLORS.length - 1;
+    for (const id of L) {
+        const lv = Math.log2(g.val[id] / level0 + 1e-12);
+        g.band[id] = lv < -3 ? -1 : Math.min(top, Math.floor(lv + 3));
+    }
+    const shell = [];
+    for (const id of L) {
+        const bd = g.band[id];
+        if (bd < 0) continue;
+        const i = Math.floor(id / (n * n)), j = Math.floor(id / n) % n, l = id % n;
+        let edge = false;
+        for (const [di, dj, dl] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+            const ii = i + di, jj = j + dj, ll = l + dl;
+            if (ii < 0 || jj < 0 || ll < 0 || ii >= n || jj >= n || ll >= n) continue;
+            const nb = (ii * n + jj) * n + ll;
+            // граница самой области не считается: только переход в более слабый слой
+            if (g.in[nb] && g.band[nb] < bd) { edge = true; break; }
+        }
+        if (!edge) continue;
+        const a = id * 3;
+        g.depth[id] = project3D(P[a] * k, P[a + 1] * k, P[a + 2] * k, 0, 0, 1).z;
+        shell.push(id);
+    }
+    shell.sort((u, v) => g.depth[u] - g.depth[v]);
+    const rad = Math.max(1.5, g.step * k * scale * 0.32);
+    d.save(); d.globalCompositeOperation = 'lighter';
+    for (const id of shell) {
+        const a = id * 3, bd = g.band[id], c = AURA_COLORS[bd];
+        const alpha = 0.05 + 0.045 * bd;
+        const pt = project3D(P[a] * k, P[a + 1] * k, P[a + 2] * k, cx, cy, scale);
+        d.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+        d.beginPath(); d.arc(pt.x, pt.y, rad, 0, Math.PI * 2); d.fill();
+    }
+    d.restore();
+}
+function auraLegend(d) {
+    const h = d.canvas.height, w = d.canvas.width, x0 = w - 120, y0 = h - 30;
+    d.font = '10px Courier New'; d.fillStyle = 'rgba(240,230,255,0.8)';
+    d.fillText('аура: слабее ← → сильнее', x0 - 40, y0 - 4);
+    AURA_COLORS.forEach((c, i) => { d.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; d.fillRect(x0 + i * 15, y0, 14, 8); });
+    d.fillStyle = 'rgba(240,230,255,0.6)'; d.fillText('шаг слоя ×2', x0, y0 + 20);
+}
+function auraPairGrid() {
+    if (!AURA.pairGrid) {
+        pairInit();
+        const f1 = (x, y, z, o) => { rodField(PAIR.ring1, x, y, z, o); o[0] /= PAIR.b0; o[1] /= PAIR.b0; o[2] /= PAIR.b0; return o; };
+        const f2 = (x, y, z, o) => { rodField(PAIR.ring2, x, y, z, o); o[0] /= PAIR.b0; o[1] /= PAIR.b0; o[2] /= PAIR.b0; return o; };
+        AURA.pairGrid = auraGrid([f1, f2], 1.4, 1.4, 19, (x, y, z) => x * x + y * y + z * z <= 1.45 * 1.45);
+    }
+    return AURA.pairGrid;
+}
+function auraRodGrid(m) {
+    if (AURA.rodFor !== m) {
+        const R = 1 + m.ratio;
+        const f1 = (x, y, z, o) => rodField(m.w1, x, y, z, o), f2 = (x, y, z, o) => rodField(m.w2, x, y, z, o);
+        AURA.rodGrid = auraGrid([f1, f2], R * 1.2, R * 1.2, 21, (x, y, z) => Math.abs(z) <= Math.max(0.6, m.ratio * 2.4));
+        AURA.rodFor = m;
+    }
+    return AURA.rodGrid;
+}
+function pairDraw(d, cx, cy, scale, datL, datR) {
+    pairInit();
+    if (AURA.pair) { auraDraw(d, cx, cy, scale, auraPairGrid(), auraStats(datL, datR), 1, 1); auraLegend(d); }
+    pairDrawRings(d, cx, cy, scale);
+    if (!datL || !datL.length) return;
+    // последние 1024 отсчёта (~21 мс), как в прежней версии
+    const off = Math.max(0, datL.length - 1024);
+    datL = datL.subarray(off); datR = datR.subarray(off);
+    const n = datL.length;
+    // объём: маленькие траектории в точках вокруг центра; яркость = сила поля в точке
+    if (PAIR.vol) {
+        for (const q of PAIR.probes) {
+            const a = Math.min(0.6, 0.12 + 0.3 * q.g);
+            const up = q.p[2] > 0.01, down = q.p[2] < -0.01;
+            const col = up ? `rgba(120,255,160,${a})` : down ? `rgba(60,200,255,${a})` : `rgba(0,255,0,${a * 0.8})`;
+            pairTrace(d, cx, cy, scale, q, datL, datR, 0.16, col, 1, `rgba(255,255,255,${a})`);
+        }
+    }
+    // главный вектор: из выбранной точки, длина = сила поля
+    const q = PAIR.main[PAIR.where] || PAIR.main.c;
+    d.shadowColor = '#0f0'; d.shadowBlur = 4;
+    const r = pairTrace(d, cx, cy, scale, q, datL, datR, 0.85, '#0f0', 1.4, 'rgba(0,255,150,0.95)');
+    d.shadowBlur = 0;
+    d.beginPath(); d.fillStyle = '#fff'; d.arc(r.tip.x, r.tip.y, 4, 0, Math.PI * 2); d.fill();
+    d.beginPath(); d.fillStyle = '#f6c'; d.arc(r.o.x, r.o.y, 3, 0, Math.PI * 2); d.fill();
+    // направление вращения в проекции на XY (знаковая площадь годографа)
     let area = 0, norm = 0;
     for (let i = 1; i < n; i++) {
         const x = datL[i - 1], y = datR[i - 1], dx = datL[i] - x, dy = datR[i] - y;
         area += x * dy - y * dx; norm += Math.hypot(x, y) * Math.hypot(dx, dy);
     }
     const rot = norm > 1e-9 ? area / norm : 0;
-    const Bx = datL[n - 1], By = datR[n - 1];
-    const o = project3D(0, 0, 1, cx, cy, scale), tip = project3D(Bx, By, 1, cx, cy, scale);
-    d.beginPath(); d.strokeStyle = 'rgba(0,255,150,0.9)'; d.lineWidth = 2;
-    d.moveTo(o.x, o.y); d.lineTo(tip.x, tip.y); d.stroke();
-    d.beginPath(); d.fillStyle = '#fff'; d.arc(tip.x, tip.y, 4, 0, Math.PI * 2); d.fill();
+    // наибольший наклон петли к плоскости XY за окно
+    let tiltMax = 0; const bb = [0, 0, 0];
+    for (let i = 0; i < n; i += 4) {
+        pairB(q, datL[i], datR[i], bb);
+        const h = Math.hypot(bb[0], bb[1]);
+        if (h + Math.abs(bb[2]) > 0.05) tiltMax = Math.max(tiltMax, Math.abs(Math.atan2(bb[2], h)));
+    }
+    const B = r.b, mag = Math.hypot(B[0], B[1], B[2]);
+    const tilt = mag > 1e-6 ? Math.atan2(B[2], Math.hypot(B[0], B[1])) * 180 / Math.PI : 0;
+    const where = { c: 'центр', up: 'над центром', down: 'под центром' }[PAIR.where] || 'центр';
     d.fillStyle = '#0cf'; d.font = '11px Courier New';
-    d.fillText(`|B| = ${Math.hypot(Bx, By).toFixed(3)}`, 10, 18);
-    d.fillText(`∠B = ${(Math.atan2(By, Bx) * 180 / Math.PI).toFixed(1)}°`, 10, 32);
-    d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 46);
+    d.fillText(`точка: ${where}`, 10, 18);
+    d.fillText(`|B| = ${mag.toFixed(3)} (1 = поле в центре от 1 канала)`, 10, 32);
+    d.fillText(`∠B = ${(Math.atan2(B[1], B[0]) * 180 / Math.PI).toFixed(1)}°, наклон к XY ${tilt.toFixed(1)}° (макс ${(tiltMax * 180 / Math.PI).toFixed(1)}°)`, 10, 46);
+    d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 60);
+    d.fillStyle = 'rgba(255,200,60,0.9)'; d.fillText('кольцо L (ось X)', 10, d.canvas.height - 24);
+    d.fillStyle = 'rgba(0,200,255,0.9)'; d.fillText('кольцо R (ось Y)', 10, d.canvas.height - 10);
 }
 
 function drawFrame(d, canvas, datL, datR, clear) {
@@ -1431,7 +1699,6 @@ function drawFrame(d, canvas, datL, datR, clear) {
         if (pairMode === 24) {
             rodDraw(d, cx, cy, scale, datL, datR);
         } else {
-            drawReferenceCircle(d, cx, cy, scale);
             pairDraw(d, cx, cy, scale, datL, datR);
         }
     } else {
@@ -1462,7 +1729,7 @@ function renderStaticFrame() {
             const scale = canvas.width * 0.35;
             draw3DAxes(d, cx, cy, scale);
             if (pairMode === 24) rodDraw(d, cx, cy, scale, null, null);
-            else drawReferenceCircle(d, cx, cy, scale);
+            else pairDraw(d, cx, cy, scale, null, null);
         }
         return;
     }
@@ -1552,6 +1819,7 @@ function visualize(anaL, anaR) {
 }
 
 function stopVortex() {
+    fileStop(false);
     oscillators.forEach(o => { try { o.stop(); } catch(e) {} }); 
     oscillators = [];
     if(aCtx) {
@@ -1614,9 +1882,7 @@ function renderLib() {
     const list = document.getElementById('lib');
     const lib = readLib();
     list.textContent = '';
-    const head = document.createElement('b');
-    head.textContent = 'БИБЛИОТЕКА:';
-    list.appendChild(head);
+    document.getElementById('libHead').textContent = `БИБЛИОТЕКА ПРЕСЕТОВ (${lib.length})`;
     // имя пресета вставляем как текст: из импортированного файла может прийти что угодно
     lib.forEach((it, idx) => {
         const item = document.createElement('div');
@@ -1631,6 +1897,162 @@ function renderLib() {
         x.addEventListener('click', () => del(idx));
         item.append(name, x);
         list.appendChild(item);
+    });
+}
+
+
+// ========== ЗВУК ИЗ ФАЙЛА ==========
+// Стереофайл играет через тот же анализатор, что и генератор: L — ток первого кольца (канала),
+// R — второго. Окно анализатора 8192 отсчёта (~0,17 с), окно Блэкмана встроено в AnalyserNode.
+const FILE = { buf: null, name: '', src: null, t0: 0, off: 0, playing: false, timer: 0, hist: [] };
+const FILE_MAX_S = 600;           // до 10 минут: в приложении звук копируется в нативный движок
+const FILE_RATE = 32000;          // хватает до 16 кГц и вдвое меньше памяти, чем 48 кГц
+function fmtNum(v, d) { return v.toFixed(d).replace('.', ','); }
+function fmtTime(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); }
+async function fileLoad(f) {
+    const info = document.getElementById('fileInfo');
+    info.hidden = false;
+    if (f.size > 300 * 1024 * 1024) { info.textContent = 'Файл больше 300 МБ — слишком большой.'; return; }
+    info.textContent = 'Читаю файл…';
+    fileStop(true);
+    let buf;
+    try {
+        const ab = await f.arrayBuffer();
+        info.textContent = 'Декодирую звук…';
+        const off = new OfflineAudioContext(2, FILE_RATE, FILE_RATE);
+        buf = await off.decodeAudioData(ab);
+    } catch (e) {
+        info.textContent = 'Не удалось декодировать файл: ' + (e && e.message ? e.message : e) + '. Попробуйте WAV или MP3.';
+        return;
+    }
+    if (buf.duration > FILE_MAX_S) { info.textContent = `Файл длиннее ${FILE_MAX_S / 60} минут (${fmtTime(buf.duration)}). Обрежьте его.`; return; }
+    FILE.buf = buf; FILE.name = f.name; FILE.off = 0; FILE.hist = [];
+    document.getElementById('filePlay').disabled = false;
+    document.getElementById('fileSeek').disabled = false;
+    document.getElementById('fileSeek').value = 0;
+    document.getElementById('fileTime').textContent = '0:00 / ' + fmtTime(buf.duration);
+    const mono = buf.numberOfChannels < 2;
+    info.textContent = '';
+    const b = document.createElement('b'); b.textContent = f.name.slice(0, 120);
+    info.append(b, ` — ${fmtTime(buf.duration)}, ${mono ? 'МОНО: оба кольца получат один и тот же ток, вращения не будет' : 'стерео'}. Нажмите ▶.`);
+}
+function filePos() {
+    if (!FILE.buf) return 0;
+    if (!FILE.playing || !aCtx) return FILE.off;
+    return Math.min(FILE.buf.duration, FILE.off + (aCtx.currentTime - FILE.t0));
+}
+function filePlay() {
+    if (!FILE.buf) return;
+    if (FILE.playing) { stopVortex(); return; }
+    const off = FILE.off >= FILE.buf.duration - 0.05 ? 0 : FILE.off;
+    stopVortex();
+    aCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = aCtx.createBufferSource();
+    src.buffer = FILE.buf;
+    const split = aCtx.createChannelSplitter(2);
+    const anaL = aCtx.createAnalyser(), anaR = aCtx.createAnalyser();
+    anaL.fftSize = anaR.fftSize = 8192;
+    anaL.smoothingTimeConstant = anaR.smoothingTimeConstant = 0.5;
+    src.connect(split);
+    split.connect(anaL, 0);
+    split.connect(anaR, FILE.buf.numberOfChannels > 1 ? 1 : 0);
+    src.connect(aCtx.destination);
+    FILE.src = src; FILE.off = off; FILE.t0 = aCtx.currentTime; FILE.playing = true;
+    src.onended = () => { if (FILE.src === src && FILE.playing) stopVortex(); };
+    src.start(0, off);
+    document.getElementById('filePlay').textContent = '❚❚';
+    document.getElementById('status').textContent = '🎧 ' + FILE.name.slice(0, 80);
+    visualize(anaL, anaR);
+    const fL = new Float32Array(anaL.frequencyBinCount), fR = new Float32Array(anaR.frequencyBinCount);
+    const tL = new Float32Array(anaL.fftSize), tR = new Float32Array(anaR.fftSize);
+    clearInterval(FILE.timer);
+    FILE.timer = setInterval(() => {
+        if (!FILE.playing || !aCtx) return;
+        const t = filePos();
+        document.getElementById('fileSeek').value = Math.round(t / FILE.buf.duration * 1000);
+        document.getElementById('fileTime').textContent = fmtTime(t) + ' / ' + fmtTime(FILE.buf.duration);
+        anaL.getFloatFrequencyData(fL); anaR.getFloatFrequencyData(fR);
+        anaL.getFloatTimeDomainData(tL); anaR.getFloatTimeDomainData(tR);
+        fileAnalyse(fL, fR, tL, tR, aCtx.sampleRate);
+    }, 200);
+}
+// stopVortex() закрывает контекст; здесь запоминаем позицию, чтобы продолжить с того же места
+function fileStop(forget) {
+    if (FILE.playing) { FILE.off = filePos(); FILE.playing = false; }
+    clearInterval(FILE.timer); FILE.timer = 0;
+    if (FILE.src) { const s = FILE.src; FILE.src = null; try { s.onended = null; s.stop(); } catch (e) {} }
+    const b = document.getElementById('filePlay'); if (b) b.textContent = '▶';
+    if (FILE.buf && !forget) document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.buf.duration);
+    if (forget) { FILE.buf = null; FILE.off = 0; }
+}
+// Пики спектра (окно Блэкмана в анализаторе) + фаза R относительно L на частоте пика.
+// Фазу считаем сами по отсчётам с тем же окном: X = Σ w·x·e^(−iωt).
+function fileAnalyse(fL, fR, tL, tR, rate) {
+    const n = fL.length, df = rate / (2 * n);
+    const pw = new Float32Array(n);
+    for (let i = 0; i < n; i++) pw[i] = Math.max(fL[i], fR[i]);
+    const peaks = [];
+    for (let i = 2; i < n - 2; i++) {
+        const v = pw[i];
+        if (v < -75 || v < pw[i - 1] || v < pw[i + 1] || v < pw[i - 2] || v < pw[i + 2]) continue;
+        const a = pw[i - 1], c = pw[i + 1], den = a - 2 * v + c;
+        const dx = den < 0 ? 0.5 * (a - c) / den : 0;
+        peaks.push({ f: (i + dx) * df, db: v, i });
+    }
+    peaks.sort((x, y) => y.db - x.db);
+    const top = [];
+    for (const p of peaks) {
+        if (top.length >= 4) break;
+        if (top.some(q => Math.abs(q.f - p.f) < 6 * df)) continue;
+        if (top.length && p.db < top[0].db - 30) break;
+        top.push(p);
+    }
+    const N = tL.length, out = [];
+    for (const p of top) {
+        const w = 2 * Math.PI * p.f / rate;
+        let lr = 0, li = 0, rr = 0, ri = 0;
+        for (let k = 0; k < N; k++) {
+            const x = k / (N - 1), win = 0.42 - 0.5 * Math.cos(2 * Math.PI * x) + 0.08 * Math.cos(4 * Math.PI * x);
+            const c = Math.cos(w * k) * win, s = -Math.sin(w * k) * win;
+            lr += tL[k] * c; li += tL[k] * s; rr += tR[k] * c; ri += tR[k] * s;
+        }
+        const aL = Math.hypot(lr, li), aR = Math.hypot(rr, ri);
+        let dph = (Math.atan2(ri, rr) - Math.atan2(li, lr)) * 180 / Math.PI;
+        while (dph > 180) dph -= 360; while (dph <= -180) dph += 360;
+        out.push({ f: p.f, dL: fL[p.i], dR: fR[p.i], dph, ok: Math.min(aL, aR) > 1e-4 });
+    }
+    // «пульсация»: действующая сила поля в центре двух колец за окно и её размах за 5 секунд
+    let ll = 0, rr2 = 0;
+    for (let k = 0; k < N; k++) { ll += tL[k] * tL[k]; rr2 += tR[k] * tR[k]; }
+    const b = Math.sqrt((ll + rr2) / N);
+    FILE.hist.push(b); if (FILE.hist.length > 25) FILE.hist.shift();
+    const bmin = Math.min(...FILE.hist), bmax = Math.max(...FILE.hist);
+    const info = document.getElementById('fileInfo');
+    info.hidden = false; info.textContent = '';
+    const head = document.createElement('b'); head.textContent = 'Основные частоты (окно Блэкмана 8192):';
+    info.append(head);
+    if (!out.length) info.append(document.createElement('br'), 'тишина');
+    for (const o of out) {
+        info.append(document.createElement('br'),
+            `${fmtNum(o.f, 1)} Гц: L ${fmtNum(o.dL, 0)} дБ, R ${fmtNum(o.dR, 0)} дБ` +
+            (o.ok ? `, сдвиг R−L ${fmtNum(o.dph, 0)}°${Math.abs(Math.abs(o.dph) - 90) <= 10 ? ' ✓' : ''}` : ''));
+    }
+    info.append(document.createElement('br'),
+        `Сила поля в центре (RMS): ${fmtNum(b, 3)}, за 5 с: ${fmtNum(bmin, 3)}…${fmtNum(bmax, 3)}`);
+}
+function fileBindUI() {
+    const inp = document.getElementById('fileIn');
+    document.getElementById('fileBtn').addEventListener('click', () => inp.click());
+    inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) fileLoad(f); });
+    document.getElementById('filePlay').addEventListener('click', filePlay);
+    const seek = document.getElementById('fileSeek');
+    seek.addEventListener('change', () => {
+        if (!FILE.buf) return;
+        const was = FILE.playing;
+        if (was) stopVortex();
+        FILE.off = seek.value / 1000 * FILE.buf.duration;
+        document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.buf.duration);
+        if (was) filePlay();
     });
 }
 
@@ -1784,6 +2206,9 @@ window.onload = () => {
     renderLib();
     setup3DControls();
     rodBindUI();
+    pairBindUI();
+    fileBindUI();
+    rodPanelVisibility();
     setupFieldClickWarning();
     document.getElementById('harmonics').addEventListener('input', updateFieldsState);
     updateFieldsState();
