@@ -255,11 +255,13 @@
             <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label></div></div>
             <div class="pair-phys"><label for="pairH">ВЫСОТА ТОЧКИ h: <span id="pairHV"></span></label>
                 <input type="range" id="pairH" min="-0.9" max="0.9" step="0.05"></div>
-            <div class="rod-checks"><label class="pair-phys"><input type="checkbox" id="pairVol"> петли в точках вокруг</label>
+            <div class="pair-phys"><label for="pairView">ПОЛЕ В ОБЪЁМЕ</label>
+                <select id="pairView"><option value="none">только вектор</option><option value="traces">следы в точках</option><option value="cloud">векторы (замедленно)</option><option value="both">следы + векторы</option></select></div>
+            <div class="rod-checks">
                 <label><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
         </div>
         <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.</div>
-        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке (0,25; 0,25; h) рядом с центром и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. При h = 0 вектор лежит в плоскости XY, при h &gt; 0 конец поднимается с одной стороны и опускается с другой, при h &lt; 0 наоборот. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. Маленькие петли — поле в точках вокруг центра. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы. Поворачивайте картинку пальцем.</div>
+        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке (0,25; 0,25; h) рядом с центром и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. При h = 0 вектор лежит в плоскости XY, при h &gt; 0 конец поднимается с одной стороны и опускается с другой, при h &lt; 0 наоборот. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы. Поворачивайте картинку пальцем.</div>
     </div>
 
     <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
@@ -286,6 +288,7 @@
                 <label><input type="checkbox" id="rodLinesChk"> силовые линии</label>
                 <label><input type="checkbox" id="rodVecChk"> векторы поля</label>
                 <label><input type="checkbox" id="rodAuraChk"> аура (сила поля)</label>
+                <label><input type="checkbox" id="rodCloudChk"> векторы в объёме (замедленно)</label>
             </div>
         </div>
         <div class="rod-hint" id="rodMsg"></div>
@@ -360,6 +363,8 @@
         • <strong>2</strong> — два кольцевых соленоида, скрещённых под 90° с общим центром: кольцо L (ось X) и кольцо R (ось Y). Вектор магнитной индукции B выходит из точки наблюдения, его длина — сила поля в этой точке. В центре B = (L, R, 0): вектор лежит в плоскости XY, и вид сверху — это фигура Лиссажу. Над центром и под центром у поля каждого кольца есть составляющая по Z (по Био–Савару), поэтому там петли наклоняются: выше центра в одну сторону, ниже — в другую. «Петли в точках вокруг» показывают то же в кольце точек на трёх высотах.<br>
         • <strong>24</strong> — модель катушки Родина. Провод лежит на торе и на каждом витке проходит через центральное отверстие, перескакивая на «шаг пропуска» позиций (для 24 позиций обычно 11). Канал L — первый провод, канал R — второй, намотанный встречно со сдвигом, поэтому провода пересекаются крестом. Угол пересечения задаётся геометрией (r/R тора), а СДВИГ ФАЗ — это сдвиг токов по времени: это два разных угла.<br>
         Поле считается по закону Био–Савара от реальных токов I1 = L, I2 = R. Под картинкой: углы пересечения, поле в центре отверстия и в трубке, вращение поля, индуктивности и сравнение с обычным тороидом и соленоидом из того же провода. Модель не показывает «лишней» энергии: поля просто складываются или частично гасят друг друга.</p>
+
+        <p><strong>ПОЛЕ В ОБЪЁМЕ (режим 2, физическая модель; «векторы в объёме» — и для Родина)</strong> — «следы»: в каждой точке сетки внутри шара свой путь конца вектора B(t) = L·b1 + R·b2 за окно звука; цвет — наклон плоскости этой петли к XY. «Векторы (замедленно)»: стрелки B во всех точках в один момент, время идёт в сотни раз медленнее, оранжевые смотрят вверх, голубые вниз.</p>
 
         <p><strong>АУРА (СИЛА ПОЛЯ ПО ОБЪЁМУ)</strong> — в режимах 2 и 24. В каждой точке объёма считается действующая (RMS) сила поля за окно звука. Цвет меняется на каждом удвоении силы: тёмно-синий — в 8 раз слабее опорной, белый — в 8 раз сильнее (у самих проводов). Рисуются только границы слоёв, поэтому видны вложенные оболочки, как кокон. Опора: в режиме 2 — поле в центре, в режиме 24 — медиана по объёму. Когда звук меняется (биения, модуляция фазы, музыка), оболочки «дышат».</p>
 
@@ -1262,6 +1267,7 @@ function rodDraw(d, cx, cy, scale, datL, datR) {
     const m = rodModel, k = rodScale();
     const n = datL ? datL.length : 0;
     if (AURA.rod) { auraDraw(d, cx, cy, scale, auraRodGrid(m), auraStats(datL, datR), null, k); auraLegend(d); }
+    if (AURA.rodCloud && n) { const pr = rodArrowProbes(m); slowArrows(d, cx, cy, scale, pr, datL, datR, k, 0.2, m.arrowRef); }
     const iL = n ? datL[n - 1] : Math.SQRT1_2, iR = n ? datR[n - 1] : Math.SQRT1_2;
 
     // средняя окружность тора и позиции 1..N на внешнем экваторе
@@ -1352,15 +1358,18 @@ function rodPanelVisibility() {
 }
 function pairBindUI() {
     const panel = document.getElementById('pairPanel'), sel = document.getElementById('pairModel');
-    const vol = document.getElementById('pairVol'), inv = document.getElementById('pairInv');
+    const vol = document.getElementById('pairView'), inv = document.getElementById('pairInv');
     const hh = document.getElementById('pairH'), hv = document.getElementById('pairHV');
     const redraw = () => { if (!animId) renderStaticFrame(); };
     const showH = () => { hv.textContent = fmtNum(PAIR.h, 2); };
-    sel.value = PAIR.model; panel.dataset.model = PAIR.model; vol.checked = PAIR.vol; inv.checked = PAIR.inv; hh.value = PAIR.h; showH();
+    sel.value = PAIR.model; panel.dataset.model = PAIR.model; vol.value = PAIR.view; inv.checked = PAIR.inv; hh.value = PAIR.h; showH();
     sel.addEventListener('change', () => { PAIR.model = sel.value; panel.dataset.model = sel.value; redraw(); });
     inv.addEventListener('change', () => { PAIR.inv = inv.checked; redraw(); });
     hh.addEventListener('input', () => { PAIR.h = parseFloat(hh.value) || 0; PAIR.hp = null; showH(); redraw(); });
-    vol.addEventListener('change', () => { PAIR.vol = vol.checked; redraw(); });
+    vol.addEventListener('change', () => { PAIR.view = vol.value; redraw(); });
+    const rc = document.getElementById('rodCloudChk');
+    rc.checked = AURA.rodCloud;
+    rc.addEventListener('change', () => { AURA.rodCloud = rc.checked; redraw(); });
     const pa = document.getElementById('pairAura'), ra = document.getElementById('rodAuraChk');
     pa.checked = AURA.pair; ra.checked = AURA.rod;
     pa.addEventListener('change', () => { AURA.pair = pa.checked; if (!animId) renderStaticFrame(); });
@@ -1453,7 +1462,7 @@ function rodBindUI() {
 // В самом центре b1 = (1,0,0), b2 = (0,1,0): вектор лежит в плоскости XY и рисует фигуру Лиссажу.
 // В точках над и под центром у поля кольца появляется составляющая по Z (знак меняется
 // при переходе через плоскость XY), поэтому петли там наклоняются вверх или вниз.
-const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0.5, hp: null, vol: false };
+const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0.5, hp: null, view: 'traces' };
 function pairRing(axis, N) {
     const p = new Float64Array((N + 1) * 3);
     for (let i = 0; i <= N; i++) {
@@ -1486,6 +1495,18 @@ function pairInit() {
             PAIR.probes.push(pairProbe(r * Math.cos(a), r * Math.sin(a), z));
         }
     }
+    // «следы» по объёму: сетка 7×7×7 внутри шара радиуса 1,1 (лёгкий постоянный разброс)
+    PAIR.vprobes = [];
+    auraSeed = 777;
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) for (let l = 0; l < 7; l++) {
+        const st = 0.36, x = (i - 3 + (auraRnd() - 0.5) * 0.4) * st, y = (j - 3 + (auraRnd() - 0.5) * 0.4) * st, z = (l - 3 + (auraRnd() - 0.5) * 0.4) * st;
+        if (x * x + y * y + z * z > 1.1 * 1.1) continue;
+        const q = pairProbe(x, y, z), b1 = q.b1, b2 = q.b2;
+        // плоскость, в которой ходит конец вектора в этой точке: нормаль b1 × b2
+        const nx = b1[1] * b2[2] - b1[2] * b2[1], ny = b1[2] * b2[0] - b1[0] * b2[2], nz = b1[0] * b2[1] - b1[1] * b2[0];
+        q.tilt = Math.acos(Math.min(1, Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1)));
+        PAIR.vprobes.push(q);
+    }
 }
 function pairB(q, L, R, out) {
     out[0] = L * q.b1[0] + R * q.b2[0];
@@ -1506,10 +1527,10 @@ function pairDrawRings(d, cx, cy, scale) {
     }
 }
 // траектория конца вектора B из точки q: tip = q.p + k·B(t)
-function pairTrace(d, cx, cy, scale, q, datL, datR, k, color, width, vecColor) {
+function pairTrace(d, cx, cy, scale, q, datL, datR, k, color, width, vecColor, step = 1) {
     const n = datL.length, b = [0, 0, 0], P = q.p;
     d.beginPath(); d.strokeStyle = color; d.lineWidth = width;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i += step) {
         pairB(q, datL[i], datR[i], b);
         const pt = project3D(P[0] + k * b[0], P[1] + k * b[1], P[2] + k * b[2], cx, cy, scale);
         if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
@@ -1528,7 +1549,7 @@ function pairTrace(d, cx, cy, scale, q, datL, datR, k, color, width, vecColor) {
 // За окно звука берём средние <L²>, <R²>, <LR> и получаем действующее (RMS) значение
 // |B|² = <L²>|b1|² + 2<LR>(b1·b2) + <R²>|b2|² — где поле сильнее «пульсирует».
 // Цвет — слой (полоса по логарифму силы, шаг ×2), как изолинии в объёме.
-const AURA = { pair: false, rod: false, pairGrid: null, rodGrid: null, rodFor: null };
+const AURA = { pair: false, rod: false, rodCloud: false, pairGrid: null, rodGrid: null, rodFor: null };
 const AURA_COLORS = [[40, 20, 120], [90, 30, 200], [170, 40, 230], [240, 60, 170], [255, 140, 60], [255, 230, 120], [255, 255, 255]];
 let auraSeed = 12345;
 function auraRnd() { auraSeed = (auraSeed * 1103515245 + 12345) & 0x7fffffff; return auraSeed / 0x7fffffff; }
@@ -1638,6 +1659,78 @@ function auraRodGrid(m) {
     }
     return AURA.rodGrid;
 }
+
+// ===== Замедленное время для «облака» =====
+// Берём снимок окна звука (1024 отсчёта) и проходим его медленно, по SLOW.step отсчётов за кадр:
+// видно, как распределение силы поля в объёме перетекает за один оборот вектора.
+const SLOW = { L: null, R: null, i: 0, step: 2 };
+function slowSample(datL, datR, advance) {
+    const N = Math.min(1024, datL.length);
+    if (!SLOW.L || SLOW.i >= SLOW.L.length) {
+        SLOW.L = Float32Array.from(datL.subarray(datL.length - N));
+        SLOW.R = Float32Array.from(datR.subarray(datR.length - N));
+        SLOW.i = 0;
+    }
+    const k = SLOW.i;
+    if (advance) SLOW.i += SLOW.step;
+    return { L: SLOW.L[k], R: SLOW.R[k] };
+}
+// Векторное поле в замедленном времени: в каждой точке объёма стрелка B(p, t) = L(t)·b1 + R(t)·b2.
+// Длина стрелки ~ сила поля (с ограничением, чтобы у проводов не было «копий» во весь экран),
+// цвет — наклон к плоскости XY: оранжевый — вверх, голубой — вниз, зелёный — в плоскости.
+// gref — сила, принятая за 1 (для колец — поле в центре, для Родина — медиана по точкам)
+function slowArrows(d, cx, cy, scale, probes, datL, datR, k, len, gref) {
+    if (!datL || !datL.length) return;
+    const t = slowSample(datL, datR, !!animId);
+    const items = [];
+    for (const q of probes) {
+        const bx = (t.L * q.b1[0] + t.R * q.b2[0]) / gref, by = (t.L * q.b1[1] + t.R * q.b2[1]) / gref, bz = (t.L * q.b1[2] + t.R * q.b2[2]) / gref;
+        const m = Math.hypot(bx, by, bz);
+        if (m < 1e-6) continue;
+        const sc = len * Math.min(m, 1.6) / m;                   // длина ограничена 1,6 «единицы»
+        const P = q.p;
+        const o = project3D(P[0] * k, P[1] * k, P[2] * k, cx, cy, scale);
+        const e = project3D((P[0] + bx * sc) * k, (P[1] + by * sc) * k, (P[2] + bz * sc) * k, cx, cy, scale);
+        const el = Math.atan2(bz, Math.hypot(bx, by)) / (Math.PI / 2);   // −1…1
+        const u = Math.min(1, Math.abs(el) * 2.2);
+        const c = el >= 0 ? [Math.round(60 + 195 * u), Math.round(255 - 100 * u), Math.round(90 - 60 * u)]
+                          : [Math.round(60 - 40 * u), Math.round(255 - 55 * u), Math.round(90 + 165 * u)];
+        const a = Math.min(0.95, 0.25 + 0.5 * Math.min(1, m));
+        items.push({ z: o.z, o, e, c, a });
+    }
+    items.sort((x, y) => x.z - y.z);
+    d.lineWidth = 1.6;
+    for (const it of items) {
+        d.strokeStyle = `rgba(${it.c[0]},${it.c[1]},${it.c[2]},${it.a})`;
+        d.beginPath(); d.moveTo(it.o.x, it.o.y); d.lineTo(it.e.x, it.e.y); d.stroke();
+        d.fillStyle = d.strokeStyle;
+        d.beginPath(); d.arc(it.e.x, it.e.y, 2.2, 0, Math.PI * 2); d.fill();
+    }
+    const rate = aCtx ? aCtx.sampleRate : 48000;
+    d.fillStyle = 'rgba(240,230,255,0.75)'; d.font = '10px Courier New';
+    d.fillText(`векторы: замедлено ×${Math.round(rate / 60 / SLOW.step)}`, 10, d.canvas.height - 54);
+    d.fillStyle = '#ffa040'; d.fillText('▲ вверх', 10, d.canvas.height - 40);
+    d.fillStyle = '#3cff5a'; d.fillText('● в плоскости', 70, d.canvas.height - 40);
+    d.fillStyle = '#40c8ff'; d.fillText('▼ вниз', 178, d.canvas.height - 40);
+}
+// пробные точки для катушки Родина: сетка 7×7×5 вокруг тора (поле от каждого провода при токе 1)
+function rodArrowProbes(m) {
+    if (m.arrows) return m.arrows;
+    const R = 1 + m.ratio, out = [], o = [0, 0, 0], gs = [];
+    auraSeed = 999;
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) for (let l = 0; l < 5; l++) {
+        const x = (i - 3 + (auraRnd() - 0.5) * 0.4) / 3 * R * 1.1, y = (j - 3 + (auraRnd() - 0.5) * 0.4) / 3 * R * 1.1;
+        const z = (l - 2 + (auraRnd() - 0.5) * 0.4) / 2 * Math.max(0.55, m.ratio * 2.2);
+        const b1 = rodField(m.w1, x, y, z, o).slice(), b2 = rodField(m.w2, x, y, z, o).slice();
+        const g = Math.sqrt((b1[0] ** 2 + b1[1] ** 2 + b1[2] ** 2 + b2[0] ** 2 + b2[1] ** 2 + b2[2] ** 2) / 2);
+        out.push({ p: [x, y, z], b1, b2, g }); gs.push(g);
+    }
+    gs.sort((a, b) => a - b);
+    m.arrowRef = gs[gs.length >> 1] || 1;
+    m.arrows = out;
+    return out;
+}
+
 // Модель mew (прежняя версия, без физики): Z = sin(4π·i/N + π·Bx)·mult·scaleZ,
 // mult = |B| или cos(|B|·π/2) при INV, scaleZ = 1,5 при INV; N = 1024 отсчёта окна.
 function pairMewZ(i, N, Bx, By) {
@@ -1680,13 +1773,18 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
     const off = Math.max(0, datL.length - 1024);
     datL = datL.subarray(off); datR = datR.subarray(off);
     const n = datL.length;
-    // объём: маленькие траектории в точках вокруг центра; яркость = сила поля в точке
-    if (PAIR.vol) {
-        for (const q of PAIR.probes) {
-            const a = Math.min(0.6, 0.12 + 0.3 * q.g);
-            const up = q.p[2] > 0.01, down = q.p[2] < -0.01;
-            const col = up ? `rgba(120,255,160,${a})` : down ? `rgba(60,200,255,${a})` : `rgba(0,255,0,${a * 0.8})`;
-            pairTrace(d, cx, cy, scale, q, datL, datR, 0.16, col, 1, `rgba(255,255,255,${a})`);
+    const view = PAIR.view;
+    // облако: мгновенная сила поля по объёму в замедленном времени
+    if (view === 'cloud' || view === 'both') slowArrows(d, cx, cy, scale, PAIR.vprobes, datL, datR, 1, 0.16, 1);
+    // следы: в каждой точке объёма — путь конца вектора B за окно (своя наклонённая плоскость)
+    if (view === 'traces' || view === 'both') {
+        for (const q of PAIR.vprobes) {
+            const a = Math.min(0.75, 0.15 + 0.35 * q.g);
+            const t = Math.min(1, q.tilt / (Math.PI / 3));          // 0 — лежит в XY, 1 — наклон 60° и больше
+            const up = q.p[2] >= 0;
+            const c = up ? [Math.round(80 + 175 * t), 255 - Math.round(120 * t), Math.round(120 - 60 * t)]
+                         : [Math.round(80 - 40 * t), Math.round(255 - 80 * t), Math.round(120 + 135 * t)];
+            pairTrace(d, cx, cy, scale, q, datL, datR, 0.13 / Math.max(1, q.g), `rgba(${c[0]},${c[1]},${c[2]},${a})`, 1, `rgba(255,255,255,${a * 0.8})`, 2);
         }
     }
     // главный вектор: поле в точке (0,25; 0,25; h), нарисованное из центра (годограф); длина = сила поля
@@ -1718,7 +1816,7 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
     const nx = b1[1] * b2[2] - b1[2] * b2[1], ny = b1[2] * b2[0] - b1[0] * b2[2], nz = b1[0] * b2[1] - b1[1] * b2[0];
     const plane = Math.acos(Math.min(1, Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1))) * 180 / Math.PI;
     d.fillStyle = '#0cf'; d.font = '11px Courier New';
-    d.fillText(`физическая: поле в точке h = ${fmtNum(PAIR.h, 2)}, плоскость петли наклонена на ${plane.toFixed(1)}°`, 10, 18);
+    d.fillText(`физ.: точка h = ${fmtNum(PAIR.h, 2)}, плоскость петли ${plane.toFixed(1)}°`, 10, 18);
     d.fillText(`|B| = ${mag.toFixed(3)} (1 = поле в центре от 1 канала)`, 10, 32);
     d.fillText(`∠B = ${(Math.atan2(B[1], B[0]) * 180 / Math.PI).toFixed(1)}°, наклон к XY ${tilt.toFixed(1)}° (макс ${(tiltMax * 180 / Math.PI).toFixed(1)}°)`, 10, 46);
     d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 60);
