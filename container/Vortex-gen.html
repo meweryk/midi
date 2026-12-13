@@ -289,7 +289,10 @@
         <div class="rod-grid">
             <div><label for="pairModel">МОДЕЛЬ ВЫСОТЫ Z</label>
                 <select id="pairModel"><option value="mew">модель mew (не физическая)</option><option value="phys">физическая (Био–Савар)</option></select></div>
-            <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label></div></div>
+            <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label>
+                <label><input type="checkbox" id="mewFan"> векторы (веер из центра)</label>
+                <label><input type="checkbox" id="mewDens"> аура плотности (где бывает конец вектора)</label>
+                <label><input type="checkbox" id="mewShadow"> тени на плоскостях XY, XZ, YZ</label></div></div>
             <div class="pair-phys"><label for="pairH">ВЫСОТА ТОЧКИ h: <span id="pairHV"></span></label>
                 <input type="range" id="pairH" min="-0.9" max="0.9" step="0.05"></div>
             <div class="pair-phys"><label for="pairOff">СДВИГ ОТ ОСИ Z: <span id="pairOffV"></span></label>
@@ -299,7 +302,7 @@
             <div class="rod-checks">
                 <label class="pair-phys"><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
         </div>
-        <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.</div>
+        <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.<br>Поверх фигуры (сама фигура не меняется): «векторы» — веер стрелок из центра в точки кривой за окно, оранжевые над плоскостью XY, голубые под ней, длина = |B|; «аура плотности» — где конец вектора бывает чаще за последние секунды (накопление с затуханием): ярче — чаще, при биениях и расстройке частот она смещается и дышит; «тени» — проекции кривой на три плоскости, чтобы читать объём.</div>
         <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке на высоте h и со сдвигом от оси Z (по диагонали между X и Y) и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. По умолчанию точка — сам центр: вид сверху совпадает с осциллографом (Bx = L, By = R). На оси Z (сдвиг 0) при любой высоте фигура та же, только меньше. Со сдвигом от оси поля колец уже не перпендикулярны и не равны: фигура в XY перекашивается, а при h ≠ 0 петля наклоняется — вверх с одной стороны и вниз с другой. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. «Оси вихря» — линии, вдоль которых направлена ось вращения вектора B в каждой точке (n = b1 × b2): над и под центром они стягиваются к оси Z, получается веретено; яркость и цвет — сила и направление закрутки в звуке. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы; крест в ауре — это сами кольца: у провода поле сильнее всего. Поворачивайте картинку пальцем.</div>
     </div>
 
@@ -1409,6 +1412,11 @@ function pairBindUI() {
     sel.value = PAIR.model; panel.dataset.model = PAIR.model; vol.value = PAIR.view; inv.checked = PAIR.inv; hh.value = PAIR.h; showH();
     sel.addEventListener('change', () => { PAIR.model = sel.value; panel.dataset.model = sel.value; redraw(); });
     inv.addEventListener('change', () => { PAIR.inv = inv.checked; redraw(); });
+    for (const [id, key] of [['mewFan', 'fan'], ['mewDens', 'dens'], ['mewShadow', 'shadow']]) {
+        const el = document.getElementById(id);
+        el.checked = MEWX[key];
+        el.addEventListener('change', () => { MEWX[key] = el.checked; if (key === 'dens') MEWX.grid = null; redraw(); });
+    }
     hh.addEventListener('input', () => { PAIR.h = parseFloat(hh.value) || 0; PAIR.hp = null; showH(); redraw(); });
     const of = document.getElementById('pairOff'), ov = document.getElementById('pairOffV');
     of.value = PAIR.off; ov.textContent = fmtNum(PAIR.off, 2);
@@ -1841,17 +1849,81 @@ function pairMewZ(i, N, Bx, By) {
     const mult = PAIR.inv ? Math.max(0, Math.cos(R * Math.PI / 2)) : R;
     return Math.sin((i / N) * Math.PI * 4 + Bx * Math.PI) * mult * (PAIR.inv ? 1.5 : 1.0);
 }
+// Наложения поверх модели mew (саму фигуру не трогают)
+const MEWX = { fan: false, dens: false, shadow: false, grid: null };
+const DENS_N = 26, DENS_EXT = 1.6;
+function mewDensAdd(P, cnt) {
+    if (!MEWX.grid) MEWX.grid = new Float32Array(DENS_N * DENS_N * DENS_N);
+    const g = MEWX.grid;
+    for (let i = 0; i < g.length; i++) g[i] *= 0.94;               // затухание ~1 с при 60 кадр/с
+    const k = (DENS_N - 1) / (2 * DENS_EXT);
+    for (let i = 0; i < cnt; i += 2) {
+        const a = Math.round((P[i * 3] + DENS_EXT) * k), b = Math.round((P[i * 3 + 1] + DENS_EXT) * k), c = Math.round((P[i * 3 + 2] + DENS_EXT) * k);
+        if (a < 0 || b < 0 || c < 0 || a >= DENS_N || b >= DENS_N || c >= DENS_N) continue;
+        g[(a * DENS_N + b) * DENS_N + c] += 1;
+    }
+}
+function mewDensDraw(d, cx, cy, scale) {
+    const g = MEWX.grid; if (!g) return;
+    let mx = 0; for (let i = 0; i < g.length; i++) if (g[i] > mx) mx = g[i];
+    if (mx <= 0) return;
+    const step = 2 * DENS_EXT / (DENS_N - 1), items = [];
+    for (let a = 0; a < DENS_N; a++) for (let b = 0; b < DENS_N; b++) for (let c = 0; c < DENS_N; c++) {
+        const v = g[(a * DENS_N + b) * DENS_N + c] / mx;
+        if (v < 0.02) continue;
+        const x = -DENS_EXT + a * step, y = -DENS_EXT + b * step, z = -DENS_EXT + c * step;
+        const pt = project3D(x, y, z, cx, cy, scale);
+        items.push({ pt, v, z });
+    }
+    items.sort((p, q) => p.pt.z - q.pt.z);
+    const rad = Math.max(2, step * scale * 0.7);
+    d.save(); d.globalCompositeOperation = 'lighter';
+    for (const it of items) {
+        const l = Math.log10(1 + 9 * it.v);                           // 0…1, мягкая шкала
+        const up = it.z > 0.03, dn = it.z < -0.03;
+        const c = up ? [255, 150 + 80 * l, 60] : dn ? [60, 170 + 60 * l, 255] : [170, 90, 255];
+        d.fillStyle = `rgba(${c[0]},${c[1] | 0},${c[2]},${0.05 + 0.35 * l})`;
+        d.beginPath(); d.arc(it.pt.x, it.pt.y, rad * (0.6 + 0.6 * l), 0, Math.PI * 2); d.fill();
+    }
+    d.restore();
+}
 function pairDrawMew(d, cx, cy, scale, datL, datR) {
     drawReferenceCircle(d, cx, cy, scale);
     if (!datL || !datL.length) return;
     const off = Math.max(0, datL.length - 1024);
     datL = datL.subarray(off); datR = datR.subarray(off);
     const N = datL.length;
+    // точки кривой (та же формула, что и раньше)
+    const P = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { P[i * 3] = datL[i]; P[i * 3 + 1] = datR[i]; P[i * 3 + 2] = pairMewZ(i, N, datL[i], datR[i]); }
+    if (MEWX.dens) { if (animId) mewDensAdd(P, N); mewDensDraw(d, cx, cy, scale); }
+    if (MEWX.shadow) {
+        // проекции на плоскости z = −1,6 (XY), y = +1,6 (XZ), x = −1,6 (YZ)
+        const planes = [[null, null, -1.6, 'rgba(120,255,120,0.22)'], [null, 1.6, null, 'rgba(255,200,80,0.22)'], [-1.6, null, null, 'rgba(80,200,255,0.22)']];
+        d.lineWidth = 1;
+        for (const [fx, fy, fz, col] of planes) {
+            d.strokeStyle = col; d.beginPath();
+            for (let i = 0; i < N; i++) {
+                const pt = project3D(fx ?? P[i * 3], fy ?? P[i * 3 + 1], fz ?? P[i * 3 + 2], cx, cy, scale);
+                if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+            }
+            d.stroke();
+        }
+    }
+    if (MEWX.fan) {
+        const o0 = project3D(0, 0, 0, cx, cy, scale);
+        d.lineWidth = 1;
+        for (let i = 0; i < N; i += 8) {
+            const z = P[i * 3 + 2], u = Math.min(1, Math.abs(z) * 1.5);
+            d.strokeStyle = z >= 0 ? `rgba(255,${170 - 60 * u | 0},60,${0.15 + 0.4 * u})` : `rgba(60,${200 - 40 * u | 0},255,${0.15 + 0.4 * u})`;
+            const pt = project3D(P[i * 3], P[i * 3 + 1], z, cx, cy, scale);
+            d.beginPath(); d.moveTo(o0.x, o0.y); d.lineTo(pt.x, pt.y); d.stroke();
+        }
+    }
     d.strokeStyle = '#0f0'; d.lineWidth = 1.2; d.shadowColor = '#0f0'; d.shadowBlur = 4;
     d.beginPath();
     for (let i = 0; i < N; i++) {
-        const Bx = datL[i], By = datR[i];
-        const pt = project3D(Bx, By, pairMewZ(i, N, Bx, By), cx, cy, scale);
+        const pt = project3D(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], cx, cy, scale);
         if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
     }
     d.stroke(); d.shadowBlur = 0;
