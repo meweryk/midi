@@ -275,13 +275,13 @@
             <div class="rod-head"><b>РАЗВЁРТКА ВО ВРЕМЕНИ</b></div>
             <div class="rod-grid">
                 <div><label for="tbMode">ИСТОЧНИК КРИВОЙ</label>
-                    <select id="tbMode"><option value="smooth">плавно (замедленно)</option><option value="live">живой звук (анализатор)</option></select></div>
+                    <select id="tbMode"><option value="live">реальное время (как осциллограф)</option><option value="smooth">стробоскоп (замедленно)</option></select></div>
                 <div class="tb-smooth"><label for="tbSlow">ЗАМЕДЛЕНИЕ</label>
                     <select id="tbSlow"><option value="100">×100</option><option value="300">×300</option><option value="1000">×1000</option><option value="3000">×3000</option><option value="10000">×10000</option></select></div>
-                <div class="tb-smooth"><label for="tbTrail">ДЛИНА СЛЕДА (периодов)</label>
-                    <select id="tbTrail"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></div>
+                <div class="tb-smooth"><label for="tbTrail">ДЛИНА СЛЕДА</label>
+                    <select id="tbTrail"><option value="0">1024 отсчёта (как раньше)</option><option value="1">1 период</option><option value="2">2 периода</option><option value="4">4 периода</option><option value="8">8 периодов</option><option value="16">16 периодов</option></select></div>
             </div>
-            <div class="rod-hint tb-smooth">Кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, но время идёт медленнее: фигура не мелькает, конец вектора движется плавно. При кратных частотах (1:1, 2:3…) фигура замкнута и стоит на месте, при некратных медленно перетекает. «Живой звук» — прямо из анализатора, как раньше (так играет и звук из файла).</div>
+            <div class="rod-hint">«Реальное время» (по умолчанию) — кривая прямо из звука, окно 1024 отсчёта, как в прежней версии и как на осциллографе: любая расстройка частот сразу даёт своё движение. «Стробоскоп» — по желанию: кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, как стробоскоп: быстрое вращение замедлено (конец вектора идёт плавно), а всё медленное — биения близких частот, расхождение почти кратных, модуляция фазы — идёт в настоящем времени, вместе со звуком. Окно по умолчанию — 1024 отсчёта, как у анализатора в прежней версии. </div>
         </div>
     <!-- Режим 3D + 2: два скрещённых кольца -->
     <div class="rod-panel" id="pairPanel" hidden>
@@ -289,16 +289,21 @@
         <div class="rod-grid">
             <div><label for="pairModel">МОДЕЛЬ ВЫСОТЫ Z</label>
                 <select id="pairModel"><option value="mew">модель mew (не физическая)</option><option value="phys">физическая (Био–Савар)</option></select></div>
-            <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label></div></div>
+            <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label>
+                <label><input type="checkbox" id="mewFan"> векторы (веер из центра)</label>
+                <label><input type="checkbox" id="mewDens"> аура плотности (где бывает конец вектора)</label>
+                <label><input type="checkbox" id="mewShadow"> тени на плоскостях XY, XZ, YZ</label></div></div>
             <div class="pair-phys"><label for="pairH">ВЫСОТА ТОЧКИ h: <span id="pairHV"></span></label>
                 <input type="range" id="pairH" min="-0.9" max="0.9" step="0.05"></div>
+            <div class="pair-phys"><label for="pairOff">СДВИГ ОТ ОСИ Z: <span id="pairOffV"></span></label>
+                <input type="range" id="pairOff" min="0" max="0.7" step="0.05"></div>
             <div class="pair-phys"><label for="pairView">ПОЛЕ В ОБЪЁМЕ</label>
                 <select id="pairView"><option value="none">только вектор</option><option value="axes">оси вихря (веретено)</option><option value="traces">следы в точках</option><option value="cloud">векторы (замедленно)</option><option value="both">следы + векторы</option></select></div>
             <div class="rod-checks">
                 <label class="pair-phys"><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
         </div>
-        <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.</div>
-        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке (0,25; 0,25; h) рядом с центром и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. При h = 0 вектор лежит в плоскости XY, при h &gt; 0 конец поднимается с одной стороны и опускается с другой, при h &lt; 0 наоборот. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. «Оси вихря» — линии, вдоль которых направлена ось вращения вектора B в каждой точке (n = b1 × b2): над и под центром они стягиваются к оси Z, получается веретено; яркость и цвет — сила и направление закрутки в звуке. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы; крест в ауре — это сами кольца: у провода поле сильнее всего. Поворачивайте картинку пальцем.</div>
+        <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.<br>Поверх фигуры (сама фигура не меняется): «векторы» — веер стрелок из центра в точки кривой за окно, оранжевые над плоскостью XY, голубые под ней, длина = |B|; «аура плотности» — где конец вектора бывает чаще за последние секунды (накопление с затуханием): ярче — чаще, при биениях и расстройке частот она смещается и дышит; «тени» — проекции кривой на три плоскости, чтобы читать объём.</div>
+        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке на высоте h и со сдвигом от оси Z (по диагонали между X и Y) и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. По умолчанию точка — сам центр: вид сверху совпадает с осциллографом (Bx = L, By = R). На оси Z (сдвиг 0) при любой высоте фигура та же, только меньше. Со сдвигом от оси поля колец уже не перпендикулярны и не равны: фигура в XY перекашивается, а при h ≠ 0 петля наклоняется — вверх с одной стороны и вниз с другой. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. «Оси вихря» — линии, вдоль которых направлена ось вращения вектора B в каждой точке (n = b1 × b2): над и под центром они стягиваются к оси Z, получается веретено; яркость и цвет — сила и направление закрутки в звуке. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы; крест в ауре — это сами кольца: у провода поле сильнее всего. Поворачивайте картинку пальцем.</div>
     </div>
 
     <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
@@ -809,7 +814,7 @@ function runVortex() {
     const anaL = aCtx.createAnalyser();
     const anaR = aCtx.createAnalyser();
     
-    GEN.comps = []; GEN.ps = params.phaseShift; GEN.t0 = performance.now();
+    GEN.comps = []; GEN.ps = params.phaseShift; GEN.pm = params.phaseMod; GEN.pmr = params.phaseModRange; GEN.t0 = performance.now();
     const nodes = setupVortex(aCtx, aCtx.destination, params, true);
     nodes.busL.connect(anaL);
     nodes.busR.connect(anaR);
@@ -1407,7 +1412,15 @@ function pairBindUI() {
     sel.value = PAIR.model; panel.dataset.model = PAIR.model; vol.value = PAIR.view; inv.checked = PAIR.inv; hh.value = PAIR.h; showH();
     sel.addEventListener('change', () => { PAIR.model = sel.value; panel.dataset.model = sel.value; redraw(); });
     inv.addEventListener('change', () => { PAIR.inv = inv.checked; redraw(); });
+    for (const [id, key] of [['mewFan', 'fan'], ['mewDens', 'dens'], ['mewShadow', 'shadow']]) {
+        const el = document.getElementById(id);
+        el.checked = MEWX[key];
+        el.addEventListener('change', () => { MEWX[key] = el.checked; if (key === 'dens') MEWX.grid = null; redraw(); });
+    }
     hh.addEventListener('input', () => { PAIR.h = parseFloat(hh.value) || 0; PAIR.hp = null; showH(); redraw(); });
+    const of = document.getElementById('pairOff'), ov = document.getElementById('pairOffV');
+    of.value = PAIR.off; ov.textContent = fmtNum(PAIR.off, 2);
+    of.addEventListener('input', () => { PAIR.off = parseFloat(of.value) || 0; PAIR.hp = null; ov.textContent = fmtNum(PAIR.off, 2); redraw(); });
     vol.addEventListener('change', () => { PAIR.view = vol.value; redraw(); });
     const rc = document.getElementById('rodCloudChk');
     rc.checked = AURA.rodCloud;
@@ -1504,7 +1517,7 @@ function rodBindUI() {
 // В самом центре b1 = (1,0,0), b2 = (0,1,0): вектор лежит в плоскости XY и рисует фигуру Лиссажу.
 // В точках над и под центром у поля кольца появляется составляющая по Z (знак меняется
 // при переходе через плоскость XY), поэтому петли там наклоняются вверх или вниз.
-const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0.5, hp: null, view: 'none' };
+const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0, off: 0, hp: null, view: 'none' };
 function pairRing(axis, N) {
     const p = new Float64Array((N + 1) * 3);
     for (let i = 0; i <= N; i++) {
@@ -1836,17 +1849,81 @@ function pairMewZ(i, N, Bx, By) {
     const mult = PAIR.inv ? Math.max(0, Math.cos(R * Math.PI / 2)) : R;
     return Math.sin((i / N) * Math.PI * 4 + Bx * Math.PI) * mult * (PAIR.inv ? 1.5 : 1.0);
 }
+// Наложения поверх модели mew (саму фигуру не трогают)
+const MEWX = { fan: false, dens: false, shadow: false, grid: null };
+const DENS_N = 26, DENS_EXT = 1.6;
+function mewDensAdd(P, cnt) {
+    if (!MEWX.grid) MEWX.grid = new Float32Array(DENS_N * DENS_N * DENS_N);
+    const g = MEWX.grid;
+    for (let i = 0; i < g.length; i++) g[i] *= 0.94;               // затухание ~1 с при 60 кадр/с
+    const k = (DENS_N - 1) / (2 * DENS_EXT);
+    for (let i = 0; i < cnt; i += 2) {
+        const a = Math.round((P[i * 3] + DENS_EXT) * k), b = Math.round((P[i * 3 + 1] + DENS_EXT) * k), c = Math.round((P[i * 3 + 2] + DENS_EXT) * k);
+        if (a < 0 || b < 0 || c < 0 || a >= DENS_N || b >= DENS_N || c >= DENS_N) continue;
+        g[(a * DENS_N + b) * DENS_N + c] += 1;
+    }
+}
+function mewDensDraw(d, cx, cy, scale) {
+    const g = MEWX.grid; if (!g) return;
+    let mx = 0; for (let i = 0; i < g.length; i++) if (g[i] > mx) mx = g[i];
+    if (mx <= 0) return;
+    const step = 2 * DENS_EXT / (DENS_N - 1), items = [];
+    for (let a = 0; a < DENS_N; a++) for (let b = 0; b < DENS_N; b++) for (let c = 0; c < DENS_N; c++) {
+        const v = g[(a * DENS_N + b) * DENS_N + c] / mx;
+        if (v < 0.02) continue;
+        const x = -DENS_EXT + a * step, y = -DENS_EXT + b * step, z = -DENS_EXT + c * step;
+        const pt = project3D(x, y, z, cx, cy, scale);
+        items.push({ pt, v, z });
+    }
+    items.sort((p, q) => p.pt.z - q.pt.z);
+    const rad = Math.max(2, step * scale * 0.7);
+    d.save(); d.globalCompositeOperation = 'lighter';
+    for (const it of items) {
+        const l = Math.log10(1 + 9 * it.v);                           // 0…1, мягкая шкала
+        const up = it.z > 0.03, dn = it.z < -0.03;
+        const c = up ? [255, 150 + 80 * l, 60] : dn ? [60, 170 + 60 * l, 255] : [170, 90, 255];
+        d.fillStyle = `rgba(${c[0]},${c[1] | 0},${c[2]},${0.05 + 0.35 * l})`;
+        d.beginPath(); d.arc(it.pt.x, it.pt.y, rad * (0.6 + 0.6 * l), 0, Math.PI * 2); d.fill();
+    }
+    d.restore();
+}
 function pairDrawMew(d, cx, cy, scale, datL, datR) {
     drawReferenceCircle(d, cx, cy, scale);
     if (!datL || !datL.length) return;
     const off = Math.max(0, datL.length - 1024);
     datL = datL.subarray(off); datR = datR.subarray(off);
     const N = datL.length;
+    // точки кривой (та же формула, что и раньше)
+    const P = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { P[i * 3] = datL[i]; P[i * 3 + 1] = datR[i]; P[i * 3 + 2] = pairMewZ(i, N, datL[i], datR[i]); }
+    if (MEWX.dens) { if (animId) mewDensAdd(P, N); mewDensDraw(d, cx, cy, scale); }
+    if (MEWX.shadow) {
+        // проекции на плоскости z = −1,6 (XY), y = +1,6 (XZ), x = −1,6 (YZ)
+        const planes = [[null, null, -1.6, 'rgba(120,255,120,0.22)'], [null, 1.6, null, 'rgba(255,200,80,0.22)'], [-1.6, null, null, 'rgba(80,200,255,0.22)']];
+        d.lineWidth = 1;
+        for (const [fx, fy, fz, col] of planes) {
+            d.strokeStyle = col; d.beginPath();
+            for (let i = 0; i < N; i++) {
+                const pt = project3D(fx ?? P[i * 3], fy ?? P[i * 3 + 1], fz ?? P[i * 3 + 2], cx, cy, scale);
+                if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
+            }
+            d.stroke();
+        }
+    }
+    if (MEWX.fan) {
+        const o0 = project3D(0, 0, 0, cx, cy, scale);
+        d.lineWidth = 1;
+        for (let i = 0; i < N; i += 8) {
+            const z = P[i * 3 + 2], u = Math.min(1, Math.abs(z) * 1.5);
+            d.strokeStyle = z >= 0 ? `rgba(255,${170 - 60 * u | 0},60,${0.15 + 0.4 * u})` : `rgba(60,${200 - 40 * u | 0},255,${0.15 + 0.4 * u})`;
+            const pt = project3D(P[i * 3], P[i * 3 + 1], z, cx, cy, scale);
+            d.beginPath(); d.moveTo(o0.x, o0.y); d.lineTo(pt.x, pt.y); d.stroke();
+        }
+    }
     d.strokeStyle = '#0f0'; d.lineWidth = 1.2; d.shadowColor = '#0f0'; d.shadowBlur = 4;
     d.beginPath();
     for (let i = 0; i < N; i++) {
-        const Bx = datL[i], By = datR[i];
-        const pt = project3D(Bx, By, pairMewZ(i, N, Bx, By), cx, cy, scale);
+        const pt = project3D(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], cx, cy, scale);
         if (i === 0) d.moveTo(pt.x, pt.y); else d.lineTo(pt.x, pt.y);
     }
     d.stroke(); d.shadowBlur = 0;
@@ -1893,7 +1970,7 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
         }
     }
     // главный вектор: поле в точке (0,25; 0,25; h), нарисованное из центра (годограф); длина = сила поля
-    if (!PAIR.hp) { const pr = pairProbe(0.25, 0.25, PAIR.h); PAIR.hp = { p: [0, 0, 0], b1: pr.b1, b2: pr.b2, g: pr.g }; }
+    if (!PAIR.hp) { const o = PAIR.off * Math.SQRT1_2, pr = pairProbe(o, o, PAIR.h); PAIR.hp = { p: [0, 0, 0], b1: pr.b1, b2: pr.b2, g: pr.g }; }
     const q = PAIR.hp;
     d.shadowColor = '#0f0'; d.shadowBlur = 4;
     const r = pairTrace(d, cx, cy, scale, q, datL, datR, 0.85, '#0f0', 1.4, 'rgba(0,255,150,0.95)');
@@ -1921,7 +1998,7 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
     const nx = b1[1] * b2[2] - b1[2] * b2[1], ny = b1[2] * b2[0] - b1[0] * b2[2], nz = b1[0] * b2[1] - b1[1] * b2[0];
     const plane = Math.acos(Math.min(1, Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1))) * 180 / Math.PI;
     d.fillStyle = '#0cf'; d.font = '11px Courier New';
-    d.fillText(`физ.: точка h = ${fmtNum(PAIR.h, 2)}, плоскость петли ${plane.toFixed(1)}°`, 10, 18);
+    d.fillText(`физ.: h = ${fmtNum(PAIR.h, 2)}, сдвиг ${fmtNum(PAIR.off, 2)}, плоскость петли ${plane.toFixed(1)}°`, 10, 18);
     d.fillText(`|B| = ${mag.toFixed(3)} (1 = поле в центре от 1 канала)`, 10, 32);
     d.fillText(`∠B = ${(Math.atan2(B[1], B[0]) * 180 / Math.PI).toFixed(1)}°, наклон к XY ${tilt.toFixed(1)}° (макс ${(tiltMax * 180 / Math.PI).toFixed(1)}°)`, 10, 46);
     d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 60);
@@ -2070,22 +2147,30 @@ function setup3DControls() {
 // Генератор знает свои частоты: L = Σ a·sin(2πf·t), R — то же со сдвигом фазы (как в createOscillatorPair:
 // задержка L = T/2, задержка R = T/2 + сдвиг/360·T). Время t идёт в TB.slow раз медленнее реального,
 // поэтому фигура не мелькает. Окно = TB.trail периодов самой низкой частоты.
-const GEN = { comps: [], ps: 90, t0: 0 };
-const TB = { mode: 'smooth', slow: 1000, trail: 4 };
+const GEN = { comps: [], ps: 90, pm: 0, pmr: 0, t0: 0 };
+const TB = { mode: 'live', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
 const SYN_N = 1024;
 function tbSmooth() { return TB.mode === 'smooth' && GEN.comps.length > 0 && !FILE.playing; }
 function synthWindow(datL, datR) {
-    let fmin = Infinity, fmax = 0;
-    for (const c of GEN.comps) { fmin = Math.min(fmin, c.f); fmax = Math.max(fmax, c.f); }
-    // не меньше 8 точек на период самой высокой частоты
-    const W = Math.min(TB.trail / fmin, SYN_N / 8 / fmax);
-    const tEnd = (performance.now() - GEN.t0) / 1000 / TB.slow;
-    const sh = GEN.ps / 360, N = datL.length;
+    let fmin = Infinity;
+    for (const c of GEN.comps) fmin = Math.min(fmin, c.f);
+    const sr = SYSTEM_SAMPLE_RATE || 48000, N = datL.length;
+    // окно: как у анализатора (1024 отсчёта при частоте дискретизации) или заданное число периодов
+    const W = TB.trail > 0 ? TB.trail / fmin : N / sr;
+    // Стробоскоп: берём настоящее время tR, но конец окна ставим на целое число периодов
+    // самой низкой частоты плюс медленно растущую долю периода. Несущая частота «замедляется»
+    // в TB.slow раз (конец вектора идёт плавно), а всё медленное — биения 528,1/528,2,
+    // расхождение 5280,2 и 10·528,1, модуляция фазы — идёт в настоящем времени.
+    const tR = (performance.now() - GEN.t0) / 1000;
+    const T0 = 1 / fmin;
+    const tEnd = Math.floor(tR / T0) * T0 + ((tR / TB.slow) % T0);
+    const sh = GEN.ps / 360;
+    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * Math.sin(2 * Math.PI * GEN.pm * tR) : 0;
     for (let i = 0; i < N; i++) {
         const t = tEnd - W + W * i / (N - 1);
         let l = 0, r = 0;
         for (const c of GEN.comps) {
-            const ph = 2 * Math.PI * c.f * t;
+            const ph = 2 * Math.PI * c.f * t - pm;
             l += c.a * Math.sin(ph - Math.PI);
             r += c.a * Math.sin(ph - Math.PI - 2 * Math.PI * sh);
         }
@@ -2100,11 +2185,7 @@ function tbBindUI() {
     const m = document.getElementById('tbMode'), sl = document.getElementById('tbSlow'), tr = document.getElementById('tbTrail'), pn = document.getElementById('timePanel');
     m.value = TB.mode; sl.value = TB.slow; tr.value = TB.trail; pn.dataset.tb = TB.mode;
     m.addEventListener('change', () => { TB.mode = m.value; pn.dataset.tb = m.value; });
-    sl.addEventListener('change', () => {
-        // сохраняем текущее место кривой, меняя только скорость
-        const now = performance.now(), tCur = (now - GEN.t0) / TB.slow;
-        TB.slow = parseFloat(sl.value); GEN.t0 = now - tCur * TB.slow;
-    });
+    sl.addEventListener('change', () => { TB.slow = parseFloat(sl.value); });
     tr.addEventListener('change', () => { TB.trail = parseFloat(tr.value); if (!animId) renderStaticFrame(); });
 }
 
@@ -2113,8 +2194,11 @@ function visualize(anaL, anaR, synth) {
     const d = canvas.getContext('2d');
     canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
     // float-отсчёты (−1…1): точнее, чем 8-битные, и нужны для расчёта поля
-    const datL = new Float32Array(anaL.fftSize);
-    const datR = new Float32Array(anaR.fftSize);
+    // генератор: 1024 отсчёта, как в прежней версии (frequencyBinCount при fftSize 2048);
+    // файл: всё окно 8192 — оно же нужно для анализа частот
+    const nWin = synth ? Math.min(1024, anaL.fftSize) : anaL.fftSize;
+    const datL = new Float32Array(nWin);
+    const datR = new Float32Array(nWin);
 
     cachedDatL = datL;
     cachedDatR = datR;
