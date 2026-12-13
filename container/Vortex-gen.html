@@ -278,10 +278,10 @@
                     <select id="tbMode"><option value="smooth">плавно (замедленно)</option><option value="live">живой звук (анализатор)</option></select></div>
                 <div class="tb-smooth"><label for="tbSlow">ЗАМЕДЛЕНИЕ</label>
                     <select id="tbSlow"><option value="100">×100</option><option value="300">×300</option><option value="1000">×1000</option><option value="3000">×3000</option><option value="10000">×10000</option></select></div>
-                <div class="tb-smooth"><label for="tbTrail">ДЛИНА СЛЕДА (периодов)</label>
-                    <select id="tbTrail"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></div>
+                <div class="tb-smooth"><label for="tbTrail">ДЛИНА СЛЕДА</label>
+                    <select id="tbTrail"><option value="0">1024 отсчёта (как раньше)</option><option value="1">1 период</option><option value="2">2 периода</option><option value="4">4 периода</option><option value="8">8 периодов</option><option value="16">16 периодов</option></select></div>
             </div>
-            <div class="rod-hint tb-smooth">Кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, но время идёт медленнее: фигура не мелькает, конец вектора движется плавно. При кратных частотах (1:1, 2:3…) фигура замкнута и стоит на месте, при некратных медленно перетекает. «Живой звук» — прямо из анализатора, как раньше (так играет и звук из файла).</div>
+            <div class="rod-hint tb-smooth">Кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, как стробоскоп: быстрое вращение замедлено (конец вектора идёт плавно), а всё медленное — биения близких частот, расхождение почти кратных, модуляция фазы — идёт в настоящем времени, вместе со звуком. Окно по умолчанию — 1024 отсчёта, как у анализатора в прежней версии. «Живой звук» — прямо из анализатора, как раньше (так играет и звук из файла).</div>
         </div>
     <!-- Режим 3D + 2: два скрещённых кольца -->
     <div class="rod-panel" id="pairPanel" hidden>
@@ -809,7 +809,7 @@ function runVortex() {
     const anaL = aCtx.createAnalyser();
     const anaR = aCtx.createAnalyser();
     
-    GEN.comps = []; GEN.ps = params.phaseShift; GEN.t0 = performance.now();
+    GEN.comps = []; GEN.ps = params.phaseShift; GEN.pm = params.phaseMod; GEN.pmr = params.phaseModRange; GEN.t0 = performance.now();
     const nodes = setupVortex(aCtx, aCtx.destination, params, true);
     nodes.busL.connect(anaL);
     nodes.busR.connect(anaR);
@@ -2070,22 +2070,30 @@ function setup3DControls() {
 // Генератор знает свои частоты: L = Σ a·sin(2πf·t), R — то же со сдвигом фазы (как в createOscillatorPair:
 // задержка L = T/2, задержка R = T/2 + сдвиг/360·T). Время t идёт в TB.slow раз медленнее реального,
 // поэтому фигура не мелькает. Окно = TB.trail периодов самой низкой частоты.
-const GEN = { comps: [], ps: 90, t0: 0 };
-const TB = { mode: 'smooth', slow: 1000, trail: 4 };
+const GEN = { comps: [], ps: 90, pm: 0, pmr: 0, t0: 0 };
+const TB = { mode: 'smooth', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
 const SYN_N = 1024;
 function tbSmooth() { return TB.mode === 'smooth' && GEN.comps.length > 0 && !FILE.playing; }
 function synthWindow(datL, datR) {
-    let fmin = Infinity, fmax = 0;
-    for (const c of GEN.comps) { fmin = Math.min(fmin, c.f); fmax = Math.max(fmax, c.f); }
-    // не меньше 8 точек на период самой высокой частоты
-    const W = Math.min(TB.trail / fmin, SYN_N / 8 / fmax);
-    const tEnd = (performance.now() - GEN.t0) / 1000 / TB.slow;
-    const sh = GEN.ps / 360, N = datL.length;
+    let fmin = Infinity;
+    for (const c of GEN.comps) fmin = Math.min(fmin, c.f);
+    const sr = SYSTEM_SAMPLE_RATE || 48000, N = datL.length;
+    // окно: как у анализатора (1024 отсчёта при частоте дискретизации) или заданное число периодов
+    const W = TB.trail > 0 ? TB.trail / fmin : N / sr;
+    // Стробоскоп: берём настоящее время tR, но конец окна ставим на целое число периодов
+    // самой низкой частоты плюс медленно растущую долю периода. Несущая частота «замедляется»
+    // в TB.slow раз (конец вектора идёт плавно), а всё медленное — биения 528,1/528,2,
+    // расхождение 5280,2 и 10·528,1, модуляция фазы — идёт в настоящем времени.
+    const tR = (performance.now() - GEN.t0) / 1000;
+    const T0 = 1 / fmin;
+    const tEnd = Math.floor(tR / T0) * T0 + ((tR / TB.slow) % T0);
+    const sh = GEN.ps / 360;
+    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * Math.sin(2 * Math.PI * GEN.pm * tR) : 0;
     for (let i = 0; i < N; i++) {
         const t = tEnd - W + W * i / (N - 1);
         let l = 0, r = 0;
         for (const c of GEN.comps) {
-            const ph = 2 * Math.PI * c.f * t;
+            const ph = 2 * Math.PI * c.f * t - pm;
             l += c.a * Math.sin(ph - Math.PI);
             r += c.a * Math.sin(ph - Math.PI - 2 * Math.PI * sh);
         }
@@ -2100,11 +2108,7 @@ function tbBindUI() {
     const m = document.getElementById('tbMode'), sl = document.getElementById('tbSlow'), tr = document.getElementById('tbTrail'), pn = document.getElementById('timePanel');
     m.value = TB.mode; sl.value = TB.slow; tr.value = TB.trail; pn.dataset.tb = TB.mode;
     m.addEventListener('change', () => { TB.mode = m.value; pn.dataset.tb = m.value; });
-    sl.addEventListener('change', () => {
-        // сохраняем текущее место кривой, меняя только скорость
-        const now = performance.now(), tCur = (now - GEN.t0) / TB.slow;
-        TB.slow = parseFloat(sl.value); GEN.t0 = now - tCur * TB.slow;
-    });
+    sl.addEventListener('change', () => { TB.slow = parseFloat(sl.value); });
     tr.addEventListener('change', () => { TB.trail = parseFloat(tr.value); if (!animId) renderStaticFrame(); });
 }
 
