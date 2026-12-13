@@ -275,13 +275,13 @@
             <div class="rod-head"><b>РАЗВЁРТКА ВО ВРЕМЕНИ</b></div>
             <div class="rod-grid">
                 <div><label for="tbMode">ИСТОЧНИК КРИВОЙ</label>
-                    <select id="tbMode"><option value="smooth">плавно (замедленно)</option><option value="live">живой звук (анализатор)</option></select></div>
+                    <select id="tbMode"><option value="live">реальное время (как осциллограф)</option><option value="smooth">стробоскоп (замедленно)</option></select></div>
                 <div class="tb-smooth"><label for="tbSlow">ЗАМЕДЛЕНИЕ</label>
                     <select id="tbSlow"><option value="100">×100</option><option value="300">×300</option><option value="1000">×1000</option><option value="3000">×3000</option><option value="10000">×10000</option></select></div>
                 <div class="tb-smooth"><label for="tbTrail">ДЛИНА СЛЕДА</label>
                     <select id="tbTrail"><option value="0">1024 отсчёта (как раньше)</option><option value="1">1 период</option><option value="2">2 периода</option><option value="4">4 периода</option><option value="8">8 периодов</option><option value="16">16 периодов</option></select></div>
             </div>
-            <div class="rod-hint tb-smooth">Кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, как стробоскоп: быстрое вращение замедлено (конец вектора идёт плавно), а всё медленное — биения близких частот, расхождение почти кратных, модуляция фазы — идёт в настоящем времени, вместе со звуком. Окно по умолчанию — 1024 отсчёта, как у анализатора в прежней версии. «Живой звук» — прямо из анализатора, как раньше (так играет и звук из файла).</div>
+            <div class="rod-hint">«Реальное время» (по умолчанию) — кривая прямо из звука, окно 1024 отсчёта, как в прежней версии и как на осциллографе: любая расстройка частот сразу даёт своё движение. «Стробоскоп» — по желанию: кривая считается по тем же частотам, амплитудам и сдвигу фаз, что звучат, как стробоскоп: быстрое вращение замедлено (конец вектора идёт плавно), а всё медленное — биения близких частот, расхождение почти кратных, модуляция фазы — идёт в настоящем времени, вместе со звуком. Окно по умолчанию — 1024 отсчёта, как у анализатора в прежней версии. </div>
         </div>
     <!-- Режим 3D + 2: два скрещённых кольца -->
     <div class="rod-panel" id="pairPanel" hidden>
@@ -2076,7 +2076,7 @@ function setup3DControls() {
 // задержка L = T/2, задержка R = T/2 + сдвиг/360·T). Время t идёт в TB.slow раз медленнее реального,
 // поэтому фигура не мелькает. Окно = TB.trail периодов самой низкой частоты.
 const GEN = { comps: [], ps: 90, pm: 0, pmr: 0, t0: 0 };
-const TB = { mode: 'smooth', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
+const TB = { mode: 'live', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
 const SYN_N = 1024;
 function tbSmooth() { return TB.mode === 'smooth' && GEN.comps.length > 0 && !FILE.playing; }
 function synthWindow(datL, datR) {
@@ -2122,8 +2122,11 @@ function visualize(anaL, anaR, synth) {
     const d = canvas.getContext('2d');
     canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
     // float-отсчёты (−1…1): точнее, чем 8-битные, и нужны для расчёта поля
-    const datL = new Float32Array(anaL.fftSize);
-    const datR = new Float32Array(anaR.fftSize);
+    // генератор: 1024 отсчёта, как в прежней версии (frequencyBinCount при fftSize 2048);
+    // файл: всё окно 8192 — оно же нужно для анализа частот
+    const nWin = synth ? Math.min(1024, anaL.fftSize) : anaL.fftSize;
+    const datL = new Float32Array(nWin);
+    const datR = new Float32Array(nWin);
 
     cachedDatL = datL;
     cachedDatR = datR;
