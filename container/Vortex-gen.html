@@ -292,13 +292,15 @@
             <div class="pair-mew"><div class="rod-checks"><label><input type="checkbox" id="pairInv"> INV (купол)</label></div></div>
             <div class="pair-phys"><label for="pairH">ВЫСОТА ТОЧКИ h: <span id="pairHV"></span></label>
                 <input type="range" id="pairH" min="-0.9" max="0.9" step="0.05"></div>
+            <div class="pair-phys"><label for="pairOff">СДВИГ ОТ ОСИ Z: <span id="pairOffV"></span></label>
+                <input type="range" id="pairOff" min="0" max="0.7" step="0.05"></div>
             <div class="pair-phys"><label for="pairView">ПОЛЕ В ОБЪЁМЕ</label>
                 <select id="pairView"><option value="none">только вектор</option><option value="axes">оси вихря (веретено)</option><option value="traces">следы в точках</option><option value="cloud">векторы (замедленно)</option><option value="both">следы + векторы</option></select></div>
             <div class="rod-checks">
                 <label class="pair-phys"><input type="checkbox" id="pairAura"> аура (сила поля)</label></div>
         </div>
         <div class="rod-hint pair-mew">Модель mew (как в прежней версии): Bx = L, By = R, а высота конца вектора Z = sin(4π·t + π·Bx)·|B| (с INV — плавный купол cos(|B|·π/2)·1,5), где t — место отсчёта в окне звука. Вид сверху — фигура Лиссажу, при повороте конец вектора ходит то над плоскостью XY, то под ней. Высота Z здесь задана формулой, а не рассчитана из поля катушек.</div>
-        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке (0,25; 0,25; h) рядом с центром и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. При h = 0 вектор лежит в плоскости XY, при h &gt; 0 конец поднимается с одной стороны и опускается с другой, при h &lt; 0 наоборот. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. «Оси вихря» — линии, вдоль которых направлена ось вращения вектора B в каждой точке (n = b1 × b2): над и под центром они стягиваются к оси Z, получается веретено; яркость и цвет — сила и направление закрутки в звуке. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы; крест в ауре — это сами кольца: у провода поле сильнее всего. Поворачивайте картинку пальцем.</div>
+        <div class="rod-hint pair-phys">Физическая модель: жёлтое кольцо — канал L (ось X), голубое — канал R (ось Y). Поле берётся в точке на высоте h и со сдвигом от оси Z (по диагонали между X и Y) и рисуется из центра: длина вектора = сила поля, наклон к XY — настоящая составляющая Bz. По умолчанию точка — сам центр: вид сверху совпадает с осциллографом (Bx = L, By = R). На оси Z (сдвиг 0) при любой высоте фигура та же, только меньше. Со сдвигом от оси поля колец уже не перпендикулярны и не равны: фигура в XY перекашивается, а при h ≠ 0 петля наклоняется — вверх с одной стороны и вниз с другой. Важно: при двух токах B = L·b1 + R·b2, поэтому конец вектора всегда остаётся в одной (наклонённой) плоскости при любых частотах; выйти из неё может только поле от третьего источника. «Следы в точках» — в каждой точке объёма свой путь конца вектора B за окно звука; цвет — наклон плоскости петли (зелёный — лежит в XY, оранжевый — наклонена, выше центра; голубой — ниже). Вместе они показывают воронку поля. «Векторы (замедленно)» — стрелки B в каждой точке в один и тот же момент, время замедлено в сотни раз: видно, как поле поворачивается и поднимается над XY или опускается под неё. Средняя сила поля в точке зависит только от громкости L и R и их корреляции, а не от соотношения частот; соотношение частот (1:1, 2:3…) меняет форму следов и ритм поворота стрелок. «Оси вихря» — линии, вдоль которых направлена ось вращения вектора B в каждой точке (n = b1 × b2): над и под центром они стягиваются к оси Z, получается веретено; яркость и цвет — сила и направление закрутки в звуке. Аура — сила поля по объёму, цвет меняется на каждом удвоении силы; крест в ауре — это сами кольца: у провода поле сильнее всего. Поворачивайте картинку пальцем.</div>
     </div>
 
     <!-- Настройки модели катушки Родина: видны в режиме 3D + 24 -->
@@ -1408,6 +1410,9 @@ function pairBindUI() {
     sel.addEventListener('change', () => { PAIR.model = sel.value; panel.dataset.model = sel.value; redraw(); });
     inv.addEventListener('change', () => { PAIR.inv = inv.checked; redraw(); });
     hh.addEventListener('input', () => { PAIR.h = parseFloat(hh.value) || 0; PAIR.hp = null; showH(); redraw(); });
+    const of = document.getElementById('pairOff'), ov = document.getElementById('pairOffV');
+    of.value = PAIR.off; ov.textContent = fmtNum(PAIR.off, 2);
+    of.addEventListener('input', () => { PAIR.off = parseFloat(of.value) || 0; PAIR.hp = null; ov.textContent = fmtNum(PAIR.off, 2); redraw(); });
     vol.addEventListener('change', () => { PAIR.view = vol.value; redraw(); });
     const rc = document.getElementById('rodCloudChk');
     rc.checked = AURA.rodCloud;
@@ -1504,7 +1509,7 @@ function rodBindUI() {
 // В самом центре b1 = (1,0,0), b2 = (0,1,0): вектор лежит в плоскости XY и рисует фигуру Лиссажу.
 // В точках над и под центром у поля кольца появляется составляющая по Z (знак меняется
 // при переходе через плоскость XY), поэтому петли там наклоняются вверх или вниз.
-const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0.5, hp: null, view: 'none' };
+const PAIR = { probes: null, ring1: null, ring2: null, model: 'mew', inv: false, h: 0, off: 0, hp: null, view: 'none' };
 function pairRing(axis, N) {
     const p = new Float64Array((N + 1) * 3);
     for (let i = 0; i <= N; i++) {
@@ -1893,7 +1898,7 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
         }
     }
     // главный вектор: поле в точке (0,25; 0,25; h), нарисованное из центра (годограф); длина = сила поля
-    if (!PAIR.hp) { const pr = pairProbe(0.25, 0.25, PAIR.h); PAIR.hp = { p: [0, 0, 0], b1: pr.b1, b2: pr.b2, g: pr.g }; }
+    if (!PAIR.hp) { const o = PAIR.off * Math.SQRT1_2, pr = pairProbe(o, o, PAIR.h); PAIR.hp = { p: [0, 0, 0], b1: pr.b1, b2: pr.b2, g: pr.g }; }
     const q = PAIR.hp;
     d.shadowColor = '#0f0'; d.shadowBlur = 4;
     const r = pairTrace(d, cx, cy, scale, q, datL, datR, 0.85, '#0f0', 1.4, 'rgba(0,255,150,0.95)');
@@ -1921,7 +1926,7 @@ function pairDraw(d, cx, cy, scale, datL, datR) {
     const nx = b1[1] * b2[2] - b1[2] * b2[1], ny = b1[2] * b2[0] - b1[0] * b2[2], nz = b1[0] * b2[1] - b1[1] * b2[0];
     const plane = Math.acos(Math.min(1, Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1))) * 180 / Math.PI;
     d.fillStyle = '#0cf'; d.font = '11px Courier New';
-    d.fillText(`физ.: точка h = ${fmtNum(PAIR.h, 2)}, плоскость петли ${plane.toFixed(1)}°`, 10, 18);
+    d.fillText(`физ.: h = ${fmtNum(PAIR.h, 2)}, сдвиг ${fmtNum(PAIR.off, 2)}, плоскость петли ${plane.toFixed(1)}°`, 10, 18);
     d.fillText(`|B| = ${mag.toFixed(3)} (1 = поле в центре от 1 канала)`, 10, 32);
     d.fillText(`∠B = ${(Math.atan2(B[1], B[0]) * 180 / Math.PI).toFixed(1)}°, наклон к XY ${tilt.toFixed(1)}° (макс ${(tiltMax * 180 / Math.PI).toFixed(1)}°)`, 10, 46);
     d.fillText(Math.abs(rot) < 0.05 ? 'вращения нет (линейно)' : `вращение ${rot > 0 ? 'против часовой' : 'по часовой'}: ${Math.round(Math.abs(rot) * 100)}%`, 10, 60);
