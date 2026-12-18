@@ -725,8 +725,15 @@
             <div class="sound-note" id="soundNote"></div>
 
             <div class="flow" id="flow">
-                <div class="flow-title">Встречный перелив <span class="flow-sub">правый канал — пары частот с начала ряда, левый — с конца</span></div>
+                <div class="flow-title">Встречный перелив <span class="flow-sub">голоса идут навстречу: с начала и с конца ряда</span></div>
                 <div class="prep-row">
+                    <label>Режим
+                        <select id="flowMode">
+                            <option value="1">1 — оба голоса в обоих ушах</option>
+                            <option value="2">2 — пары: R с начала, L с конца</option>
+                            <option value="3">3 — частота и гармоника крест-накрест</option>
+                        </select>
+                    </label>
                     <label>Звучание, с <input type="text" id="flowHold" value="1" inputmode="decimal"></label>
                     <label>Переход, с <input type="text" id="flowGlide" value="0.5" inputmode="decimal"></label>
                     <label>Сдвиг R, ° <input type="text" id="flowPhase" value="90" inputmode="decimal"></label>
@@ -825,10 +832,11 @@
 
             <p><strong>Встречный перелив (под результатом):</strong></p>
             <ul>
-                <li>Ряд — частоты из окна, у каждой сразу за ней её гармоника (кнопка «11» или поле): f1, f1·11, f2, f2·11, …</li>
-                <li><strong>Правый канал</strong> идёт по ряду парами с начала: 1-я + 2-я, потом 3-я + 4-я, … <strong>Левый</strong> одновременно парами с конца: N-я + (N−1)-я, потом (N−2) + (N−3), … В каждом канале звучат 2 частоты сразу (с гармоникой — частота и её гармоника)</li>
-                <li>В середине каналы встречаются и расходятся дальше, каждый к своему концу. «Сдвиг R» (по умолчанию 90°) — начальный сдвиг фазы правого канала относительно левого; дальше фаза каждой частоты идёт непрерывно</li>
-                <li>Каждая пара звучит «Звучание» секунд, потом за «Переход» секунд плавно перетекает в следующую: частота скользит без обрыва, громкость меняется плавно. 70 частот с гармоникой = 140 в ряду = 70 шагов × (1 + 0.5 с) ≈ 1:45</li>
+                <li>Последовательность одна — как в окне: у каждой частоты сразу за ней её гармоника (кнопка «11» или поле): f1, f1·11, f2, f2·11, … Режимы различаются только тем, какие частоты из неё берутся и в какое ухо идут. Во всех режимах движение встречное: голос A идёт с начала ряда, голос B — с конца, в середине они встречаются и расходятся</li>
+                <li><strong>Режим 1</strong> (исходный): на шаге звучат частота A и частота B, каждая со своей гармоникой, в обоих ушах; правый канал сдвинут по фазе на «Сдвиг R» (по умолчанию 90°)</li>
+                <li><strong>Режим 2</strong>: правый канал — пары подряд с начала (1+2, 3+4, …), левый — пары с конца (N+(N−1), …). С гармоникой пара = частота + её гармоника</li>
+                <li><strong>Режим 3</strong>: частота и её гармоника в разных ушах, голоса крест-накрест: правое = частота A + гармоника B, левое = гармоника A + частота B. В каждом ухе одновременно низкий и высокий тон</li>
+                <li>Каждый шаг звучит «Звучание» секунд, потом за «Переход» секунд плавно перетекает в следующий: частота скользит без обрыва, громкость меняется плавно. 70 частот × (1 + 0.5 с) ≈ 1:45</li>
                 <li>Громкость каждой частоты — её пик относительно самой громкой (100 → полная, 60 → 0.6). Громкость гармоники: как выше (1/n) или выбранная доля 1:2, 1:3, 1:5</li>
                 <li>«от самой громкой» — ряд начинается с самой громкой частоты; «по частоте ↑» — от низкой к высокой</li>
                 <li><strong>Записать WAV</strong> — стерео 44.1 кГц, 16 бит, до 6 минут</li>
@@ -1540,11 +1548,14 @@
         }
 
         // ===== Встречный перелив =====
-        // Ряд = частоты из окна, у каждой сразу за ней её гармоника: f1, f1·n, f2, f2·n, …
-        // Правый канал идёт парами с начала ряда (1–2, 3–4, …), левый одновременно парами с конца (N, N−1; N−2, N−3; …).
-        // В каждом канале одновременно звучат 2 частоты; в середине каналы встречаются и расходятся, каждый к своему концу.
-        // «Сдвиг R» — начальный сдвиг фазы правого канала.
-        // Каждая пара звучит «Звучание» секунд, затем за «Переход» секунд плавно перетекает в следующую:
+        // Последовательность одна: частоты из окна, у каждой сразу за ней её гармоника: f1, f1·n, f2, f2·n, …
+        // Режимы различаются только тем, какие частоты из неё берутся на каждом шаге и в какой канал идут.
+        // Во всех режимах движение встречное: голос A идёт с начала ряда, голос B — с конца; в середине они встречаются.
+        //  1 — два голоса (частота + её гармоника) в обоих каналах, R сдвинут по фазе на «Сдвиг R».
+        //  2 — правый канал: пары подряд с начала (1+2, 3+4, …), левый: пары с конца (N+(N−1), …).
+        //  3 — частота и её гармоника в разных каналах, встречные голоса крест-накрест:
+        //      R = частота A + гармоника B, L = гармоника A + частота B — в каждом ухе и низкий, и высокий тон.
+        // Каждый шаг звучит «Звучание» секунд, затем за «Переход» секунд плавно перетекает в следующий:
         // частота скользит по логарифму, громкость линейно, фаза непрерывна (без щелчков).
         // Громкость каждой частоты — её пик от самой громкой в ряду.
         const FLOW_SR = 44100;
@@ -1566,13 +1577,16 @@
             return seq;
         }
 
-        // Ряд перелива: несущая, за ней её гармоники
+        // Последовательность: несущая, за ней её гармоники (в группе: [несущая, гармоника1, …])
         function flowSequence(data, st) {
-            const items = [];
+            const items = [], groups = [];
             flowCarriers(data, st.order).forEach(c => {
-                items.push({ f: c.f, v: c.v });
-                st.harms.forEach(h => items.push({ f: c.f * h.n, v: c.v * h.g }));
+                const g = [{ f: c.f, v: c.v }];
+                st.harms.forEach(h => g.push({ f: c.f * h.n, v: c.v * h.g }));
+                groups.push(g);
+                items.push(...g);
             });
+            items.groups = groups;
             return items;
         }
 
@@ -1589,32 +1603,54 @@
                 n: hm.n, label: hm.label,
                 g: mode === 'law' ? harmonicGain(hm.n, h.закон) : 1 / Number(mode)
             }));
-            return { hold, glide, phase, harms, order: document.getElementById('flowOrder').value };
+            return { hold, glide, phase, harms, order: document.getElementById('flowOrder').value,
+                     mode: ({ '1': 1, '2': 2, '3': 3 })[document.getElementById('flowMode').value] || 1 };
         }
 
-        function flowSteps(N) { return Math.ceil(N / 2); }
-        function flowDuration(N, st) { const S = flowSteps(N); return S * st.hold + Math.max(0, S - 1) * st.glide; }
-
-        // Пары по шагам: R с начала, L с конца. Нечётный ряд: у последней пары второй частоты нет (тишина).
-        function flowPairs(items) {
-            const N = items.length, S = flowSteps(N), none = it => ({ f: it.f, v: 0 });
-            const R = [], L = [];
-            for (let k = 0; k < S; k++) {
-                const r1 = items[2 * k], r2 = 2 * k + 1 < N ? items[2 * k + 1] : none(r1);
-                const l1 = items[N - 1 - 2 * k], l2 = N - 2 - 2 * k >= 0 ? items[N - 2 - 2 * k] : none(l1);
-                R.push([r1, r2]); L.push([l1, l2]);
+        // Дорожки: у каждой на каждом шаге своя частота/громкость, каналы (r, l) и сдвиг фазы в правом
+        function flowTracks(items, mode) {
+            const G = items.groups, C = G.length, N = items.length, tracks = [];
+            const silent = it => ({ f: it.f, v: 0 });
+            const track = (r, l, fn, S) => { const s = []; for (let k = 0; k < S; k++) s.push(fn(k)); tracks.push({ r, l, steps: s }); };
+            if (mode === 2) {
+                const S = Math.ceil(N / 2);
+                track(1, 0, k => items[2 * k], S);
+                track(1, 0, k => 2 * k + 1 < N ? items[2 * k + 1] : silent(items[2 * k]), S);
+                track(0, 1, k => items[N - 1 - 2 * k], S);
+                track(0, 1, k => N - 2 - 2 * k >= 0 ? items[N - 2 - 2 * k] : silent(items[N - 1 - 2 * k]), S);
+                return { tracks, S };
             }
-            return { R, L, S };
+            const S = C, H = G[0].length;                     // H = 1 + число гармоник
+            const A = (k, j) => G[k][j], B = (k, j) => G[C - 1 - k][j];
+            for (let j = 0; j < H; j++) {
+                if (mode === 1 || H === 1) {
+                    // 1 (и 3 без гармоник): оба голоса в обоих каналах
+                    track(1, 1, k => A(k, j), S);
+                    track(1, 1, k => B(k, j), S);
+                } else {
+                    // 3: R = частота A + гармоники B, L = гармоники A + частота B
+                    track(j === 0 ? 1 : 0, j === 0 ? 0 : 1, k => A(k, j), S);
+                    track(j === 0 ? 0 : 1, j === 0 ? 1 : 0, k => B(k, j), S);
+                }
+            }
+            return { tracks, S };
         }
+
+        function flowStepsCount(items, mode) { return mode === 2 ? Math.ceil(items.length / 2) : items.groups.length; }
+        function flowDuration(S, st) { return S * st.hold + Math.max(0, S - 1) * st.glide; }
 
         // Синтез в 16-битный стерео WAV. Возвращает Promise<Blob>.
         async function renderFlow(items, st) {
-            const sr = FLOW_SR, { R, L, S } = flowPairs(items);
-            const total = Math.ceil(flowDuration(items.length, st) * sr) + Math.round(0.05 * sr);
+            const sr = FLOW_SR, { tracks, S } = flowTracks(items, st.mode);
+            const total = Math.ceil(flowDuration(S, st) * sr) + Math.round(0.05 * sr);
             const maxV = Math.max(...items.map(o => o.v)) || 1;
             // Нормировка: сумма амплитуд в канале максимальна на «плато» (в переходе громкость линейна)
             let peak = 0;
-            for (let k = 0; k < S; k++) peak = Math.max(peak, (R[k][0].v + R[k][1].v) / maxV, (L[k][0].v + L[k][1].v) / maxV);
+            for (let k = 0; k < S; k++) {
+                let r = 0, l = 0;
+                tracks.forEach(t => { r += t.r * t.steps[k].v; l += t.l * t.steps[k].v; });
+                peak = Math.max(peak, r / maxV, l / maxV);
+            }
             const scale = 0.89 / (peak || 1);
             const ph = st.phase * Math.PI / 180;
             const nyq = sr * 0.45;
@@ -1627,8 +1663,7 @@
             wr(36, 'data'); dv.setUint32(40, total * 4, true);
             const pcm = new Int16Array(buf, 44, total * 2);
             const TWO_PI = 2 * Math.PI, fadeN = Math.round(0.02 * sr);
-            const phs = [0, 0, 0, 0];                       // фазы: R1, R2, L1, L2
-            const out = [0, 0];
+            const T = tracks.length, phs = new Float64Array(T);
             const CHUNK = 262144;
             for (let start = 0; start < total; start += CHUNK) {
                 const end = Math.min(total, start + CHUNK);
@@ -1642,24 +1677,23 @@
                         t = t * t * (3 - 2 * t);                       // плавный S-переход
                     }
                     const k1 = Math.min(S - 1, k + 1);
-                    out[0] = 0; out[1] = 0;
-                    for (let c = 0; c < 2; c++) {                     // 0 — правый, 1 — левый
-                        const P = c === 0 ? R : L;
-                        for (let j = 0; j < 2; j++) {
-                            const a = P[k][j], b = P[k1][j];
-                            const f = a.f * Math.pow(b.f / a.f, t);
-                            const g = (a.v + (b.v - a.v) * t) / maxV;
-                            const idx = c * 2 + j;
-                            if (f < nyq) out[c] += g * Math.sin(phs[idx] + (c === 0 ? ph : 0));
-                            phs[idx] += TWO_PI * f / sr;
-                            if (phs[idx] > 1e6) phs[idx] %= TWO_PI;
+                    let L = 0, R = 0;
+                    for (let j = 0; j < T; j++) {
+                        const tr = tracks[j], a = tr.steps[k], b = tr.steps[k1];
+                        const f = t === 0 ? a.f : a.f * Math.pow(b.f / a.f, t);
+                        const g = (a.v + (b.v - a.v) * t) / maxV;
+                        if (f < nyq && g > 0) {
+                            if (tr.l) L += g * Math.sin(phs[j]);
+                            if (tr.r) R += g * Math.sin(phs[j] + ph);
                         }
+                        phs[j] += TWO_PI * f / sr;
+                        if (phs[j] > 1e6) phs[j] %= TWO_PI;
                     }
                     let e = scale;
                     if (i < fadeN) e *= i / fadeN;
                     if (total - i < fadeN) e *= (total - i) / fadeN;
-                    pcm[2 * i] = Math.max(-32767, Math.min(32767, Math.round(out[1] * e * 32767)));      // L
-                    pcm[2 * i + 1] = Math.max(-32767, Math.min(32767, Math.round(out[0] * e * 32767)));  // R
+                    pcm[2 * i] = Math.max(-32767, Math.min(32767, Math.round(L * e * 32767)));
+                    pcm[2 * i + 1] = Math.max(-32767, Math.min(32767, Math.round(R * e * 32767)));
                 }
                 await new Promise(r => setTimeout(r, 0));
             }
@@ -1679,14 +1713,20 @@
             if (st.error) { note.textContent = st.error; return null; }
             const seq = flowSequence(currentData, st);
             if (seq.length < 2) { note.textContent = 'Нужно хотя бы 2 частоты'; return null; }
-            const dur = flowDuration(seq.length, st);
+            if (st.mode !== 2 && seq.groups.length < 2) { note.textContent = 'Нужно хотя бы 2 частоты в окне'; return null; }
+            const S = flowStepsCount(seq, st.mode);
+            const dur = flowDuration(S, st);
             if (dur > FLOW_MAX_SEC) { note.textContent = 'Получается ' + fmtTime(dur) + ' — больше 6 минут. Уменьшите «Звучание» или «Переход».'; return null; }
             const key = JSON.stringify([currentData.вещество, seq, st]);
-            const S = flowSteps(seq.length);
-            const info = 'Ряд ' + seq.length + ' частот' + (st.harms.length ? ' (каждая со своей гармоникой ' +
+            const MODE_TEXT = {
+                1: 'Режим 1: голос A с начала, голос B с конца, у каждого частота + гармоника, оба голоса в обоих ушах, R сдвинут по фазе.',
+                2: 'Режим 2: правый канал — пары подряд с начала ряда, левый — пары с конца.',
+                3: st.harms.length ? 'Режим 3: частота и её гармоника в разных ушах, голоса крест-накрест: R = частота A + гармоника B, L = гармоника A + частота B.'
+                                   : 'Режим 3 без гармоники: голос A справа, голос B слева. Включите «11» или поле — тогда в каждом ухе будут и низкий, и высокий тон.'
+            };
+            const info = MODE_TEXT[st.mode] + ' Ряд ' + seq.length + ' частот' + (st.harms.length ? ' (каждая со своей гармоникой ' +
                 st.harms.map(h => '×' + h.label + ', громкость 1 : ' + Number((1 / h.g).toFixed(2))).join(', ') + ')' : '') +
-                '. Правый канал — пары с начала (' + formatNumber(seq[0].f) + ' + ' + formatNumber(seq[1].f) +
-                ' Гц …), левый — пары с конца, навстречу. Шагов: ' + S + ', встреча на шаге ' + Math.ceil(S / 2) +
+                '. Шагов: ' + S + ', встреча на шаге ' + Math.ceil(S / 2) +
                 '. Длительность ' + fmtTime(dur) + '. Громкость каждой частоты — её пик от самой громкой.';
             if (key === flowKey && flowUrl) { note.textContent = info; return flowUrl; }
             note.textContent = 'Собираю перелив…';
