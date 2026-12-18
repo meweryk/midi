@@ -397,6 +397,7 @@
             align-items: stretch;
             margin-top: 15px;
         }
+        .desc-input { font-family: inherit; }
         .convert-row .btn { margin-top: 0; flex: 1 1 auto; }
         .harm-btn {
             flex: 0 0 52px;
@@ -604,6 +605,11 @@
             <input type="text" id="link" placeholder="Введите ссылку">
         </div>
         
+        <div class="form-group form-wide">
+            <label for="desc">Описание:</label>
+            <textarea class="spectrum-input desc-input" id="desc" placeholder="Краткое описание вещества" rows="1"></textarea>
+        </div>
+        
         <div class="form-group">
             <label for="raman">Спектры сдвиг Раман (см⁻¹):</label>
             <textarea class="spectrum-input" id="raman" placeholder="Формат: 656.346, 17; 648.494, 23" rows="1"></textarea>
@@ -697,8 +703,9 @@
             <p><strong>Copy и CSV:</strong></p>
             <ul>
                 <li><strong>Copy</strong> копирует строку «частота, громкость; …» (с гармониками) — её можно вставить в генератор частот</li>
-                <li><strong>Экспорт CSV</strong> скачивает всю базу веществ: одна строка — одно вещество. Столбцы через «;»: <strong>Вещество; Ссылка; Раман; IR; UV; Звук (Гц, %)</strong>. В ячейках спектров тот же формат, что в полях ввода: «656.346, 17; 648.494, 23». «Звук» — только для просмотра (несущие без гармоник), при импорте он пересчитывается</li>
+                <li><strong>Экспорт CSV</strong> скачивает всю базу веществ: одна строка — одно вещество. Столбцы через «;»: <strong>Вещество; Ссылка; Описание; Раман; IR; UV; Звук (Гц, %)</strong>. В ячейках спектров тот же формат, что в полях ввода: «656.346, 17; 648.494, 23». «Звук» — только для просмотра (несущие без гармоник), при импорте он пересчитывается</li>
                 <li><strong>Импорт CSV</strong> добавляет вещества из файла; при совпадении имён спросит, заменить или оставить. Звук пересчитывается заново, данные других страниц не меняются</li>
+                <li>Поле <strong>Описание</strong> — краткое описание вещества: сохраняется в базе, в CSV (столбец «Описание») и в общем экспорте; видно в подсказке на кнопке вещества</li>
                 <li>Общий «Экспорт/Импорт данных» в меню по-прежнему переносит эту базу вместе со всеми страницами</li>
             </ul>
             
@@ -966,7 +973,7 @@
                 const substanceBtn = document.createElement('button');
                 substanceBtn.className = 'substance-btn';
                 substanceBtn.textContent = substance;
-                substanceBtn.title = `Загрузить данные для ${substance}`;
+                substanceBtn.title = (database[substance] && database[substance].описание) || `Загрузить данные для ${substance}`;
                 substanceBtn.onclick = () => loadSubstanceData(database[substance]);
                 
                 // Кнопка удаления
@@ -997,6 +1004,9 @@
         function loadSubstanceData(data) {
             document.getElementById('substance').value = data.вещество || '';
             document.getElementById('link').value = data.ссылка || '';
+            const descEl = document.getElementById('desc');
+            descEl.value = data.описание || '';
+            autoResizeTextarea(descEl);
             [['raman', 'раман'], ['ir', 'ir'], ['uv', 'uv']].forEach(([id, key]) => {
                 const el = document.getElementById(id);
                 el.value = spectraText(data, key);
@@ -1015,7 +1025,7 @@
         }
 
         // Расчёт записи вещества из текстов полей (общий для кнопки и импорта CSV)
-        function buildSubstanceData(substance, link, ramanInput, irInput, uvInput) {
+        function buildSubstanceData(substance, link, desc, ramanInput, irInput, uvInput) {
             const ramanData = parseSpectraWithIntensity(ramanInput || '');
             const irData = parseSpectraWithIntensity(irInput || '');
             const uvData = parseSpectraWithIntensity(uvInput || '');
@@ -1041,6 +1051,7 @@
             const substanceData = {
                 вещество: substance,
                 ссылка: link || '',
+                описание: desc || '',
                 спектры: { раман: ramanData.spectra, ir: irData.spectra, uv: uvData.spectra },
                 интенсивности: { раман: ramanData.intensities, ir: irData.intensities, uv: uvData.intensities },
                 звук: {},
@@ -1073,6 +1084,7 @@
             }
 
             const substanceData = buildSubstanceData(substance, link,
+                document.getElementById('desc').value.trim(),
                 document.getElementById('raman').value,
                 document.getElementById('ir').value,
                 document.getElementById('uv').value);
@@ -1098,7 +1110,7 @@
         // Столбцы = поля записи вещества в базе (структура записей не меняется):
         // Вещество | Ссылка | Раман | IR | UV — спектры в формате полей ввода «656.346, 17; 648.494, 23».
         // «Звук (Гц, %)» — только для чтения: при импорте звук и проценты пересчитываются по спектрам.
-        const CSV_HEAD = ['Вещество', 'Ссылка', 'Раман (см-1, интенсивность)', 'IR (см-1, интенсивность)',
+        const CSV_HEAD = ['Вещество', 'Ссылка', 'Описание', 'Раман (см-1, интенсивность)', 'IR (см-1, интенсивность)',
             'UV (см-1, интенсивность)', 'Звук (Гц, %)'];
         const CSV_MAX_ROWS = 5000;
 
@@ -1118,6 +1130,7 @@
                 rows.push([
                     MW.csv.safe(d.вещество || name),
                     MW.csv.safe(d.ссылка || ''),
+                    MW.csv.safe(d.описание || ''),
                     spectraText(d, 'раман'),
                     spectraText(d, 'ir'),
                     spectraText(d, 'uv'),
@@ -1133,9 +1146,10 @@
             return {
                 name: find(/^(вещество|substance|name)/, 0),
                 link: find(/^(ссылка|link)/, 1),
-                raman: find(/^(раман|raman)/, 2),
-                ir: find(/^ir/, 3),
-                uv: find(/^uv/, 4)
+                desc: find(/^(описание|description)/, -1),
+                raman: find(/^(раман|raman)/, 3),
+                ir: find(/^ir/, 4),
+                uv: find(/^uv/, 5)
             };
         }
 
@@ -1144,6 +1158,7 @@
                 let rows = MW.csv.parse(await MW.csv.readFile(file)).rows;
                 if (rows.length === 0) { alert('Файл пустой'); return; }
                 let c = csvColumns([]);
+                c.desc = 2;   // без заголовка — порядок как при экспорте
                 if (/^(вещество|substance|name)$/i.test(String(rows[0][0] || '').trim())) {   // первая строка — заголовок
                     c = csvColumns(rows[0]);
                     rows = rows.slice(1);
@@ -1154,7 +1169,8 @@
                 for (const r of rows) {
                     const name = MW.csv.name(r[c.name]);
                     if (!name || name.length > 200 || /^(__proto__|constructor|prototype)$/.test(name)) { skipped++; continue; }
-                    const data = buildSubstanceData(name, MW.csv.name(r[c.link]), r[c.raman], r[c.ir], r[c.uv]);
+                    const data = buildSubstanceData(name, MW.csv.name(r[c.link]),
+                        c.desc >= 0 ? MW.csv.name(r[c.desc]).slice(0, 2000) : '', r[c.raman], r[c.ir], r[c.uv]);
                     if (!data) { skipped++; continue; }
                     incoming.set(name, data);
                 }
