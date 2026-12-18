@@ -529,6 +529,12 @@
             font-size: 0.8rem;
         }
         .prep-row .icon-btn { flex: 1 1 150px; justify-content: center; }
+        .prep-row input[type="text"] { height: 34px; padding: 0 8px; font-family: 'Consolas', 'Monaco', monospace; }
+        .flow { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(223, 160, 255, 0.2); }
+        .flow-title { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+        .flow-sub { color: var(--muted); font-weight: 400; font-size: 0.75rem; margin-left: 6px; }
+        .flow .prep-row label { flex: 1 1 110px; }
+        #flowAudio { width: 100%; margin-top: 8px; }
         .db-empty { font-size: 0.85rem; color: var(--muted); }
 
         /* Стилизация скроллбара */
@@ -717,6 +723,37 @@
             </div>
             <div class="sound-data" id="soundOutput"></div>
             <div class="sound-note" id="soundNote"></div>
+
+            <div class="flow" id="flow">
+                <div class="flow-title">Встречный перелив <span class="flow-sub">два голоса: с начала и с конца ряда, R сдвинут по фазе</span></div>
+                <div class="prep-row">
+                    <label>Звучание, с <input type="text" id="flowHold" value="1" inputmode="decimal"></label>
+                    <label>Переход, с <input type="text" id="flowGlide" value="0.5" inputmode="decimal"></label>
+                    <label>Сдвиг R, ° <input type="text" id="flowPhase" value="90" inputmode="decimal"></label>
+                    <label>Порядок
+                        <select id="flowOrder">
+                            <option value="list">как в окне</option>
+                            <option value="loud">от самой громкой</option>
+                            <option value="up">по частоте ↑</option>
+                        </select>
+                    </label>
+                    <label>Своя гармоника
+                        <select id="flowHarm">
+                            <option value="law">громкость как выше</option>
+                            <option value="2">1 : 2</option>
+                            <option value="3">1 : 3</option>
+                            <option value="5">1 : 5</option>
+                            <option value="off">без гармоники</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="prep-row">
+                    <button type="button" class="icon-btn" id="flowPlay" title="Собрать перелив и проиграть">▶ Проиграть</button>
+                    <button type="button" class="icon-btn" id="flowSave" title="Сохранить перелив в WAV (стерео, 44.1 кГц)">⤓ Записать WAV</button>
+                </div>
+                <div class="sound-note" id="flowNote"></div>
+                <audio id="flowAudio" controls preload="auto" style="display:none"></audio>
+            </div>
         </div>
 
         <details class="database" id="database">
@@ -784,6 +821,17 @@
                 <li>Режим «без поправки»: гармоника звучит так же громко, как несущая</li>
                 <li>После добавления гармоник все громкости заново приводятся к сумме 100%, соотношения сохраняются</li>
                 <li>Гармоники — настройка страницы: записи веществ в базе не меняются, при выборе вещества гармоники добавляются к нему по текущим кнопке и полю</li>
+            </ul>
+
+            <p><strong>Встречный перелив (под результатом):</strong></p>
+            <ul>
+                <li>Берётся ряд частот из окна результата (несущие). Голос A идёт с начала ряда, голос B — с конца, навстречу: на каждом шаге звучат 2 частоты, в середине они встречаются и расходятся дальше</li>
+                <li>Каждая частота звучит «Звучание» секунд, потом за «Переход» секунд плавно перетекает в следующую: частота скользит без обрыва, громкость меняется плавно. 70 частот × (1 + 0.5 с) ≈ 1:45</li>
+                <li>Громкость каждой частоты — её пик относительно самой громкой (100 → полная, 60 → 0.6)</li>
+                <li>Каждая частота звучит со своей гармоникой — той, что выбрана кнопкой «11» и полем рядом. Громкость гармоники: как выше (1/n) или выбранная доля 1:2, 1:3, 1:5</li>
+                <li>Стерео: в левом и правом канале одни и те же 2 частоты (с гармониками), правый сдвинут по фазе на «Сдвиг R» (по умолчанию 90°) — для осциллографа и вихревых страниц</li>
+                <li>«от самой громкой» — ряд начинается с самой громкой частоты; «по частоте ↑» — от низкой к высокой</li>
+                <li><strong>Записать WAV</strong> — стерео 44.1 кГц, 16 бит, до 6 минут</li>
             </ul>
 
             <p><strong>Copy и CSV:</strong></p>
@@ -1490,6 +1538,170 @@
             }
         }
 
+        // ===== Встречный перелив =====
+        // Ряд несущих (как в окне, без рядов гармоник). Голос A идёт с начала, голос B — с конца;
+        // на шаге k звучат seq[k] и seq[N-1-k], каждая со своей гармоникой. Каждая частота звучит «Звучание» секунд
+        // со своим пиком громкости (доля от самой громкой), затем за «Переход» секунд плавно перетекает в следующую:
+        // частота меняется по логарифму (как по нотам), громкость — линейно, фаза непрерывна (без щелчков).
+        // L = sin(φ), R = sin(φ + сдвиг) — для каждой частоты, как в генераторах со сдвигом 90°.
+        const FLOW_SR = 44100;
+        const FLOW_MAX_SEC = 360;           // 6 минут: WAV ≈ 63 МБ — предел сохранения в приложении
+        let flowUrl = null, flowKey = '';
+
+        function flowSequence(data, order) {
+            const seq = [];
+            KINDS.forEach(key => {
+                const f = data && data.звук && data.звук[key], v = data && data.процентныеИнтенсивности && data.процентныеИнтенсивности[key];
+                if (Array.isArray(f) && Array.isArray(v)) f.forEach((x, i) => { if (x > 0 && v[i] > 0) seq.push({ f: x, v: v[i] }); });
+            });
+            if (order === 'up') seq.sort((a, b) => a.f - b.f);
+            if (order === 'loud' && seq.length) {
+                let m = 0;
+                seq.forEach((o, i) => { if (o.v > seq[m].v) m = i; });
+                return seq.slice(m).concat(seq.slice(0, m));
+            }
+            return seq;
+        }
+
+        function flowSettings() {
+            const n = id => { const v = MW.csv.num(document.getElementById(id).value); return v; };
+            const hold = n('flowHold'), glide = n('flowGlide'), phase = n('flowPhase');
+            if (!(hold >= 0.05 && hold <= 60)) return { error: 'Звучание: от 0.05 до 60 секунд' };
+            if (!(glide >= 0 && glide <= 60)) return { error: 'Переход: от 0 до 60 секунд' };
+            if (!(phase >= -360 && phase <= 360)) return { error: 'Сдвиг R: от −360 до 360°' };
+            const h = readHarmonicUI();
+            if (isNaN(parseHarmonic(h.n))) return { error: 'Гармоника в поле рядом с «11» записана неверно' };
+            const mode = document.getElementById('flowHarm').value;
+            const harms = mode === 'off' ? [] : harmonicList(h).map(hm => ({
+                n: hm.n, label: hm.label,
+                g: mode === 'law' ? harmonicGain(hm.n, h.закон) : 1 / Number(mode)
+            }));
+            return { hold, glide, phase, harms, order: document.getElementById('flowOrder').value };
+        }
+
+        function flowDuration(N, st) { return N * st.hold + Math.max(0, N - 1) * st.glide; }
+
+        // Синтез в 16-битный стерео WAV. Возвращает Promise<Blob>.
+        async function renderFlow(seq, st) {
+            const N = seq.length, sr = FLOW_SR;
+            const total = Math.ceil(flowDuration(N, st) * sr) + Math.round(0.05 * sr);
+            const maxV = Math.max(...seq.map(o => o.v));
+            const amp = seq.map(o => o.v / maxV);
+            const nyq = sr * 0.45;
+            const hs = st.harms;
+            const hsum = hs.reduce((s, h) => s + h.g, 0);
+            // Нормировка: сумма амплитуд максимальна на «плато» (в переходе громкость линейна между плато)
+            let peak = 0;
+            for (let k = 0; k < N; k++) peak = Math.max(peak, (amp[k] + amp[N - 1 - k]) * (1 + hsum));
+            const scale = 0.89 / (peak || 1);
+            const ph = st.phase * Math.PI / 180;
+            const stepLen = (st.hold + st.glide) * sr, holdLen = st.hold * sr;
+            const buf = new ArrayBuffer(44 + total * 4), dv = new DataView(buf);
+            const wr = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+            wr(0, 'RIFF'); dv.setUint32(4, 36 + total * 4, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+            dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+            dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true);
+            wr(36, 'data'); dv.setUint32(40, total * 4, true);
+            const pcm = new Int16Array(buf, 44, total * 2);
+            const TWO_PI = 2 * Math.PI, fadeN = Math.round(0.02 * sr);
+            let pA = 0, pB = 0;
+            const CHUNK = 262144;
+            for (let start = 0; start < total; start += CHUNK) {
+                const end = Math.min(total, start + CHUNK);
+                for (let i = start; i < end; i++) {
+                    let k = Math.floor(i / stepLen);
+                    if (k > N - 1) k = N - 1;
+                    const inStep = i - k * stepLen;
+                    let t = 0;
+                    if (k < N - 1 && inStep > holdLen && st.glide > 0) {
+                        t = (inStep - holdLen) / (st.glide * sr);
+                        t = t * t * (3 - 2 * t);                       // плавный S-переход
+                    }
+                    const a0 = k, a1 = Math.min(N - 1, k + 1), b0 = N - 1 - k, b1 = Math.max(0, N - 2 - k);
+                    const fA = seq[a0].f * Math.pow(seq[a1].f / seq[a0].f, t);
+                    const fB = seq[b0].f * Math.pow(seq[b1].f / seq[b0].f, t);
+                    const gA = amp[a0] + (amp[a1] - amp[a0]) * t;
+                    const gB = amp[b0] + (amp[b1] - amp[b0]) * t;
+                    let L = gA * Math.sin(pA) + gB * Math.sin(pB);
+                    let R = gA * Math.sin(pA + ph) + gB * Math.sin(pB + ph);
+                    for (let j = 0; j < hs.length; j++) {
+                        const n = hs[j].n, g = hs[j].g;
+                        if (fA * n < nyq) { L += gA * g * Math.sin(n * pA); R += gA * g * Math.sin(n * pA + ph); }
+                        if (fB * n < nyq) { L += gB * g * Math.sin(n * pB); R += gB * g * Math.sin(n * pB + ph); }
+                    }
+                    pA += TWO_PI * fA / sr; if (pA > 1e6) pA %= TWO_PI;
+                    pB += TWO_PI * fB / sr; if (pB > 1e6) pB %= TWO_PI;
+                    let e = scale;
+                    if (i < fadeN) e *= i / fadeN;
+                    if (total - i < fadeN) e *= (total - i) / fadeN;
+                    pcm[2 * i] = Math.max(-32767, Math.min(32767, Math.round(L * e * 32767)));
+                    pcm[2 * i + 1] = Math.max(-32767, Math.min(32767, Math.round(R * e * 32767)));
+                }
+                await new Promise(r => setTimeout(r, 0));
+            }
+            return new Blob([buf], { type: 'audio/wav' });
+        }
+
+        function fmtTime(sec) {
+            const m = Math.floor(sec / 60), s = Math.round(sec - m * 60);
+            return m + ':' + String(s).padStart(2, '0');
+        }
+
+        // Собрать (или взять готовый) перелив для текущего вещества и настроек
+        async function buildFlow() {
+            const note = document.getElementById('flowNote');
+            if (!currentData) { note.textContent = 'Сначала переведите спектры в звук или выберите вещество'; return null; }
+            const st = flowSettings();
+            if (st.error) { note.textContent = st.error; return null; }
+            const seq = flowSequence(currentData, st.order);
+            if (seq.length < 2) { note.textContent = 'Нужно хотя бы 2 частоты'; return null; }
+            const dur = flowDuration(seq.length, st);
+            if (dur > FLOW_MAX_SEC) { note.textContent = 'Получается ' + fmtTime(dur) + ' — больше 6 минут. Уменьшите «Звучание» или «Переход».'; return null; }
+            const key = JSON.stringify([currentData.вещество, seq, st]);
+            const info = seq.length + ' частот: голос A ' + formatNumber(seq[0].f) + ' → ' + formatNumber(seq[seq.length - 1].f) +
+                ' Гц, голос B навстречу. Встреча в середине на шаге ' + Math.ceil(seq.length / 2) + '. Длительность ' + fmtTime(dur) +
+                (st.harms.length ? '. Гармоники: ' + st.harms.map(h => '×' + h.label + ' (громкость 1 : ' + Number((1 / h.g).toFixed(2)) + ')').join(', ') : '. Без гармоник') +
+                '. Громкость каждой частоты — её пик от самой громкой.';
+            if (key === flowKey && flowUrl) { note.textContent = info; return flowUrl; }
+            note.textContent = 'Собираю перелив…';
+            const blob = await renderFlow(seq, st);
+            if (flowUrl) URL.revokeObjectURL(flowUrl);
+            flowUrl = URL.createObjectURL(blob);
+            flowKey = key;
+            flowBlob = blob;
+            note.textContent = info;
+            return flowUrl;
+        }
+        let flowBlob = null;
+
+        async function playFlow() {
+            const audio = document.getElementById('flowAudio'), btn = document.getElementById('flowPlay');
+            if (!audio.paused) { audio.pause(); return; }
+            btn.disabled = true;
+            try {
+                const url = await buildFlow();
+                if (!url) return;
+                if (audio.dataset.src !== url) { audio.src = url; audio.dataset.src = url; }
+                audio.style.display = 'block';
+                await audio.play();
+            } catch (e) {
+                document.getElementById('flowNote').textContent = 'Не удалось проиграть: ' + (e && e.message || e);
+            } finally { btn.disabled = false; }
+        }
+
+        async function saveFlow() {
+            const btn = document.getElementById('flowSave');
+            btn.disabled = true;
+            try {
+                const url = await buildFlow();
+                if (!url || !flowBlob) return;
+                const base = String(currentData.вещество || 'spectr').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 60) || 'spectr';
+                await MW.saveFile(base + ' - перелив.wav', flowBlob);
+            } catch (e) {
+                document.getElementById('flowNote').textContent = 'Не удалось сохранить: ' + (e && e.message || e);
+            } finally { btn.disabled = false; }
+        }
+
         // Функции для модального окна
         function showInfo() {
             document.getElementById('infoModal').style.display = 'flex';
@@ -1539,6 +1751,11 @@
 
             document.getElementById('copyBtn').addEventListener('click', copySound);
             document.getElementById('prepGo').addEventListener('click', runPrep);
+            document.getElementById('flowPlay').addEventListener('click', playFlow);
+            document.getElementById('flowSave').addEventListener('click', saveFlow);
+            const flowAudio = document.getElementById('flowAudio');
+            flowAudio.addEventListener('play', () => { document.getElementById('flowPlay').textContent = '■ Стоп'; });
+            flowAudio.addEventListener('pause', () => { document.getElementById('flowPlay').textContent = '▶ Проиграть'; });
             document.getElementById('prepFile').addEventListener('click', loadPrepFile);
             const prepSrc = document.getElementById('prepSrc');
             prepSrc.addEventListener('input', () => { prepFileName = ''; autoResizeTextarea(prepSrc); });
