@@ -507,6 +507,28 @@
             border-bottom: 1px solid rgba(223, 160, 255, 0.2);
         }
         .db-tools { display: flex; gap: 6px; }
+        .prep {
+            margin-top: 6px;
+            padding: 12px 15px;
+            background: var(--panel-2);
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .prep[open] > .db-summary { margin-bottom: 10px; }
+        .prep[open] > .db-summary::before { transform: rotate(90deg); }
+        .prep-hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+        .prep-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: flex-end; }
+        .prep-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; margin: 0; flex: 1 1 150px; }
+        .prep-row select {
+            height: 34px;
+            background: var(--field);
+            color: var(--text);
+            border: 1px solid var(--line-2);
+            border-radius: 6px;
+            padding: 0 8px;
+            font-size: 0.8rem;
+        }
+        .prep-row .icon-btn { flex: 1 1 150px; justify-content: center; }
         .db-empty { font-size: 0.85rem; color: var(--muted); }
 
         /* Стилизация скроллбара */
@@ -625,6 +647,52 @@
             <textarea class="spectrum-input" id="uv" placeholder="Формат: 700.400, 25; 800.900, 45" rows="1"></textarea>
         </div>
         
+        <div class="form-group">
+            <label for="ms">Масс-спектр MS (m/z, интенсивность):</label>
+            <textarea class="spectrum-input" id="ms" placeholder="Формат: 18, 100; 17, 21; 16, 1" rows="1"></textarea>
+        </div>
+
+        <details class="prep" id="prep">
+            <summary class="db-summary">Подготовка спектра (нм, %T, файл ms / ir / ra)</summary>
+            <p class="prep-hint">Вставьте список пиков как есть (столбцами, через «;» или из файла). Программа переведёт единицы,
+                проверит числа, уберёт повторы, отсортирует и запишет результат в нужное поле.</p>
+            <textarea class="spectrum-input prep-src" id="prepSrc" rows="3"
+                      placeholder="3367, 36; 1276, 39 … или столбцы «656.28 нм  50» — первая строка или имя файла может быть ms, ir, ra, uv"></textarea>
+            <div class="prep-row">
+                <label>Тип
+                    <select id="prepType">
+                        <option value="auto">авто (по заголовку)</option>
+                        <option value="раман">Раман (ra)</option>
+                        <option value="ir">IR (ir)</option>
+                        <option value="uv">UV / видимый (uv)</option>
+                        <option value="ms">Масс-спектр (ms)</option>
+                    </select>
+                </label>
+                <label>Единицы
+                    <select id="prepUnit">
+                        <option value="auto">авто</option>
+                        <option value="cm">см⁻¹</option>
+                        <option value="nmvac">нм (вакуум)</option>
+                        <option value="nmair">нм (воздух) → вакуум</option>
+                        <option value="um">мкм (вакуум)</option>
+                        <option value="mz">m/z (MS)</option>
+                    </select>
+                </label>
+                <label>Интенсивность
+                    <select id="prepInt">
+                        <option value="auto">авто (IR: %T → 100 − T)</option>
+                        <option value="asis">как есть</option>
+                        <option value="t">%T → поглощение 100 − T</option>
+                    </select>
+                </label>
+            </div>
+            <div class="prep-row">
+                <button type="button" class="icon-btn" id="prepFile" title="Загрузить список пиков из .txt / .csv">Из файла</button>
+                <button type="button" class="icon-btn" id="prepGo" title="Подготовить и записать в поле спектра">Подготовить → в поле</button>
+            </div>
+            <div class="sound-note" id="prepReport"></div>
+        </details>
+        
         <div class="convert-row">
             <button class="btn" onclick="convertToSound()">Перевод в спектры звука</button>
             <button type="button" class="harm-btn" id="harm11" aria-pressed="false" title="Добавить 11-ю гармонику каждой частоты">11</button>
@@ -688,6 +756,24 @@
                 <li>Сумма процентных интенсивностей по всем спектрам не превышает 100%</li>
             </ul>
 
+            <p><strong>Масс-спектр (поле MS):</strong></p>
+            <ul>
+                <li>Записывается так же: <strong>m/z, интенсивность</strong>, например <strong>18, 100; 17, 21</strong> (интенсивность — % от главного пика)</li>
+                <li>Перевод в звук: масса → энергия → частота (E = m·c² = h·f). 1 m/z = 2.2523·10²³ Гц, делим на 2⁷⁶ → <strong>≈ 2.981 Гц на 1 m/z</strong> (m/z 18 ≈ 53.7 Гц, m/z 300 ≈ 894 Гц)</li>
+                <li>Делитель — степень двойки, как 2³⁷ у см⁻¹: соотношения масс сохраняются точно</li>
+                <li>Громкости MS считаются вместе с Раман / IR / UV (общая сумма 100%). Если MS пустое, запись вещества такая же, как раньше</li>
+            </ul>
+
+            <p><strong>Подготовка спектра (раскрывающийся блок):</strong></p>
+            <ul>
+                <li>Вставьте пики как есть: «3367, 36; 1276, 39», столбцами «3367 36» или загрузите .txt / .csv кнопкой <strong>Из файла</strong></li>
+                <li><strong>Тип</strong> определяется по первой строке или имени файла: <strong>ms</strong>, <strong>ir</strong>, <strong>ra</strong> (Раман), <strong>uv</strong>. Например файл «proflavine_ir.txt» или первая строка «ms»</li>
+                <li><strong>нм → см⁻¹</strong>: 10⁷ / λ. Берётся длина волны <strong>в вакууме</strong>. Если в тексте есть «воздух» / «air», значения считаются воздушными и сначала пересчитываются в вакуум (λ·n, n ≈ 1.00028)</li>
+                <li>Частота света в среде (вода, стекло) <strong>не меняется</strong> — меняется только длина волны. Поэтому для звука всегда берётся вакуумное значение, а «λ / n воды» как новые частоты использовать нельзя</li>
+                <li><strong>%T → 100 − T</strong>: в таблицах SDBS для IR дано пропускание %T — чем меньше число, тем сильнее полоса. В режиме «авто» для IR число переводится в поглощение 100 − T, чтобы сильные полосы звучали громче</li>
+                <li>Повторяющиеся пики объединяются (остаётся более сильный), нулевые убираются, порядок: см⁻¹ по убыванию, m/z по возрастанию. Внизу — отчёт: сколько пиков и в каком диапазоне Гц</li>
+            </ul>
+
             <p><strong>Гармоники (кнопка «11» и поле рядом):</strong></p>
             <ul>
                 <li>Кнопка <strong>11</strong> нажата: к каждой рассчитанной частоте добавляется её 11-я гармоника (частота × 11) — отдельный ряд после несущих</li>
@@ -703,7 +789,7 @@
             <p><strong>Copy и CSV:</strong></p>
             <ul>
                 <li><strong>Copy</strong> копирует строку «частота, громкость; …» (с гармониками) — её можно вставить в генератор частот</li>
-                <li><strong>Экспорт CSV</strong> скачивает всю базу веществ: одна строка — одно вещество. Столбцы через «;»: <strong>Вещество; Ссылка; Описание; Раман; IR; UV; Звук (Гц, %)</strong>. В ячейках спектров тот же формат, что в полях ввода: «656.346, 17; 648.494, 23». «Звук» — только для просмотра (несущие без гармоник), при импорте он пересчитывается</li>
+                <li><strong>Экспорт CSV</strong> скачивает всю базу веществ: одна строка — одно вещество. Столбцы через «;»: <strong>Вещество; Ссылка; Описание; Раман; IR; UV; MS; Звук (Гц, %)</strong>. Столбцы узнаются по заголовку (ra / raman, ir, uv, ms), поэтому старые файлы без MS загружаются как раньше. В ячейках спектров тот же формат, что в полях ввода: «656.346, 17; 648.494, 23». «Звук» — только для просмотра (несущие без гармоник), при импорте он пересчитывается</li>
                 <li><strong>Импорт CSV</strong> добавляет вещества из файла; при совпадении имён спросит, заменить или оставить. Звук пересчитывается заново, данные других страниц не меняются</li>
                 <li>Поле <strong>Описание</strong> — краткое описание вещества: сохраняется в базе, в CSV (столбец «Описание») и в общем экспорте; видно в подсказке на кнопке вещества</li>
                 <li>Общий «Экспорт/Импорт данных» в меню по-прежнему переносит эту базу вместе со всеми страницами</li>
@@ -724,6 +810,13 @@
         const DIVISION_FACTOR = Math.pow(2, 37); // 137438953472
         const STORAGE_KEY = 'spectraDatabase';
         const DEFAULT_INTENSITY = 50;
+        // MS: масса → энергия → частота (E = m·c² = h·f), как и см⁻¹ (это тоже энергия).
+        // 1 Да = 931.49410242 МэВ → f = 2.2523427e23 Гц; делим на 2^76 → ≈2.981 Гц на 1 m/z
+        // (m/z 18 ≈ 53.7 Гц, m/z 1000 ≈ 2981 Гц). Делитель — степень двойки, соотношения масс сохраняются.
+        const DALTON_HZ = 931.49410242e6 / 4.135667696e-15;
+        const MS_DIVISION_FACTOR = Math.pow(2, 76);
+        const KINDS = ['раман', 'ir', 'uv', 'ms'];          // порядок рядов в результате и CSV
+        const FIELD_OF = { раман: 'raman', ir: 'ir', uv: 'uv', ms: 'ms' };
 
         // Функция для автоподстройки высоты текстовых полей
         function autoResizeTextarea(textarea) {
@@ -768,6 +861,10 @@
                 const frequencyHz = wavenumber * CM_TO_HZ_FACTOR;
                 return frequencyHz / DIVISION_FACTOR;
             });
+        }
+
+        function convertMassToSound(mzArray) {
+            return mzArray.map(mz => mz * DALTON_HZ / MS_DIVISION_FACTOR);
         }
 
         // Функция для расчета процентных интенсивностей
@@ -828,7 +925,7 @@
         // Несущие + ряды гармоник. Громкости — в % (сумма 100, если добавлены гармоники)
         function buildOscillators(soundData, percentageData, h) {
             const carriers = [];
-            ['раман', 'ir', 'uv'].forEach(key => {
+            KINDS.forEach(key => {
                 const f = soundData && soundData[key], v = percentageData && percentageData[key];
                 if (Array.isArray(f) && Array.isArray(v)) {
                     f.forEach((freq, i) => carriers.push({ frequency: freq, volume: v[i] }));
@@ -1007,8 +1104,8 @@
             const descEl = document.getElementById('desc');
             descEl.value = data.описание || '';
             autoResizeTextarea(descEl);
-            [['raman', 'раман'], ['ir', 'ir'], ['uv', 'uv']].forEach(([id, key]) => {
-                const el = document.getElementById(id);
+            KINDS.forEach(key => {
+                const el = document.getElementById(FIELD_OF[key]);
                 el.value = spectraText(data, key);
                 autoResizeTextarea(el);
             });
@@ -1025,41 +1122,41 @@
         }
 
         // Расчёт записи вещества из текстов полей (общий для кнопки и импорта CSV)
-        function buildSubstanceData(substance, link, desc, ramanInput, irInput, uvInput) {
-            const ramanData = parseSpectraWithIntensity(ramanInput || '');
-            const irData = parseSpectraWithIntensity(irInput || '');
-            const uvData = parseSpectraWithIntensity(uvInput || '');
-
-            const allIntensities = [
-                ...ramanData.intensities,
-                ...irData.intensities,
-                ...uvData.intensities
-            ];
+        // ms — необязательный ряд: ключи ms появляются в записи только если масс-спектр задан
+        function buildSubstanceData(substance, link, desc, ramanInput, irInput, uvInput, msInput) {
+            const parsed = {
+                раман: parseSpectraWithIntensity(ramanInput || ''),
+                ir: parseSpectraWithIntensity(irInput || ''),
+                uv: parseSpectraWithIntensity(uvInput || ''),
+                ms: parseSpectraWithIntensity(msInput || '')
+            };
+            const allIntensities = [];
+            KINDS.forEach(k => allIntensities.push(...parsed[k].intensities));
             if (allIntensities.length === 0) return null;
 
             // Рассчитываем процентные интенсивности и распределяем по типам спектров
             const percentageIntensities = calculatePercentageIntensities(allIntensities);
-            let currentIndex = 0;
-            const percentageData = {
-                раман: percentageIntensities.slice(currentIndex, currentIndex + ramanData.intensities.length)
-            };
-            currentIndex += ramanData.intensities.length;
-            percentageData.ir = percentageIntensities.slice(currentIndex, currentIndex + irData.intensities.length);
-            currentIndex += irData.intensities.length;
-            percentageData.uv = percentageIntensities.slice(currentIndex, currentIndex + uvData.intensities.length);
-
             const substanceData = {
                 вещество: substance,
                 ссылка: link || '',
                 описание: desc || '',
-                спектры: { раман: ramanData.spectra, ir: irData.spectra, uv: uvData.spectra },
-                интенсивности: { раман: ramanData.intensities, ir: irData.intensities, uv: uvData.intensities },
+                спектры: {},
+                интенсивности: {},
                 звук: {},
-                процентныеИнтенсивности: percentageData
+                процентныеИнтенсивности: {}
             };
-            if (ramanData.spectra.length > 0) substanceData.звук.раман = convertSpectrumToSound(ramanData.spectra);
-            if (irData.spectra.length > 0) substanceData.звук.ir = convertSpectrumToSound(irData.spectra);
-            if (uvData.spectra.length > 0) substanceData.звук.uv = convertSpectrumToSound(uvData.spectra);
+            let currentIndex = 0;
+            KINDS.forEach(k => {
+                const d = parsed[k];
+                if (k === 'ms' && d.spectra.length === 0) return;
+                substanceData.спектры[k] = d.spectra;
+                substanceData.интенсивности[k] = d.intensities;
+                substanceData.процентныеИнтенсивности[k] = percentageIntensities.slice(currentIndex, currentIndex + d.intensities.length);
+                currentIndex += d.intensities.length;
+                if (d.spectra.length > 0) {
+                    substanceData.звук[k] = k === 'ms' ? convertMassToSound(d.spectra) : convertSpectrumToSound(d.spectra);
+                }
+            });
             return substanceData;
         }
 
@@ -1087,7 +1184,8 @@
                 document.getElementById('desc').value.trim(),
                 document.getElementById('raman').value,
                 document.getElementById('ir').value,
-                document.getElementById('uv').value);
+                document.getElementById('uv').value,
+                document.getElementById('ms').value);
 
             if (!substanceData) {
                 alert('Пожалуйста, введите хотя бы один спектр');
@@ -1110,8 +1208,9 @@
         // Столбцы = поля записи вещества в базе (структура записей не меняется):
         // Вещество | Ссылка | Раман | IR | UV — спектры в формате полей ввода «656.346, 17; 648.494, 23».
         // «Звук (Гц, %)» — только для чтения: при импорте звук и проценты пересчитываются по спектрам.
+        // MS — после UV; при импорте файла без заголовка столбец MS не читается (старые файлы не ломаются).
         const CSV_HEAD = ['Вещество', 'Ссылка', 'Описание', 'Раман (см-1, интенсивность)', 'IR (см-1, интенсивность)',
-            'UV (см-1, интенсивность)', 'Звук (Гц, %)'];
+            'UV (см-1, интенсивность)', 'MS (m/z, интенсивность)', 'Звук (Гц, %)'];
         const CSV_MAX_ROWS = 5000;
 
         function sortedNames(database) {
@@ -1134,6 +1233,7 @@
                     spectraText(d, 'раман'),
                     spectraText(d, 'ir'),
                     spectraText(d, 'uv'),
+                    spectraText(d, 'ms'),
                     sound
                 ]);
             });
@@ -1147,9 +1247,10 @@
                 name: find(/^(вещество|substance|name)/, 0),
                 link: find(/^(ссылка|link)/, 1),
                 desc: find(/^(описание|description)/, -1),
-                raman: find(/^(раман|raman)/, 3),
-                ir: find(/^ir/, 4),
-                uv: find(/^uv/, 5)
+                raman: find(/^(раман|raman|ra(?![a-zа-яё]))/, 3),
+                ir: find(/^(ir|ик)(?![a-zа-яё])/, 4),
+                uv: find(/^(uv|уф)(?![a-zа-яё])/, 5),
+                ms: find(/^(ms|масс)/, -1)
             };
         }
 
@@ -1170,11 +1271,11 @@
                     const name = MW.csv.name(r[c.name]);
                     if (!name || name.length > 200 || /^(__proto__|constructor|prototype)$/.test(name)) { skipped++; continue; }
                     const data = buildSubstanceData(name, MW.csv.name(r[c.link]),
-                        c.desc >= 0 ? MW.csv.name(r[c.desc]).slice(0, 2000) : '', r[c.raman], r[c.ir], r[c.uv]);
+                        c.desc >= 0 ? MW.csv.name(r[c.desc]).slice(0, 2000) : '', r[c.raman], r[c.ir], r[c.uv], c.ms >= 0 ? r[c.ms] : '');
                     if (!data) { skipped++; continue; }
                     incoming.set(name, data);
                 }
-                if (incoming.size === 0) { alert('Не удалось загрузить ни одного вещества.\nНужны столбцы: Вещество; Ссылка; Раман; IR; UV (спектры в формате «656.346, 17; 648.494, 23»).'); return; }
+                if (incoming.size === 0) { alert('Не удалось загрузить ни одного вещества.\nНужны столбцы: Вещество; Ссылка; Раман; IR; UV; MS (спектры в формате «656.346, 17; 648.494, 23»).'); return; }
 
                 const database = readDatabase();
                 const has = n => Object.prototype.hasOwnProperty.call(database, n);
@@ -1200,6 +1301,195 @@
             }
         }
 
+        // ===== Подготовка спектра: единицы, %T, повторы, сортировка, тип ms / ir / ra / uv =====
+        const PREP_MAX_PEAKS = 5000;
+        let prepFileName = '';
+
+        // Слова текста (латиница/кириллица) — для поиска меток ms, ir, ra, uv, нм …
+        function words(text) {
+            return String(text || '').toLowerCase().split(/[^a-zа-яёµ]+/).filter(Boolean);
+        }
+        // Тип по заголовку (строки без чисел) и имени файла: первое найденное слово-метка
+        function detectKind(text, fileName) {
+            const head = String(text || '').split(/\n/).filter(l => !/\d/.test(l)).slice(0, 5).join(' ');
+            const KIND_WORDS = {
+                ms: ['ms', 'mass', 'масс', 'масса', 'msms', 'gcms', 'lcms'],
+                раман: ['ra', 'raman', 'раман', 'рамана', 'кр'],
+                ir: ['ir', 'ftir', 'ик', 'irs'],
+                uv: ['uv', 'vis', 'uvvis', 'уф']
+            };
+            for (const w of words(fileName + ' ' + head)) {
+                for (const k in KIND_WORDS) if (KIND_WORDS[k].includes(w)) return k;
+            }
+            return '';
+        }
+        function detectUnit(text, fileName) {
+            const w = words(fileName + ' ' + text);
+            if (w.some(x => x === 'nm' || x === 'нм')) {
+                return w.some(x => /^(air|возд|воздух|воздуха|повітря)$/.test(x)) ? 'nmair' : 'nmvac';
+            }
+            if (w.some(x => x === 'мкм' || x === 'um' || x === 'µm' || x === 'micron')) return 'um';
+            return 'cm';
+        }
+
+        // Показатель преломления сухого воздуха (Edlén / Morton 2000), λ — нм в вакууме; для λ < 200 нм — 1
+        function nAir(lambdaNm) {
+            if (!(lambdaNm >= 200)) return 1;
+            const s2 = Math.pow(1000 / lambdaNm, 2);
+            return 1 + 1e-8 * (8342.13 + 2406030 / (130 - s2) + 15997 / (38.9 - s2));
+        }
+        // Длина волны в воздухе → в вакууме (частота света в среде не меняется, меняется только длина волны)
+        function airToVacuumNm(lambdaAir) {
+            let v = lambdaAir;
+            for (let i = 0; i < 3; i++) v = lambdaAir * nAir(v);
+            return v;
+        }
+
+        const UNIT_WORDS = /(нм|nm|мкм|µm|um|см\s*-\s*1|см⁻¹|cm\s*-\s*1|cm⁻¹|см|cm|гц|hz|m\/z|%t|%)/gi;
+        function num(t) {
+            t = String(t).trim();
+            return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
+        }
+        // Разбор списка пиков. Форматы: «3367, 36; 1276, 39», столбцы «3367  36» / «3367;36» / «3367,36»,
+        // одна строка «656.280; 486.133 нм» (без интенсивностей). Строки со словами пропускаются.
+        function parsePeakList(text) {
+            const out = [];
+            let skipped = 0;
+            text = String(text || '').replace(/\r/g, '').replace(/(\d)\s*:\s*(?=\d)/g, '$1; ');
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l !== '');
+            const numeric = lines.filter(l => /\d/.test(l));
+            const classic = /\d\s*,\s*[\d.]+\s*;/.test(text);
+            const take = (tokens, piece) => {
+                const nums = tokens.map(num);
+                if (nums.length === 0 || nums.length > 2 || nums.some(isNaN)) {
+                    if (/\d/.test(piece)) skipped++;
+                    return;
+                }
+                out.push([nums[0], nums.length > 1 ? nums[1] : null]);
+            };
+            const clean = piece => piece.replace(UNIT_WORDS, ' ').trim();
+            if (classic || numeric.length <= 1) {
+                // пары через «;»: внутри пары запятая — разделитель частоты и интенсивности
+                numeric.join(';').split(';').forEach(piece => {
+                    const c = clean(piece);
+                    if (c === '') return;
+                    take(c.split(/\s*,\s*|\s+/).filter(Boolean), piece);
+                });
+            } else {
+                // столбцы: одна строка — один пик
+                numeric.forEach(line => {
+                    const c = clean(line);
+                    let tokens = c.split(/[\s;\t]+/).filter(Boolean);
+                    if (tokens.length === 1 && tokens[0].split(',').length === 2) tokens = tokens[0].split(',');
+                    else tokens = tokens.map(t => t.replace(',', '.'));
+                    take(tokens, line);
+                });
+            }
+            return { peaks: out, skipped };
+        }
+
+        function fmtPrep(v, digits) {
+            return String(Number(v.toFixed(digits)));
+        }
+
+        // Полная подготовка: текст → { kind, text, report } или { error }
+        function prepareSpectrum(text, opts) {
+            const kind = opts.kind !== 'auto' ? opts.kind : detectKind(text, opts.fileName || '');
+            if (!kind) return { error: 'Не найден тип спектра. Напишите в первой строке или в имени файла ms, ir, ra или uv — или выберите тип вручную.' };
+            let unit = opts.unit !== 'auto' ? opts.unit : (kind === 'ms' ? 'mz' : detectUnit(text, opts.fileName || ''));
+            if (kind === 'ms') unit = 'mz';
+            else if (unit === 'mz') return { error: 'm/z — только для масс-спектра (ms)' };
+            const { peaks, skipped } = parsePeakList(text);
+            if (peaks.length === 0) return { error: 'В тексте не найдено ни одного пика' + (skipped ? ' (строк с ошибками: ' + skipped + ')' : '') };
+            if (peaks.length > PREP_MAX_PEAKS) return { error: 'Больше ' + PREP_MAX_PEAKS + ' пиков' };
+
+            const given = peaks.filter(p => p[1] !== null).map(p => p[1]);
+            const percentT = given.length > 0 && given.every(v => v >= 0 && v <= 100);
+            let intMode = opts.int;
+            if (intMode === 'auto') intMode = kind === 'ir' && percentT ? 't' : 'asis';
+            if (intMode === 't' && !percentT) return { error: '%T должно быть от 0 до 100' };
+
+            const map = new Map();
+            let bad = 0, dup = 0, zero = 0;
+            peaks.forEach(([v, i]) => {
+                let x;
+                if (unit === 'cm' || unit === 'mz') x = v;
+                else if (unit === 'nmvac') x = 1e7 / v;
+                else if (unit === 'nmair') x = 1e7 / airToVacuumNm(v);
+                else if (unit === 'um') x = 1e4 / v;
+                if (!(v > 0) || !isFinite(x) || x <= 0) { bad++; return; }
+                let inten = i === null ? DEFAULT_INTENSITY : i;
+                if (!(inten >= 0) || !isFinite(inten)) { bad++; return; }
+                if (intMode === 't' && i !== null) inten = 100 - inten;
+                if (inten <= 0) { zero++; return; }
+                const key = fmtPrep(x, unit === 'mz' ? 4 : 3);
+                if (map.has(key)) { dup++; if (inten > map.get(key)) map.set(key, inten); }
+                else map.set(key, inten);
+            });
+            const list = [...map.entries()].map(([k, i]) => [Number(k), i]);
+            if (list.length === 0) return { error: 'После проверки не осталось пиков' };
+            list.sort((a, b) => kind === 'ms' ? a[0] - b[0] : b[0] - a[0]);
+
+            const sound = kind === 'ms' ? convertMassToSound(list.map(p => p[0])) : convertSpectrumToSound(list.map(p => p[0]));
+            const UNIT_NAME = { cm: 'см⁻¹', nmvac: 'нм (вакуум) → см⁻¹', nmair: 'нм (воздух) → вакуум → см⁻¹', um: 'мкм → см⁻¹', mz: 'm/z' };
+            const KIND_NAME = { раман: 'Раман', ir: 'IR', uv: 'UV', ms: 'MS' };
+            const lo = Math.min(...sound), hi = Math.max(...sound);
+            const report = KIND_NAME[kind] + ': пиков ' + list.length + '. Единицы: ' + UNIT_NAME[unit] +
+                '. Интенсивность: ' + (intMode === 't' ? '100 − %T (поглощение)' : 'как есть') +
+                (given.length < peaks.length ? ', без интенсивности → ' + DEFAULT_INTENSITY : '') + '.' +
+                (dup ? ' Повторов объединено: ' + dup + '.' : '') +
+                (zero ? ' Нулевых убрано: ' + zero + '.' : '') +
+                ((bad + skipped) ? ' Пропущено строк: ' + (bad + skipped) + '.' : '') +
+                ' Звук: ' + formatNumber(lo) + ' … ' + formatNumber(hi) + ' Гц' +
+                (hi > 20000 ? ' (есть выше 20 кГц — не слышно)' : '') + (lo < 20 ? ' (есть ниже 20 Гц)' : '') + '.';
+            return {
+                kind,
+                text: list.map(p => fmtPrep(p[0], unit === 'mz' ? 4 : 3) + ', ' + fmtPrep(p[1], 3)).join('; '),
+                report
+            };
+        }
+
+        async function runPrep() {
+            const rep = document.getElementById('prepReport');
+            const r = prepareSpectrum(document.getElementById('prepSrc').value, {
+                kind: document.getElementById('prepType').value,
+                unit: document.getElementById('prepUnit').value,
+                int: document.getElementById('prepInt').value,
+                fileName: prepFileName
+            });
+            if (r.error) { rep.textContent = r.error; rep.style.color = '#ff8a8a'; return; }
+            rep.style.color = '';
+            const el = document.getElementById(FIELD_OF[r.kind]);
+            if (el.value.trim() !== '') {
+                const replace = await MW.confirm('В поле уже есть спектр.\n\nOK: заменить.\nОтмена: добавить подготовленные пики в конец.');
+                el.value = replace ? r.text : el.value.trim().replace(/;\s*$/, '') + '; ' + r.text;
+            } else {
+                el.value = r.text;
+            }
+            autoResizeTextarea(el);
+            document.getElementById('result').style.display = 'none';
+            rep.textContent = r.report + ' Записано в поле «' + (r.kind === 'ms' ? 'MS' : r.kind === 'раман' ? 'Раман' : r.kind.toUpperCase()) + '».';
+        }
+
+        async function loadPrepFile() {
+            const f = await MW.csv.pick('.txt,.csv,.tsv,.dat,.asc,text/plain,text/csv');
+            if (!f) return;
+            try {
+                const text = await MW.csv.readFile(f);
+                prepFileName = String(f.name || '').slice(0, 200);
+                const src = document.getElementById('prepSrc');
+                src.value = text.length > 200000 ? text.slice(0, 200000) : text;
+                autoResizeTextarea(src);
+                const k = detectKind(src.value, prepFileName);
+                document.getElementById('prepReport').style.color = '';
+                document.getElementById('prepReport').textContent = 'Файл «' + prepFileName + '» загружен' +
+                    (k ? ', тип: ' + ({ раман: 'Раман', ir: 'IR', uv: 'UV', ms: 'MS' })[k] : ', тип не найден — выберите вручную') +
+                    '. Нажмите «Подготовить → в поле».';
+            } catch (e) {
+                document.getElementById('prepReport').textContent = 'Не удалось прочитать файл: ' + (e && e.message || e);
+            }
+        }
+
         // Функции для модального окна
         function showInfo() {
             document.getElementById('infoModal').style.display = 'flex';
@@ -1222,7 +1512,7 @@
             loadSubstanceDatabase();
             
             // Добавляем обработчики для автоподстройки высоты текстовых полей
-            const spectrumInputs = document.querySelectorAll('.spectrum-input');
+            const spectrumInputs = document.querySelectorAll('.spectrum-input:not(.prep-src)');
             spectrumInputs.forEach(input => {
                 // Инициализация высоты при загрузке
                 autoResizeTextarea(input);
@@ -1248,6 +1538,10 @@
             document.getElementById('harmLaw').addEventListener('change', refreshResult);
 
             document.getElementById('copyBtn').addEventListener('click', copySound);
+            document.getElementById('prepGo').addEventListener('click', runPrep);
+            document.getElementById('prepFile').addEventListener('click', loadPrepFile);
+            const prepSrc = document.getElementById('prepSrc');
+            prepSrc.addEventListener('input', () => { prepFileName = ''; autoResizeTextarea(prepSrc); });
             document.getElementById('exportCSV').addEventListener('click', exportCSV);
             document.getElementById('importCSV').addEventListener('click', () => {
                 MW.csv.pick('.csv,text/csv').then(f => { if (f) importCSV(f); });
