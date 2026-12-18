@@ -235,7 +235,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
             gap: 8px;
-            max-height: 180px;
+            max-height: 420px;
             overflow-y: auto;
         }
 
@@ -390,6 +390,125 @@
             font-size: 0.75rem;
         }
 
+        /* Строка «Перевод» + гармоники */
+        .convert-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+            margin-top: 15px;
+        }
+        .desc-input { font-family: inherit; }
+        .convert-row .btn { margin-top: 0; flex: 1 1 auto; }
+        .harm-btn {
+            flex: 0 0 52px;
+            border-radius: 6px;
+            border: 1px solid var(--accent);
+            background: var(--field);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .harm-btn[aria-pressed="true"] {
+            background: linear-gradient(135deg, var(--accent) 0%, #b06be0 100%);
+            color: #1a1a2e;
+            box-shadow: 0 0 0 2px rgba(223, 160, 255, 0.35);
+        }
+        .convert-row input.harm-input {
+            flex: 0 0 84px;
+            width: 84px;
+            text-align: center;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        .harm-law {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            flex-wrap: wrap;
+        }
+        .harm-law select {
+            background: var(--field);
+            color: var(--text);
+            border: 1px solid var(--line-2);
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 0.8rem;
+        }
+        .result-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .result-head h3 { margin-bottom: 0; }
+        .icon-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 6px;
+            border: 1px solid var(--accent);
+            background: var(--field);
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .icon-btn:hover { background: var(--line); }
+        .icon-btn svg { width: 16px; height: 16px; }
+        .icon-btn.done { border-color: #7be0a0; color: #7be0a0; }
+        .sound-note {
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+        .db-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .db-summary {
+            cursor: pointer;
+            color: var(--accent);
+            font-size: 0.95rem;
+            font-weight: 500;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+        .db-summary::-webkit-details-marker { display: none; }
+        .db-summary::before {
+            content: '▸';
+            display: inline-block;
+            transition: transform 0.2s ease;
+        }
+        .database[open] > .db-summary::before { transform: rotate(90deg); }
+        .database[open] > .db-summary { margin-bottom: 12px; }
+        #dbCount { color: var(--muted); font-size: 0.8rem; }
+        .letter-head {
+            grid-column: 1 / -1;
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.8rem;
+            padding: 4px 2px 0;
+            border-bottom: 1px solid rgba(223, 160, 255, 0.2);
+        }
+        .db-tools { display: flex; gap: 6px; }
+        .db-empty { font-size: 0.85rem; color: var(--muted); }
+
         /* Стилизация скроллбара */
         ::-webkit-scrollbar {
             width: 6px;
@@ -486,6 +605,11 @@
             <input type="text" id="link" placeholder="Введите ссылку">
         </div>
         
+        <div class="form-group form-wide">
+            <label for="desc">Описание:</label>
+            <textarea class="spectrum-input desc-input" id="desc" placeholder="Краткое описание вещества" rows="1"></textarea>
+        </div>
+        
         <div class="form-group">
             <label for="raman">Спектры сдвиг Раман (см⁻¹):</label>
             <textarea class="spectrum-input" id="raman" placeholder="Формат: 656.346, 17; 648.494, 23" rows="1"></textarea>
@@ -501,20 +625,46 @@
             <textarea class="spectrum-input" id="uv" placeholder="Формат: 700.400, 25; 800.900, 45" rows="1"></textarea>
         </div>
         
-        <button class="btn" onclick="convertToSound()">Перевод в спектры звука</button>
+        <div class="convert-row">
+            <button class="btn" onclick="convertToSound()">Перевод в спектры звука</button>
+            <button type="button" class="harm-btn" id="harm11" aria-pressed="false" title="Добавить 11-ю гармонику каждой частоты">11</button>
+            <input type="text" class="harm-input" id="harmN" value="0" inputmode="decimal" autocomplete="off"
+                   title="Своя гармоника: дробь (3/2) или десятичное (1.5). 0 — не добавлять" aria-label="Своя гармоника">
+        </div>
+        <div class="harm-law">
+            <label for="harmLaw" style="display:inline;margin:0">Громкость гармоник:</label>
+            <select id="harmLaw">
+                <option value="n">1/n от несущей (энергия волны ∝ f²·A²)</option>
+                <option value="none">без поправки (как у несущей)</option>
+            </select>
+        </div>
         
         <div class="result" id="result" style="display: none;">
-            <h3>Звуковые спектры (частота, громкость):</h3>
+            <div class="result-head">
+                <h3>Звуковые спектры (частота, громкость):</h3>
+                <button type="button" class="icon-btn" id="copyBtn" title="Копировать рассчитанные частоты">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copy</span>
+                </button>
+            </div>
             <div class="sound-data" id="soundOutput"></div>
+            <div class="sound-note" id="soundNote"></div>
         </div>
 
-        <div class="database" id="database" style="display: none;">
-            <h3>База веществ:</h3>
+        <details class="database" id="database">
+            <summary class="db-summary">База веществ <span id="dbCount"></span></summary>
+            <div class="db-head">
+                <div class="db-tools">
+                    <button type="button" class="icon-btn" id="exportCSV" title="Скачать всю базу веществ одним CSV-файлом">Экспорт CSV</button>
+                    <button type="button" class="icon-btn" id="importCSV" title="Загрузить вещества из CSV (добавляет к базе, другие страницы не трогает)">Импорт CSV</button>
+                </div>
+            </div>
+            <div class="db-empty" id="dbEmpty">База пуста. Переведите вещество в звук или загрузите CSV.</div>
             <div class="search-container">
                 <input type="text" id="searchInput" class="search-input" placeholder="Найти вещество...">
             </div>
             <div class="substance-list" id="substanceList"></div>
-        </div>
+        </details>
     </div>
 
     <div class="modal" id="infoModal">
@@ -536,6 +686,27 @@
                 <li>Спектры преобразуются в герцовый диапазон</li>
                 <li>Интенсивности пересчитываются в проценты от общей суммы</li>
                 <li>Сумма процентных интенсивностей по всем спектрам не превышает 100%</li>
+            </ul>
+
+            <p><strong>Гармоники (кнопка «11» и поле рядом):</strong></p>
+            <ul>
+                <li>Кнопка <strong>11</strong> нажата: к каждой рассчитанной частоте добавляется её 11-я гармоника (частота × 11) — отдельный ряд после несущих</li>
+                <li>Поле справа: своя гармоника, дробью <strong>3/2</strong> или десятичным <strong>1.5</strong> (можно 1,5). <strong>0</strong> — ничего не добавляется. Меньше 1 — субгармоника (0.5 = октава вниз)</li>
+                <li>Если нажата 11 и в поле есть число, добавляются оба ряда: × 11 и × число из поля</li>
+                <li>Громкость гармоники <strong>1/n</strong> от громкости её несущей (для 11-й — в 11 раз тише). Почему: энергия волны E ∝ f²·A². Частота выросла в n раз, амплитуда уменьшена в n раз — энергия ряда равна энергии несущей</li>
+                <li>Для субгармоник (n &lt; 1) формула дала бы громкость больше несущей, поэтому громкость ограничена громкостью несущей и не перекрывает её</li>
+                <li>Режим «без поправки»: гармоника звучит так же громко, как несущая</li>
+                <li>После добавления гармоник все громкости заново приводятся к сумме 100%, соотношения сохраняются</li>
+                <li>Гармоники — настройка страницы: записи веществ в базе не меняются, при выборе вещества гармоники добавляются к нему по текущим кнопке и полю</li>
+            </ul>
+
+            <p><strong>Copy и CSV:</strong></p>
+            <ul>
+                <li><strong>Copy</strong> копирует строку «частота, громкость; …» (с гармониками) — её можно вставить в генератор частот</li>
+                <li><strong>Экспорт CSV</strong> скачивает всю базу веществ: одна строка — одно вещество. Столбцы через «;»: <strong>Вещество; Ссылка; Описание; Раман; IR; UV; Звук (Гц, %)</strong>. В ячейках спектров тот же формат, что в полях ввода: «656.346, 17; 648.494, 23». «Звук» — только для просмотра (несущие без гармоник), при импорте он пересчитывается</li>
+                <li><strong>Импорт CSV</strong> добавляет вещества из файла; при совпадении имён спросит, заменить или оставить. Звук пересчитывается заново, данные других страниц не меняются</li>
+                <li>Поле <strong>Описание</strong> — краткое описание вещества: сохраняется в базе, в CSV (столбец «Описание») и в общем экспорте; видно в подсказке на кнопке вещества</li>
+                <li>Общий «Экспорт/Импорт данных» в меню по-прежнему переносит эту базу вместе со всеми страницами</li>
             </ul>
             
             <button class="close-btn" onclick="hideInfo()">Закрыть</button>
@@ -610,50 +781,132 @@
             return num.toFixed(3);
         }
 
-        // Функция для отображения звуковых данных в новом формате
-        function displaySoundData(soundData, percentageData) {
+        // ===== Гармоники =====
+        const MAX_HARMONIC = 1000;
+        let currentData = null;   // вещество, показанное в результате
+
+        // Гармоника из поля: "3/2", "1.5", "1,5". 0 или пусто — нет. NaN — ошибка.
+        function parseHarmonic(text) {
+            let t = String(text == null ? '' : text).trim().replace(/\s+/g, '');
+            if (t === '') return 0;
+            const frac = t.split('/');
+            const num = v => {
+                v = v.replace(',', '.');
+                return /^(\d+\.?\d*|\.\d+)$/.test(v) ? Number(v) : NaN;
+            };
+            let n;
+            if (frac.length === 1) n = num(frac[0]);
+            else if (frac.length === 2) { const d = num(frac[1]); n = d > 0 ? num(frac[0]) / d : NaN; }
+            else n = NaN;
+            if (!isFinite(n) || n < 0 || n > MAX_HARMONIC) return NaN;
+            return n;
+        }
+
+        // Коэффициент громкости гармоники n относительно несущей
+        function harmonicGain(n, law) {
+            if (law === 'none') return 1;
+            return Math.min(1, 1 / n);      // 1/n, но не громче несущей (субгармоники)
+        }
+
+        function readHarmonicUI() {
+            return {
+                n11: document.getElementById('harm11').getAttribute('aria-pressed') === 'true',
+                n: document.getElementById('harmN').value.trim() || '0',
+                закон: document.getElementById('harmLaw').value === 'none' ? 'none' : 'n'
+            };
+        }
+
+        // Список множителей: 11 (если нажата) и число из поля (если > 0 и не 1)
+        function harmonicList(h) {
+            const list = [];
+            if (h && h.n11) list.push({ n: 11, label: '11' });
+            const n = parseHarmonic(h && h.n);
+            if (n > 0 && n !== 1) list.push({ n, label: String(h.n).trim() });
+            return list;
+        }
+
+        // Несущие + ряды гармоник. Громкости — в % (сумма 100, если добавлены гармоники)
+        function buildOscillators(soundData, percentageData, h) {
+            const carriers = [];
+            ['раман', 'ir', 'uv'].forEach(key => {
+                const f = soundData && soundData[key], v = percentageData && percentageData[key];
+                if (Array.isArray(f) && Array.isArray(v)) {
+                    f.forEach((freq, i) => carriers.push({ frequency: freq, volume: v[i] }));
+                }
+            });
+            const harmonics = harmonicList(h);
+            let all = carriers.slice();
+            harmonics.forEach(hm => {
+                const k = harmonicGain(hm.n, h && h.закон);
+                carriers.forEach(c => all.push({ frequency: c.frequency * hm.n, volume: c.volume * k }));
+            });
+            if (harmonics.length) {
+                const total = all.reduce((s, o) => s + o.volume, 0);
+                if (total > 0) all = all.map(o => ({ frequency: o.frequency, volume: o.volume / total * 100 }));
+            }
+            return { all, carriers: carriers.length, harmonics, law: h && h.закон };
+        }
+
+        // Функция для отображения звуковых данных
+        function displaySoundData(soundData, percentageData, h) {
             const soundOutput = document.getElementById('soundOutput');
-            let allOscillators = [];
-
-            // Собираем все осцилляторы в один массив
-            if (soundData.раман && soundData.раман.length > 0) {
-                soundData.раман.forEach((freq, index) => {
-                    allOscillators.push({
-                        frequency: freq,
-                        volume: percentageData.раман[index]
-                    });
-                });
-            }
-
-            if (soundData.ir && soundData.ir.length > 0) {
-                soundData.ir.forEach((freq, index) => {
-                    allOscillators.push({
-                        frequency: freq,
-                        volume: percentageData.ir[index]
-                    });
-                });
-            }
-
-            if (soundData.uv && soundData.uv.length > 0) {
-                soundData.uv.forEach((freq, index) => {
-                    allOscillators.push({
-                        frequency: freq,
-                        volume: percentageData.uv[index]
-                    });
-                });
-            }
-
-            // Формируем строку в требуемом формате
-            const oscillatorsString = allOscillators.map(osc => 
+            const note = document.getElementById('soundNote');
+            const r = buildOscillators(soundData, percentageData, h);
+            const oscillatorsString = r.all.map(osc =>
                 `${formatNumber(osc.frequency)}, ${formatNumber(osc.volume)}`
             ).join('; ');
-
             soundOutput.textContent = oscillatorsString || 'Нет данных для отображения';
+            soundOutput.dataset.copy = oscillatorsString;
+            if (r.harmonics.length && r.carriers) {
+                note.textContent = 'Несущих: ' + r.carriers + '. Добавлены ряды: ' + r.harmonics.map(hm =>
+                    '×' + hm.label + ' (громкость ×' + harmonicGain(hm.n, r.law).toFixed(4) + ')').join(', ') +
+                    '. Громкости приведены к сумме 100%.';
+            } else {
+                note.textContent = '';
+            }
+        }
+
+        function refreshResult() {
+            if (!currentData || document.getElementById('result').style.display === 'none') return;
+            const h = readHarmonicUI();
+            if (isNaN(parseHarmonic(h.n))) return;
+            displaySoundData(currentData.звук, currentData.процентныеИнтенсивности, h);
+        }
+
+        // ===== Copy =====
+        async function copySound() {
+            const text = document.getElementById('soundOutput').dataset.copy || '';
+            const btn = document.getElementById('copyBtn');
+            if (!text) { alert('Сначала переведите спектры в звук'); return; }
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+            if (!ok) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { ok = document.execCommand('copy'); } catch (e) {}
+                ta.remove();
+            }
+            if (ok) {
+                btn.classList.add('done');
+                btn.querySelector('span').textContent = 'Скопировано';
+                setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = 'Copy'; }, 1500);
+            } else {
+                alert('Не удалось скопировать. Выделите строку вручную.');
+            }
         }
 
         // Функция для сохранения в localStorage
+        function readDatabase() {
+            try {
+                const db = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                return db && typeof db === 'object' && !Array.isArray(db) ? db : {};
+            } catch (e) { return {}; }
+        }
+
         function saveToLocalStorage(data) {
-            let database = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            let database = readDatabase();
             database[data.вещество] = data;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
         }
@@ -661,7 +914,7 @@
         // Функция для удаления вещества из localStorage
         async function deleteSubstance(substanceName) {
             if (await MW.confirm(`Вы уверены, что хотите удалить вещество "${substanceName}"?`)) {
-                let database = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+                let database = readDatabase();
                 delete database[substanceName];
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
                 loadSubstanceDatabase(); // Перезагружаем базу
@@ -673,6 +926,7 @@
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const substancePairs = document.querySelectorAll('.substance-pair');
             
+            document.querySelectorAll('.letter-head').forEach(h => { h.style.display = searchTerm ? 'none' : ''; });
             substancePairs.forEach(pair => {
                 const substanceName = pair.querySelector('.substance-btn').textContent.toLowerCase();
                 if (substanceName.includes(searchTerm)) {
@@ -685,19 +939,32 @@
 
         // Функция для загрузки базы веществ
         function loadSubstanceDatabase() {
-            const database = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            const database = readDatabase();
             const substanceList = document.getElementById('substanceList');
             const searchInput = document.getElementById('searchInput');
-            
-            if (Object.keys(database).length === 0) {
-                document.getElementById('database').style.display = 'none';
-                return;
-            }
+            const count = Object.keys(database).length, empty = count === 0;
+            document.getElementById('dbCount').textContent = '(' + count + ')';
 
+            // Блок базы виден всегда: в нём кнопки CSV (импорт нужен и для пустой базы)
+            document.getElementById('dbEmpty').style.display = empty ? 'block' : 'none';
+            searchInput.parentElement.style.display = empty ? 'none' : 'block';
+            substanceList.style.display = empty ? 'none' : '';
             substanceList.innerHTML = '';
-            const substances = Object.keys(database).sort();
+            if (empty) return;
+
+            const substances = sortedNames(database);
+            let letter = '';
             
             substances.forEach(substance => {
+                // Заголовок буквы: А, Б, В … (по алфавиту)
+                const first = (substance.trim()[0] || '#').toLocaleUpperCase('ru');
+                if (first !== letter) {
+                    letter = first;
+                    const head = document.createElement('div');
+                    head.className = 'letter-head';
+                    head.textContent = letter;
+                    substanceList.appendChild(head);
+                }
                 // Создаем контейнер для пары кнопок
                 const pairContainer = document.createElement('div');
                 pairContainer.className = 'substance-pair';
@@ -706,7 +973,7 @@
                 const substanceBtn = document.createElement('button');
                 substanceBtn.className = 'substance-btn';
                 substanceBtn.textContent = substance;
-                substanceBtn.title = `Загрузить данные для ${substance}`;
+                substanceBtn.title = (database[substance] && database[substance].описание) || `Загрузить данные для ${substance}`;
                 substanceBtn.onclick = () => loadSubstanceData(database[substance]);
                 
                 // Кнопка удаления
@@ -722,143 +989,215 @@
                 substanceList.appendChild(pairContainer);
             });
 
-            // Сбрасываем поле поиска и показываем базу
+            // Сбрасываем поле поиска
             searchInput.value = '';
-            document.getElementById('database').style.display = 'block';
+        }
+
+        // Спектры вещества в текст поля: "656.346, 17; 648.494, 23"
+        function spectraText(data, key) {
+            const sp = data.спектры && data.спектры[key], it = data.интенсивности && data.интенсивности[key];
+            if (!Array.isArray(sp) || !Array.isArray(it)) return '';
+            return sp.map((spectrum, index) => `${spectrum}, ${it[index]}`).join('; ');
         }
 
         // Функция для загрузки данных вещества в форму
         function loadSubstanceData(data) {
             document.getElementById('substance').value = data.вещество || '';
             document.getElementById('link').value = data.ссылка || '';
-            
-            // Восстанавливаем данные в формате для полей ввода
-            if (data.спектры?.раман && data.интенсивности?.раман) {
-                const ramanText = data.спектры.раман.map((spectrum, index) => 
-                    `${spectrum}, ${data.интенсивности.раман[index]}`
-                ).join('; ');
-                document.getElementById('raman').value = ramanText;
-                autoResizeTextarea(document.getElementById('raman'));
-            } else {
-                document.getElementById('raman').value = '';
-                autoResizeTextarea(document.getElementById('raman'));
-            }
-            
-            if (data.спектры?.ir && data.интенсивности?.ir) {
-                const irText = data.спектры.ir.map((spectrum, index) => 
-                    `${spectrum}, ${data.интенсивности.ir[index]}`
-                ).join('; ');
-                document.getElementById('ir').value = irText;
-                autoResizeTextarea(document.getElementById('ir'));
-            } else {
-                document.getElementById('ir').value = '';
-                autoResizeTextarea(document.getElementById('ir'));
-            }
-            
-            if (data.спектры?.uv && data.интенсивности?.uv) {
-                const uvText = data.спектры.uv.map((spectrum, index) => 
-                    `${spectrum}, ${data.интенсивности.uv[index]}`
-                ).join('; ');
-                document.getElementById('uv').value = uvText;
-                autoResizeTextarea(document.getElementById('uv'));
-            } else {
-                document.getElementById('uv').value = '';
-                autoResizeTextarea(document.getElementById('uv'));
-            }
+            const descEl = document.getElementById('desc');
+            descEl.value = data.описание || '';
+            autoResizeTextarea(descEl);
+            [['raman', 'раман'], ['ir', 'ir'], ['uv', 'uv']].forEach(([id, key]) => {
+                const el = document.getElementById(id);
+                el.value = spectraText(data, key);
+                autoResizeTextarea(el);
+            });
             
             // Показываем звуковые данные если они есть
             if (data.звук && data.процентныеИнтенсивности) {
-                displaySoundData(data.звук, data.процентныеИнтенсивности);
+                currentData = data;
+                displaySoundData(data.звук, data.процентныеИнтенсивности, readHarmonicUI());
                 document.getElementById('result').style.display = 'block';
             } else {
+                currentData = null;
                 document.getElementById('result').style.display = 'none';
             }
+        }
+
+        // Расчёт записи вещества из текстов полей (общий для кнопки и импорта CSV)
+        function buildSubstanceData(substance, link, desc, ramanInput, irInput, uvInput) {
+            const ramanData = parseSpectraWithIntensity(ramanInput || '');
+            const irData = parseSpectraWithIntensity(irInput || '');
+            const uvData = parseSpectraWithIntensity(uvInput || '');
+
+            const allIntensities = [
+                ...ramanData.intensities,
+                ...irData.intensities,
+                ...uvData.intensities
+            ];
+            if (allIntensities.length === 0) return null;
+
+            // Рассчитываем процентные интенсивности и распределяем по типам спектров
+            const percentageIntensities = calculatePercentageIntensities(allIntensities);
+            let currentIndex = 0;
+            const percentageData = {
+                раман: percentageIntensities.slice(currentIndex, currentIndex + ramanData.intensities.length)
+            };
+            currentIndex += ramanData.intensities.length;
+            percentageData.ir = percentageIntensities.slice(currentIndex, currentIndex + irData.intensities.length);
+            currentIndex += irData.intensities.length;
+            percentageData.uv = percentageIntensities.slice(currentIndex, currentIndex + uvData.intensities.length);
+
+            const substanceData = {
+                вещество: substance,
+                ссылка: link || '',
+                описание: desc || '',
+                спектры: { раман: ramanData.spectra, ir: irData.spectra, uv: uvData.spectra },
+                интенсивности: { раман: ramanData.intensities, ir: irData.intensities, uv: uvData.intensities },
+                звук: {},
+                процентныеИнтенсивности: percentageData
+            };
+            if (ramanData.spectra.length > 0) substanceData.звук.раман = convertSpectrumToSound(ramanData.spectra);
+            if (irData.spectra.length > 0) substanceData.звук.ir = convertSpectrumToSound(irData.spectra);
+            if (uvData.spectra.length > 0) substanceData.звук.uv = convertSpectrumToSound(uvData.spectra);
+            return substanceData;
         }
 
         // Основная функция конвертации
         function convertToSound() {
             const substance = document.getElementById('substance').value.trim();
             const link = document.getElementById('link').value.trim();
-            const ramanInput = document.getElementById('raman').value;
-            const irInput = document.getElementById('ir').value;
-            const uvInput = document.getElementById('uv').value;
 
             if (!substance) {
                 alert('Пожалуйста, введите название вещества');
                 return;
             }
-
-            // Парсим данные с интенсивностями
-            const ramanData = parseSpectraWithIntensity(ramanInput);
-            const irData = parseSpectraWithIntensity(irInput);
-            const uvData = parseSpectraWithIntensity(uvInput);
-
-            // Собираем все интенсивности для расчета процентов
-            const allIntensities = [
-                ...ramanData.intensities,
-                ...irData.intensities,
-                ...uvData.intensities
-            ];
-
-            if (allIntensities.length === 0) {
-                alert('Пожалуйста, введите хотя бы один спектр');
+            if (/^(__proto__|constructor|prototype)$/.test(substance)) {
+                alert('Это имя нельзя использовать для вещества');
                 return;
             }
 
-            // Рассчитываем процентные интенсивности
-            const percentageIntensities = calculatePercentageIntensities(allIntensities);
-            
-            // Распределяем проценты по типам спектров
-            let currentIndex = 0;
-            const percentageData = {
-                раман: percentageIntensities.slice(currentIndex, currentIndex + ramanData.intensities.length)
-            };
-            currentIndex += ramanData.intensities.length;
-            
-            percentageData.ir = percentageIntensities.slice(currentIndex, currentIndex + irData.intensities.length);
-            currentIndex += irData.intensities.length;
-            
-            percentageData.uv = percentageIntensities.slice(currentIndex, currentIndex + uvData.intensities.length);
-
-            const substanceData = {
-                вещество: substance,
-                ссылка: link || '',
-                спектры: {
-                    раман: ramanData.spectra,
-                    ir: irData.spectra,
-                    uv: uvData.spectra
-                },
-                интенсивности: {
-                    раман: ramanData.intensities,
-                    ir: irData.intensities,
-                    uv: uvData.intensities
-                },
-                звук: {},
-                процентныеИнтенсивности: percentageData
-            };
-
-            // Конвертируем спектры в звук
-            if (ramanData.spectra.length > 0) {
-                substanceData.звук.раман = convertSpectrumToSound(ramanData.spectra);
+            const h = readHarmonicUI();
+            if (isNaN(parseHarmonic(h.n))) {
+                alert('Гармоника: дробь (3/2) или число (1.5) от 0 до ' + MAX_HARMONIC + '. 0 — не добавлять.');
+                return;
             }
 
-            if (irData.spectra.length > 0) {
-                substanceData.звук.ir = convertSpectrumToSound(irData.spectra);
-            }
+            const substanceData = buildSubstanceData(substance, link,
+                document.getElementById('desc').value.trim(),
+                document.getElementById('raman').value,
+                document.getElementById('ir').value,
+                document.getElementById('uv').value);
 
-            if (uvData.spectra.length > 0) {
-                substanceData.звук.uv = convertSpectrumToSound(uvData.spectra);
+            if (!substanceData) {
+                alert('Пожалуйста, введите хотя бы один спектр');
+                return;
             }
 
             // Сохраняем в localStorage
             saveToLocalStorage(substanceData);
             
             // Показываем звуковые данные
-            displaySoundData(substanceData.звук, percentageData);
+            currentData = substanceData;
+            displaySoundData(substanceData.звук, substanceData.процентныеИнтенсивности, h);
             document.getElementById('result').style.display = 'block';
             
             // Обновляем базу веществ
             loadSubstanceDatabase();
+        }
+
+        // ===== CSV: вся база веществ (только ключ spectraDatabase) =====
+        // Столбцы = поля записи вещества в базе (структура записей не меняется):
+        // Вещество | Ссылка | Раман | IR | UV — спектры в формате полей ввода «656.346, 17; 648.494, 23».
+        // «Звук (Гц, %)» — только для чтения: при импорте звук и проценты пересчитываются по спектрам.
+        const CSV_HEAD = ['Вещество', 'Ссылка', 'Описание', 'Раман (см-1, интенсивность)', 'IR (см-1, интенсивность)',
+            'UV (см-1, интенсивность)', 'Звук (Гц, %)'];
+        const CSV_MAX_ROWS = 5000;
+
+        function sortedNames(database) {
+            return Object.keys(database).sort((a, b) => a.localeCompare(b, 'ru', { sensitivity: 'base', numeric: true }));
+        }
+
+        function exportCSV() {
+            const database = readDatabase();
+            const names = sortedNames(database);
+            if (names.length === 0) { alert('База пуста, экспортировать нечего'); return; }
+            const rows = [CSV_HEAD];
+            names.forEach(name => {
+                const d = database[name] || {};
+                const sound = d.звук && d.процентныеИнтенсивности ? buildOscillators(d.звук, d.процентныеИнтенсивности, null).all
+                    .map(o => `${formatNumber(o.frequency)}, ${formatNumber(o.volume)}`).join('; ') : '';
+                rows.push([
+                    MW.csv.safe(d.вещество || name),
+                    MW.csv.safe(d.ссылка || ''),
+                    MW.csv.safe(d.описание || ''),
+                    spectraText(d, 'раман'),
+                    spectraText(d, 'ir'),
+                    spectraText(d, 'uv'),
+                    sound
+                ]);
+            });
+            MW.csv.download('spectra-database.csv', MW.csv.stringify(rows, ';'));
+        }
+
+        function csvColumns(head) {
+            const low = head.map(v => String(v || '').trim().toLowerCase());
+            const find = (re, def) => { const i = low.findIndex(v => re.test(v)); return i >= 0 ? i : def; };
+            return {
+                name: find(/^(вещество|substance|name)/, 0),
+                link: find(/^(ссылка|link)/, 1),
+                desc: find(/^(описание|description)/, -1),
+                raman: find(/^(раман|raman)/, 3),
+                ir: find(/^ir/, 4),
+                uv: find(/^uv/, 5)
+            };
+        }
+
+        async function importCSV(file) {
+            try {
+                let rows = MW.csv.parse(await MW.csv.readFile(file)).rows;
+                if (rows.length === 0) { alert('Файл пустой'); return; }
+                let c = csvColumns([]);
+                c.desc = 2;   // без заголовка — порядок как при экспорте
+                if (/^(вещество|substance|name)$/i.test(String(rows[0][0] || '').trim())) {   // первая строка — заголовок
+                    c = csvColumns(rows[0]);
+                    rows = rows.slice(1);
+                }
+                if (rows.length > CSV_MAX_ROWS) { alert('В файле больше ' + CSV_MAX_ROWS + ' строк'); return; }
+                const incoming = new Map();
+                let skipped = 0;
+                for (const r of rows) {
+                    const name = MW.csv.name(r[c.name]);
+                    if (!name || name.length > 200 || /^(__proto__|constructor|prototype)$/.test(name)) { skipped++; continue; }
+                    const data = buildSubstanceData(name, MW.csv.name(r[c.link]),
+                        c.desc >= 0 ? MW.csv.name(r[c.desc]).slice(0, 2000) : '', r[c.raman], r[c.ir], r[c.uv]);
+                    if (!data) { skipped++; continue; }
+                    incoming.set(name, data);
+                }
+                if (incoming.size === 0) { alert('Не удалось загрузить ни одного вещества.\nНужны столбцы: Вещество; Ссылка; Раман; IR; UV (спектры в формате «656.346, 17; 648.494, 23»).'); return; }
+
+                const database = readDatabase();
+                const has = n => Object.prototype.hasOwnProperty.call(database, n);
+                const clash = [...incoming.keys()].filter(has);
+                let replace = true;
+                if (clash.length) {
+                    replace = await MW.confirm('Вещества с такими именами уже есть (' + clash.length + '): ' + clash.slice(0, 5).join(', ') +
+                        (clash.length > 5 ? ' …' : '') + '.\n\nOK: заменить их данными из файла.\nОтмена: оставить существующие, добавить только новые.');
+                }
+                let added = 0, replaced = 0, kept = 0;
+                for (const [name, data] of incoming) {
+                    if (has(name)) { if (replace) { database[name] = data; replaced++; } else kept++; }
+                    else { database[name] = data; added++; }
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
+                loadSubstanceDatabase();
+                alert('Импорт завершён.\nДобавлено: ' + added + '\nЗаменено: ' + replaced +
+                    (kept ? '\nОставлено без изменений: ' + kept : '') +
+                    (skipped ? '\nПропущено строк: ' + skipped : ''));
+            } catch (error) {
+                console.error('Ошибка при импорте CSV:', error);
+                alert('Ошибка при импорте файла: ' + (error && error.message || error));
+            }
         }
 
         // Функции для модального окна
@@ -895,7 +1234,26 @@
                 });
             });
             
-            const regularInputs = document.querySelectorAll('input[type="text"]');
+            // Гармоники: переключатель 11, поле, закон громкости — результат пересчитывается сразу
+            const harm11 = document.getElementById('harm11');
+            harm11.addEventListener('click', () => {
+                harm11.setAttribute('aria-pressed', harm11.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+                refreshResult();
+            });
+            const harmN = document.getElementById('harmN');
+            harmN.addEventListener('input', () => {
+                harmN.style.borderColor = isNaN(parseHarmonic(harmN.value)) ? '#ff4757' : '';
+                refreshResult();
+            });
+            document.getElementById('harmLaw').addEventListener('change', refreshResult);
+
+            document.getElementById('copyBtn').addEventListener('click', copySound);
+            document.getElementById('exportCSV').addEventListener('click', exportCSV);
+            document.getElementById('importCSV').addEventListener('click', () => {
+                MW.csv.pick('.csv,text/csv').then(f => { if (f) importCSV(f); });
+            });
+
+            const regularInputs = document.querySelectorAll('#substance, #link');
             regularInputs.forEach(input => {
                 input.addEventListener('input', function() {
                     document.getElementById('result').style.display = 'none';
