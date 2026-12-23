@@ -433,7 +433,7 @@
         Всегда добавляется гармоника 1 по умолчанию.</p>
 
         <h4>🎧 КНОПКА Bi (БИНАУРАЛЬНО)</h4>
-        <p>Каждая частота F проигрываемой последовательности, включая обертоны и гармоники, разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n от 5 до 10, по умолчанию 7. Пример: 800 Гц → 803,125 Гц слева и 796,875 Гц справа.<br>
+        <p>Каждая частота F проигрываемой последовательности, включая обертоны и гармоники, разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n от 5 до 10, по умолчанию 9. Пример: 800 Гц → 800,78125 Гц слева и 799,21875 Гц справа.<br>
         Строка последовательности показывает исходные частоты. Кривая на экране и запись WAV считаются по реальным частотам каналов. После записи файл можно сразу открыть в «Спектрах биений». На звук из файла Bi не действует.</p>
 
         <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
@@ -483,7 +483,7 @@ let MIN_F = 1
 
 // ---------- Bi: бинауральный режим ----------
 // Каждая частота F последовательности: левый F + F/2^n/2, правый F − F/2^n/2, громкость та же на каждый канал
-const BI = { on: false, n: 7 };
+const BI = { on: false, n: 9 };
 const biHalf = () => BI.on ? 1 / Math.pow(2, BI.n + 1) : 0;      // половина разности в долях F
 const topF = () => MAX_F / (1 + biHalf());                       // чтобы и левый (верхний) канал уместился в MAX_F
 const fmtTop = () => parseFloat(topF().toFixed(2));
@@ -783,16 +783,20 @@ function setupVortex(ctx, destination, params, isLive) {
 
 function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, phaseShift = 90, phaseMod = 0, phaseModRange = 0) {
     const fL = freq * (1 + biHalf()), fR = freq * (1 - biHalf());    // без Bi обе равны freq
+    // Дробная задержка глушит высокие частоты, поэтому в Bi она округляется до целых отсчётов:
+    // фазы L и R там всё равно непрерывно расходятся. Уровень выравнивается для частот у верхней границы.
+    const lag = d => BI.on ? Math.round(d * ctx.sampleRate) / ctx.sampleRate : d;
+    const level = f => BI.on ? MW.oscLevel(ctx, f) : 1;
     const oscL = ctx.createOscillator();
     const gainL = ctx.createGain();
     const delayL = ctx.createDelay(1.0);
     
     oscL.frequency.setValueAtTime(fL, startTime);
-    gainL.gain.setValueAtTime(amp, startTime);
+    gainL.gain.setValueAtTime(amp * level(fL), startTime);
     
     const period = 1 / freq;
     
-    delayL.delayTime.setValueAtTime(0.5 / fL, startTime);
+    delayL.delayTime.setValueAtTime(lag(0.5 / fL), startTime);
     oscL.connect(delayL).connect(gainL).connect(busL);
     oscL.start(startTime);
 
@@ -801,21 +805,22 @@ function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, pha
     const delayR = ctx.createDelay(1.0);
     
     oscR.frequency.setValueAtTime(fR, startTime);
-    gainR.gain.setValueAtTime(amp, startTime);
+    gainR.gain.setValueAtTime(amp * level(fR), startTime);
     
     const baseDelayR = (0.5 + phaseShift / 360) / fR;
-    delayR.delayTime.setValueAtTime(baseDelayR, startTime);
+    delayR.delayTime.setValueAtTime(lag(baseDelayR), startTime);
 
     if (phaseMod > 0 && phaseModRange > 0) {
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
         lfo.type = 'sine';
         lfo.frequency.setValueAtTime(phaseMod, startTime);
-        lfoGain.gain.setValueAtTime((phaseModRange / 360) * period, startTime);
+        // в Bi та же глубина фазы задаётся отклонением частоты: качание задержки меняло бы громкость высоких частот
+        lfoGain.gain.setValueAtTime((phaseModRange / 360) * (BI.on ? 2 * Math.PI * phaseMod : period), startTime);
         
         lfo.connect(lfoGain);
-        lfoGain.connect(delayL.delayTime);
-        lfoGain.connect(delayR.delayTime);
+        lfoGain.connect(BI.on ? oscL.frequency : delayL.delayTime);
+        lfoGain.connect(BI.on ? oscR.frequency : delayR.delayTime);
         lfo.start(startTime);
         
         if (isLive) oscillators.push(lfo);
@@ -884,7 +889,7 @@ function runVortex(reuse) {
 // Список пресетов при этом продолжает идти.
 function biApply(on, n) {
     const live = LIVE_BUS && !FILE.playing;
-    BI.on = on; BI.n = Math.min(10, Math.max(5, Math.round(n) || 7));
+    BI.on = on; BI.n = Math.min(10, Math.max(5, Math.round(n) || 9));
     const b = document.getElementById('biBtn');
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);

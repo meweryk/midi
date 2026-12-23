@@ -349,6 +349,14 @@
     });
   };
 
+  // Поправка громкости осциллятора браузера: в верхней трети октавы перед sampleRate/2 (на 48 кГц — выше 19 кГц)
+  // он плавно теряет уровень до нуля, поэтому 20 кГц звучали бы тише. Нативный движок считает синус точно.
+  MW.oscLevel = function (ctx, freq) {
+    if (MW.NativeAudioContext && ctx instanceof MW.NativeAudioContext) return 1;
+    var level = -3 * Math.log2(freq / (ctx.sampleRate / 2));
+    return 1 / Math.min(1, Math.max(0.1, level));
+  };
+
   // Два канала Float32Array -> WAV (Blob). bitDepth: 32 (float) или 24 (PCM). Кусками, чтобы страница не замирала
   MW.wavBlob = async function (left, right, sampleRate, bitDepth) {
     var isFloat = bitDepth !== 24, bytes = isFloat ? 4 : 3, n = left.length, data = n * 2 * bytes;

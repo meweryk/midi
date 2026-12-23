@@ -889,8 +889,8 @@
             <li>Формат быстрого сохранения: "частота,громкость; частота,громкость; ..."</li>
             </ul>
             <h3>Кнопка Bi: бинауральное проигрывание</h3>
-            <p>Каждая частота F разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n выбирается рядом с кнопкой, от 5 до 10, по умолчанию 7.</p>
-            <p>Пример: 800 Гц, громкость 70, n = 7. Разность 800/128 = 6,25 Гц, левый 803,125 Гц, правый 796,875 Гц, громкость 70 на каждый.</p>
+            <p>Каждая частота F разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n выбирается рядом с кнопкой, от 5 до 10, по умолчанию 9.</p>
+            <p>Пример: 800 Гц, громкость 70, n = 9. Разность 800/512 = 1,5625 Гц, левый 800,78125 Гц, правый 799,21875 Гц, громкость 70 на каждый.</p>
             <ul>
             <li>В полях стоят частоты, которые реально звучат. Если изменить одну из пары, вторая пересчитается.</li>
             <li>Частота без пары (C, только L или только R) получает вторую строку для другого канала.</li>
@@ -1024,7 +1024,7 @@
         //   base — исходная частота F, play — точная звучащая (ползунок округляет до 0,001),
         //   mate — id второй строки пары, pan0 — канал до включения, added — строка создана режимом Bi.
         let biOn = false;
-        let biN = 7;
+        let biN = 9;
         let controlSeq = 0;
         const biRatio = pan => 1 - pan / Math.pow(2, biN + 1);
         const itemById = id => document.querySelector(`.frequency-item[data-id="${id}"]`);
@@ -1037,6 +1037,14 @@
             const v = parseFloat(text);
             return (isNaN(v) || v < 0 || v > 100) ? 100 : v;
         }
+        
+        // Сдвиг фазы делается задержкой. Дробная задержка глушит высокие частоты (20 кГц — в несколько раз),
+        // поэтому в Bi она округляется до целых отсчётов: фазы L и R там всё равно непрерывно расходятся.
+        function phaseDelay(ctx, deg, freq) {
+            const d = deg / (360 * freq);
+            return biOn ? Math.round(d * ctx.sampleRate) / ctx.sampleRate : d;
+        }
+        const biLevel = (ctx, freq) => biOn ? MW.oscLevel(ctx, freq) : 1;
         
         // Строки по порядку; в режиме Bi пара L+R всегда стоит рядом (перебор берёт по 4 строки)
         function readItems() {
@@ -1148,6 +1156,7 @@
             item.dataset.play = freq;
             const mate = itemById(item.dataset.mate);
             if (mate) biSetBase(mate, base);
+            recalculateGains();
         }
         
         // Смена состава каналов — только через перезапуск, чтобы фазы L и R снова начались от нуля
@@ -1171,7 +1180,7 @@
         }
         
         function setBiN(n) {
-            biN = Math.min(10, Math.max(5, Math.round(n) || 7));
+            biN = Math.min(10, Math.max(5, Math.round(n) || 9));
             if (!biOn) return;
             biRestart(() => document.querySelectorAll('.frequency-item[data-mate]')
                 .forEach(item => biSetBase(item, parseFloat(item.dataset.base))));
@@ -1436,11 +1445,11 @@
             oscillator.type = currentWaveType;
             oscillator.frequency.setValueAtTime(freq, ctx.currentTime);
             panner.pan.value = pan;
-            delayNode.delayTime.value = phaseShift / (360 * freq);
+            delayNode.delayTime.value = phaseDelay(ctx, phaseShift, freq);
             
             // Устанавливаем громкость: если указана - используем её, иначе 1 (будет нормализовано)
             if (volume !== null && volume !== undefined) {
-                gainNode.gain.value = volume / 100; // Преобразуем проценты в коэффициент
+                gainNode.gain.value = volume / 100 * biLevel(ctx, freq); // Преобразуем проценты в коэффициент
             } else {
                 gainNode.gain.value = 1;
             }
@@ -1694,7 +1703,7 @@
                 if (channels.has(id)) {
                     const { oscillator, delayNode } = channels.get(id);
                     const freq = oscillator.frequency.value;
-                    delayNode.delayTime.value = deg / (360 * freq);
+                    delayNode.delayTime.value = useNative ? deg / (360 * freq) : phaseDelay(audioContext, deg, freq);
                 }
             });
 
@@ -1845,7 +1854,7 @@
             if (biOn) {                                         // те же громкости, что при старте и в записи
                 normalizeVolumes(readItems()).forEach(f => {
                     const chain = channels.get(f.id);
-                    if (chain) chain.gainNode.gain.value = f.normalizedVolume / 100;
+                    if (chain) chain.gainNode.gain.value = f.normalizedVolume / 100 * (useNative ? 1 : biLevel(audioContext, f.freq));
                 });
                 return;
             }
