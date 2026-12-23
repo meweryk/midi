@@ -886,6 +886,7 @@
             <li>Реализован компрессор для мягкого ограничения сигнала</li>
             <li>Перебор частот: проигрывает по 4 частоты с введённого пресета, каждую пару частот по 1 минуте, после чего воспроизведение останавливается</li>
             <li>Громкость осцилляторов: если поле громкости заполнено - используется указанное значение, иначе рассчитывается автоматически</li>
+            <li>Запись WAV берёт частоты из полей и считается той же схемой, что и звук: сдвиг фаз и громкость каналов совпадают</li>
             <li>Формат быстрого сохранения: "частота,громкость; частота,громкость; ..."</li>
             </ul>
             <h3>Кнопка Bi: бинауральное проигрывание</h3>
@@ -894,7 +895,7 @@
             <ul>
             <li>В полях стоят частоты, которые реально звучат. Если изменить одну из пары, вторая пересчитается.</li>
             <li>Частота без пары (C, только L или только R) получает вторую строку для другого канала.</li>
-            <li>Запись WAV берёт частоты из полей и считается той же схемой, что и звук. После записи файл можно сразу открыть в «Спектрах биений».</li>
+            <li>После записи WAV файл можно сразу открыть в «Спектрах биений».</li>
             <li>Пресеты сохраняются с исходными частотами, без Bi. Выключение Bi возвращает исходные поля.</li>
             </ul>
             <h3>FM модуляция в генераторе</h3>
@@ -1005,7 +1006,6 @@
         let fmFreq = 0;
         let fmDepth = 0;
         let currentPresetName = null;
-        let wavWorker;
         
         let isFrequencyCycling = false;
         let cycleInterval;
@@ -1809,6 +1809,13 @@
             return list;
         }
         
+        // Все осцилляторы стартуют в один момент: start() без времени мог запустить L и R в разных звуковых блоках,
+        // и сдвиг 90° между каналами получался случайным
+        function startTogether(chains) {
+            const t = audioContext.currentTime + 0.1;
+            chains.forEach(chain => chain.oscillator.start(t));
+        }
+        
         function togglePlayback() {
         if (isFrequencyCycling) {
         stopFrequencyCycle();
@@ -1835,10 +1842,10 @@
         
         const chain = createOscillatorChain(freq, pan, phaseShift, normalizedVolume);
         channels.set(id, chain);
-        chain.oscillator.start();
         
         console.log(`Частота ${freq}Hz, канал ${pan}, громкость: ${normalizedVolume.toFixed(1)}%`);
         });
+        startTogether([...channels.values()]);
         
         } else {
         channels.forEach(chain => {
@@ -2003,11 +2010,11 @@
         const { freq, pan, phaseShift, normalizedVolume } = freqItem;
         
         const chain = createOscillatorChain(freq, pan, phaseShift, normalizedVolume);
-        chain.oscillator.start();
         currentPairOscillators.push(chain);
         
         console.log(`Перебор: Частота ${freq}Hz, канал ${pan}, громкость: ${normalizedVolume.toFixed(1)}%`);
         });
+        startTogether(currentPairOscillators);
         
         }
         
@@ -2253,13 +2260,20 @@
         document.getElementById('wavModal').style.display = 'block';
         }
         
-        // Запись Bi: частоты из полей, тот же граф и те же громкости, что у живого звука, поэтому файл с ним совпадает
-        let biRendering = false;
-        async function recordBi() {
-        if (biRendering) return;
+        // Запись: частоты из полей, тот же граф и те же громкости, что у живого звука, поэтому файл с ним совпадает
+        // (сдвиг фаз, баланс каналов, меандр, FM)
+        let wavRendering = false;
+        async function startWavGeneration() {
+        if (wavRendering) return;
+        const bi = biOn;
         const status = document.getElementById('wavStatus');
         const progress = document.getElementById('wavProgress');
         const list = normalizeVolumes(readItems()).filter(f => isFinite(f.freq) && f.freq > 0);
+        // если звук включён, берём каналы и громкости прямо с него: правка громкости на ходу попадёт и в файл
+        list.forEach(f => {
+        const chain = channels.get(f.id);
+        if (chain) { f.pan = chain.panValue; f.normalizedVolume = chain.gainNode.gain.value * 100; }
+        });
         if (!list.length) { alert('Добавьте частоты'); return; }
         const sampleRate = parseInt(document.getElementById('wavSampleRate').value) || 48000;
         const duration = Math.min(600, Math.max(1, parseFloat(document.getElementById('wavDuration').value) || 60));
@@ -2270,7 +2284,7 @@
         return;
         }
         const fileName = generateWavFilename();
-        biRendering = true;
+        wavRendering = true;
         let timer = 0;
         try {
         const ctx = new OfflineAudioContext(2, Math.floor(sampleRate * duration), sampleRate);
@@ -2287,7 +2301,7 @@
         timer = setInterval(() => {
         const pct = Math.min(100, ctx.currentTime / duration * 100);
         progress.style.width = `${pct}%`;
-        status.textContent = `Запись Bi: ${Math.round(pct)}%`;
+        status.textContent = `Запись: ${Math.round(pct)}%`;
         }, 200);
         const rendered = await ctx.startRendering();
         clearInterval(timer);
@@ -2297,7 +2311,7 @@
         await MW.saveFile(fileName, blob);
         status.textContent = 'Готово! Файл сохранён';
         document.getElementById('wavModal').style.display = 'none';
-        if (await MW.confirm(`Файл «${fileName}» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
+        if (bi && await MW.confirm(`Файл «${fileName}» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
         if (isPlaying) togglePlayback();
         if (isFrequencyCycling) stopFrequencyCycle();
         MW.openSpectrum(blob, fileName, top);
@@ -2307,84 +2321,8 @@
         status.textContent = 'Ошибка: ' + (err && err.message || err);
         } finally {
         clearInterval(timer);
-        biRendering = false;
+        wavRendering = false;
         }
-        }
-        
-        async function startWavGeneration() {
-        if (biOn) return recordBi();
-        console.log('=== DEBUG WAV GENERATION ===');
-        console.log('currentPresetName:', currentPresetName);
-        console.log('waveType:', currentWaveType);
-        console.log('fmEnabled:', document.getElementById('wavFmEnabled').checked);
-        
-        const preset = getSavedFrequencyLists()[currentPresetName];
-        if (!preset) {
-        alert('Пресет не найден: ' + currentPresetName);
-        return;
-        }        
-        
-        const maxSignalFreq = Math.max(...preset.frequencies.map(f => f.freq));
-        const selectedSampleRate = parseInt(document.getElementById('wavSampleRate').value);
-        const maxAllowedFreq = selectedSampleRate / 2;
-        
-        if (maxSignalFreq > maxAllowedFreq) {
-        if (!await MW.confirm(`⚠️ Внимание! Максимальная частота сигнала ${maxSignalFreq} Гц превышает ${maxAllowedFreq} Гц (половина выбранной частоты дискретизации ${selectedSampleRate} Гц).\nЭто вызовет искажения (алиасинг). Продолжить?`)) {
-        return;
-        }
-        }
-        
-        const config = {
-        presetName: currentPresetName, // ✅ Актуальное имя пресета
-        frequencies: preset.frequencies,
-        waveType: currentWaveType, // ✅ Актуальный тип волны
-        fmEnabled: document.getElementById('wavFmEnabled').checked, // ✅ Актуальные настройки FM из модального окна
-        fmFreq: parseFloat(document.getElementById('fmFreq').value),
-        fmDepth: parseFloat(document.getElementById('fmDepth').value),duration: parseFloat(document.getElementById('wavDuration').value),
-        sampleRate: parseInt(document.getElementById('wavSampleRate').value),
-        bitDepth: parseInt(document.getElementById('wavBitDepth').value),
-        volume: parseFloat(document.getElementById('wavVolume').value) / 100,
-        stereo: document.getElementById('wavStereo').checked,
-        //normalize: document.getElementById('wavNormalize').checked,
-        //compress: document.getElementById('wavCompress').checked
-        };
-        
-        // Запускаем генерацию в Web Worker
-        if (!wavWorker) {
-        wavWorker = new Worker(URL.createObjectURL(new Blob([
-        `(${wavWorkerFunction.toString()})()`
-        ], {type: 'application/javascript'})));
-        
-        wavWorker.onmessage = function(e) {
-        if (e.data.type === 'progress') {
-        document.getElementById('wavProgress').style.width = `${e.data.value}%`;
-        document.getElementById('wavStatus').textContent = `Генерация: ${Math.round(e.data.value)}%`;
-        }
-        else if (e.data.type === 'complete') {
-        const blob = new Blob([e.data.wavData], { type: 'audio/wav' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = generateWavFilename();
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        
-        document.getElementById('wavStatus').textContent = 'Готово! Файл сохранен';
-        setTimeout(() => {
-        document.getElementById('wavModal').style.display = 'none';
-        }, 2000);
-        }
-        else if (e.data.type === 'error') {
-        document.getElementById('wavStatus').textContent = 'Ошибка: ' + e.data.message;
-        }
-        };
-        }
-        
-        document.getElementById('wavStatus').textContent = 'Начало генерации...';
-        wavWorker.postMessage(config);
         }
         
         function generateWavFilename() {
@@ -2398,178 +2336,6 @@
         
         if (biOn) return `gen_${currentPresetName ? currentPresetName + '_' : ''}${waveChar}${fmChar}_bi${biN}.wav`;
         return `gen_${presetName}_${waveChar}${fmChar}.wav`;
-        }
-        
-        // Web Worker функция для генерации WAV
-        function wavWorkerFunction() {
-        self.onmessage = function(e) {
-        const config = e.data;
-        const sampleRate = config.sampleRate || 48000;
-        const duration = config.duration;
-        const numSamples = Math.floor(duration * sampleRate);
-        const numChannels = 2;
-        const bitDepth = config.bitDepth || 32;
-        const bytesPerSample = (bitDepth === 32) ? 4 : 3;
-        const buffer = new ArrayBuffer(44 + numSamples * numChannels * bytesPerSample);
-        const view = new DataView(buffer);
-        
-        function writeString(view, offset, string) {
-        for (let i = 0; i < string.length; i++) {
-        view.setUint8(offset + i, string.charCodeAt(i));
-        }
-        }
-        
-        writeString(view, 0, 'RIFF');
-        view.setUint32(4, 36 + numSamples * numChannels * bytesPerSample, true);
-        writeString(view, 8, 'WAVE');
-        writeString(view, 12, 'fmt ');
-        view.setUint32(16, 16, true);
-        
-        if (bitDepth === 32) {
-        view.setUint16(20, 3, true);
-        view.setUint16(34, 32, true);
-        } else {
-        view.setUint16(20, 1, true);
-        view.setUint16(34, 24, true);
-        }
-        
-        view.setUint16(22, numChannels, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
-        view.setUint16(32, numChannels * bytesPerSample, true);
-        writeString(view, 36, 'data');
-        view.setUint32(40, numSamples * numChannels * bytesPerSample, true);
-        
-        const dataOffset = 44;
-        const samples = new Float32Array(numSamples * numChannels);
-        const volume = config.volume;
-        
-        // === НОРМАЛИЗАЦИЯ С БАЛАНСИРОВКОЙ ДЛЯ WAV ===
-        // Шаг 1: Собираем сырые суммы громкостей
-        let rawLeftTotal = 0;
-        let rawRightTotal = 0;
-        
-        config.frequencies.forEach(f => {
-            const rawVol = (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
-            if (f.pan <= 0) rawLeftTotal += rawVol;
-            if (f.pan >= 0) rawRightTotal += rawVol;
-        });
-        
-        // Защита от деления на ноль
-        if (rawLeftTotal === 0) rawLeftTotal = 1;
-        if (rawRightTotal === 0) rawRightTotal = 1;
-        
-        // Шаг 2: Вычисляем коэффициент баланса
-        const k = rawRightTotal / rawLeftTotal;
-        let leftFactor = 1;
-        let rightFactor = 1;
-        
-        if (k > 1) {
-            leftFactor = 1 / k;
-        } else if (k < 1) {
-            rightFactor = k;
-        }
-        
-        // Шаг 3: Рассчитываем normalizedVolumes для каждой частоты
-        const normalizedVolumes = config.frequencies.map(freq => {
-            const rawVol = (freq.volume !== null && !isNaN(freq.volume)) ? freq.volume : 100;
-            
-            if (freq.pan <= 0) {
-                return (rawVol / rawLeftTotal) * 100 * leftFactor;
-            } else {
-                return (rawVol / rawRightTotal) * 100 * rightFactor;
-            }
-        });
-        
-        // Для отладки (можно удалить потом, но в Worker console.log не везде работает)
-        console.log('WAV Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, rightFactor });
-        
-        function calculateFMPhase(baseFreq, time, fmFreq, fmDepth, phaseShift) {
-        if (!config.fmEnabled) {
-        return 2 * Math.PI * baseFreq * time + phaseShift;
-        }
-        const modulationIndex = (baseFreq * (fmDepth / 100)) / fmFreq;
-        const carrierPhase = 2 * Math.PI * baseFreq * time;
-        const modulationPhase = modulationIndex * Math.sin(2 * Math.PI * fmFreq * time);
-        return carrierPhase + modulationPhase + phaseShift;
-        }
-        
-        for (let i = 0; i < numSamples; i++) {
-        const time = i / sampleRate;
-        
-        for (let j = 0; j < config.frequencies.length; j++) {
-        const freq = config.frequencies[j];
-        const normalizedVolume = normalizedVolumes[j] / 100;
-        const phaseShift = freq.phaseShift * (Math.PI / 180);
-        
-        let channelValue = 0;
-        
-        if (config.waveType === 'sine') {
-        const phase = calculateFMPhase(freq.freq, time, config.fmFreq, config.fmDepth, phaseShift);
-        channelValue = Math.sin(phase);
-        } else {
-        const period = 1 / freq.freq;
-        const position = (time % period) / period;
-        channelValue = position < 0.5 ? 1 : -1;
-        }
-        
-        channelValue *= normalizedVolume;
-        
-        const pan = freq.pan;
-        const leftGain = pan <= 0 ? 1 : 1 - pan;
-        const rightGain = pan >= 0 ? 1 : 1 + pan;
-        
-        samples[i * numChannels] += channelValue * leftGain;
-        samples[i * numChannels + 1] += channelValue * rightGain;
-        }
-        
-        if (i % 1000 === 0) {
-        const progress = (i / numSamples) * 100;
-        self.postMessage({ type: 'progress', value: progress });
-        }
-        }
-        
-        let maxAmplitude = 0;
-        for (let i = 0; i < samples.length; i++) {
-        if (Math.abs(samples[i]) > maxAmplitude) maxAmplitude = Math.abs(samples[i]);
-        }
-        
-        if (maxAmplitude > 1.0) {
-        const normalizeFactor = 0.99 / maxAmplitude;
-        for (let i = 0; i < samples.length; i++) {
-        samples[i] *= normalizeFactor * volume;
-        }
-        } else if (maxAmplitude > 0 && maxAmplitude < 1.0) {
-        const normalizeFactor = 1.0 / maxAmplitude;
-        for (let i = 0; i < samples.length; i++) {
-        samples[i] *= normalizeFactor * volume;
-        }
-        } else {
-        for (let i = 0; i < samples.length; i++) {
-        samples[i] *= volume;
-        }
-        }
-        
-        let index = dataOffset;
-        if (bitDepth === 32) {
-        for (let i = 0; i < samples.length; i++) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setFloat32(index, s, true);
-        index += 4;
-        }
-        } else {
-        for (let i = 0; i < samples.length; i++) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        const int24 = Math.round(s * 8388607);
-        view.setUint8(index, int24 & 0xFF);
-        view.setUint8(index + 1, (int24 >> 8) & 0xFF);
-        view.setUint8(index + 2, (int24 >> 16) & 0xFF);
-        index += 3;
-        }
-        }
-        
-        self.postMessage({ type: 'complete', wavData: buffer });
-        };
         }
         
         // Инициализация визуализатора

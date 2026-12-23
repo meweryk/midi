@@ -98,6 +98,7 @@ private:
     std::atomic<float> mMaster{0.8f}, mFmFreq{0.f};
     float mCurMaster = 0.8f;
     double mFmPhase = 0.0;
+    uint64_t mClock = 0;               // кадров с начала работы движка: общее время для фаз голосов
 
     float mScopeL[kScopeSize] = {}, mScopeR[kScopeSize] = {};
     std::atomic<uint32_t> mScopePos{0};

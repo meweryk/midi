@@ -183,6 +183,8 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
 
     for (int32_t base = 0; base < frames; base += chunk) {
         const int32_t n = (frames - base) < chunk ? (frames - base) : chunk;
+        const double t0 = (double)(mClock + (uint64_t)base) / sr;
+        const double fmStart = mFmPhase, fmHz = (double)mFmFreq.load();
         for (int32_t f = 0; f < n; f++) {
             fmBuf[f] = (float)std::sin(kTwoPi * mFmPhase);
             mFmPhase = frac(mFmPhase + fmInc);
@@ -198,9 +200,13 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
             const float phaseT = v.phaseDeg.load() / 360.f;
             const float dev = v.fmDev.load();
             const int wave = v.wave.load();
-            if (gen != rt.seenGen) {         // новое включение: фаза с нуля, частота сразу целевая
+            if (gen != rt.seenGen) {         // новое включение: частота сразу целевая
                 rt.seenGen = gen;
-                rt.phase = 0.0;
+                // Фаза — по общим часам движка, а не с нуля: команды L и R приходят по отдельности и могут попасть
+                // в разные блоки, и тогда сдвиг между каналами (90°) получался бы случайным
+                double ph = (double)freqT * t0;
+                if (fmHz > 0.0) ph -= (double)dev / (kTwoPi * fmHz) * std::cos(kTwoPi * fmStart);
+                rt.phase = frac(ph);
                 rt.curFreq = freqT;
                 rt.curPan = panT;
                 rt.curPhaseOff = phaseT;
@@ -233,6 +239,8 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
             }
         }
     }
+
+    mClock += (uint64_t)frames;
 
     // Общая громкость генератора
     for (int32_t f = 0; f < frames; f++) {
