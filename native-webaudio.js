@@ -773,9 +773,25 @@
   function Mic(ctx, stream) {
     NNode.call(this, ctx, 'mic', 0, 1);
     this.mediaStream = stream;
-    if (AudioP) AudioP.startInput().catch(function (e) { console.warn('[MW graph] mic', e && e.message); });
+    this._micOn();
   }
-  inherit(Mic);
+  // Полное отключение узла выключает и сам микрофон телефона, если он больше никому не нужен
+  var mics = new Set();
+  inherit(Mic, {
+    _micOn: function () {
+      if (mics.has(this._id)) return;
+      mics.add(this._id);
+      if (AudioP && mics.size === 1) AudioP.startInput().catch(function (e) { console.warn('[MW graph] mic', e && e.message); });
+    },
+    connect: function (dest, output, input) {
+      this._micOn();
+      return NNode.prototype.connect.call(this, dest, output, input);
+    },
+    disconnect: function (a, b, c) {
+      NNode.prototype.disconnect.call(this, a, b, c);
+      if (a === undefined && mics.delete(this._id) && !mics.size && AudioP) AudioP.stopInput().catch(function () {});
+    }
+  });
 
   /* ---------- AudioContext ---------- */
   function NativeAudioContext(opts) {

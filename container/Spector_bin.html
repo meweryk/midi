@@ -2047,6 +2047,9 @@ self.onmessage = (e) => {
         if (e.target === document.getElementById('summaryModal')) document.getElementById('summaryModal').style.display = 'none';
     };
 
+    // ушли по меню или закрыли вкладку: звук не продолжается, даже если страница осталась в памяти для «Назад»
+    window.addEventListener('pagehide', () => { audioPlayer.pause(); });
+
     fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;

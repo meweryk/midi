@@ -1423,7 +1423,8 @@ self.onmessage = function (e) {
   $('plate').value = S.plate; $('plateVal').textContent = plateC().toFixed(plateC() < 1 ? 2 : 1);
   updateLegend();
   window.addEventListener('resize', function () { fitCanvas(); drawTimeline(); });
-  window.addEventListener('pagehide', function () { if (objUrl) URL.revokeObjectURL(objUrl); });
+  // адрес файла не отзываем: браузер освобождает его вместе со страницей, а при возврате «Назад» он ещё нужен
+  window.addEventListener('pagehide', function () { pauseFile(); stopSeq(); });
   fitCanvas(); drawTimeline();
   if (applyText()) refresh();
 })();

@@ -411,6 +411,7 @@
       playBtn.style.background = 'var(--accent)';
       playBtn.style.color = '#000';
       stopAudio();
+      closeAudio();
     }
   });
 
@@ -446,6 +447,13 @@
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   }
 
+  // Молчащий звук выключаем совсем: не тратит батарею, не копит узлы и не держит приложение живым в фоне
+  function closeAudio() {
+    if (!audioCtx) return;
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
+  }
+
   function stopSynth() {
     if (!isPlaying) return;
     isPlaying = false;
@@ -453,6 +461,7 @@
     playBtn.style.background = 'var(--accent)';
     playBtn.style.color = '#000';
     stopAudio();
+    closeAudio();
   }
 
   // Ждём, пока плеер разберёт заголовок; false — формат ему не подошёл
@@ -613,6 +622,7 @@
       cancelAnimationFrame(analysisAnimId);
       analysisAnimId = null;
     }
+    if (playerCtx && playerCtx.state === 'running') playerCtx.suspend().catch(() => {});
     if (isFilePlaying) showLiveVoices();
     isFilePlaying = false;
     filePlayBtn.textContent = '▶';
@@ -763,6 +773,7 @@
       });
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') await audioCtx.resume();
+      if (isPlaying || isFilePlaying) { stopMic(); return; }   // пока ждали доступ, включили звук
     } catch (err) {
       stopMic();
       micStatus.textContent = 'нет доступа к микрофону';
@@ -819,7 +830,12 @@
     micBtn.textContent = '🎤 Микрофон';
     micStatus.textContent = 'выключен';
     micLevel.style.width = '0';
+    if (!isPlaying) closeAudio();
   }
+
+  // Уход по меню или закрытие вкладки: всё замолкает и микрофон отпускается, даже если браузер
+  // придержит страницу в памяти для кнопки «Назад»
+  window.addEventListener('pagehide', () => { stopSynth(); stopFileAudio(); if (micStream) stopMic(); });
 
   micBtn.addEventListener('click', () => { if (micStream) stopMic(); else startMic(); });
   // запуск синтеза или файла выключает микрофон

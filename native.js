@@ -442,7 +442,7 @@
     savedFrequencyLists: 1,                                          // index (генератор частот)
     savedFrequencySets: 1,                                           // kolokol0018
     organicPresets: 1,                                               // OrganicStudioFinal
-    vortex_lib: 1,                                                   // Vortex-gen
+    vortex_lib: 1, vortex_playlist_v1: 1,                            // Vortex-gen
     handpan_settings: 1, handpan_user_presets_v1: 1,                 // Handpan
     Helmholtz_Ayurvedic_Matrices: 1,                                 // HelmgoltzFormGenDrop
     spectraDatabase: 1,                                              // Raman-ir-uv

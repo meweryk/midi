@@ -806,12 +806,11 @@
     let analyserNode = null;
     let micSourceNode = null;
     let isMicActive = false;
-    let micDataArray = null;
+    let micStarting = false;
 
     let audioSourceNode = null;
     let fileAnalyserNode = null;
     let isFileActive = false;
-    let fileDataArray = null;
     let currentFileName = '';
 
     let playlist = [];
@@ -1043,17 +1042,14 @@
       });
     }
 
-    function initColorNodes(calculatedData) {
-      resizeCanvas();
-      colorNodes = [];
-      particles = [];
-      const w = canvasW, h = canvasH;
+    function makeColorNodes(calculatedData) {
+      const nodes = [], w = canvasW, h = canvasH;
       calculatedData.forEach((item) => {
         const freqSpeedFactor = 5.25 / item.basePeriod;
         for (let k = 0; k < 2; k++) {
           const angle = Math.random() * Math.PI * 2;
           const spotRadius = Math.min(w, h) * 0.45 * item.sizeCoeff;
-          colorNodes.push({
+          nodes.push({
             freq: item.freq,
             r: item.color.r, g: item.color.g, b: item.color.b,
             targetR: item.color.r, targetG: item.color.g, targetB: item.color.b,
@@ -1066,6 +1062,14 @@
           });
         }
       });
+      return nodes;
+    }
+
+    function initColorNodes(calculatedData) {
+      resizeCanvas();
+      const w = canvasW, h = canvasH;
+      colorNodes = makeColorNodes(calculatedData);
+      particles = [];
       for (let i = 0; i < 15; i++) {
         particles.push({
           x: Math.random() * w, y: Math.random() * h,
@@ -1297,40 +1301,53 @@
       vizMode = 'text';
     }
 
-    function extractPeakFrequencies(analyser, setter, getter) {
-      if (!analyser || !audioCtx) return [];
-      const bufferLength = analyser.frequencyBinCount;
-      let buf = getter();
-      if (!buf || buf.length !== bufferLength) {
-        buf = new Uint8Array(bufferLength);
-        setter(buf);
+    // До 6 самых сильных частот. Порог: файл — −82 дБ, микрофон — по шуму в комнате,
+    // потому что без автоусиления телефон отдаёт обычный звук очень тихо
+    let peakBuf = new Float32Array(0), peakSorted = new Float32Array(0);
+    function extractPeakFrequencies(analyser, fromMic) {
+      const bins = analyser.frequencyBinCount;
+      if (peakBuf.length !== bins) peakBuf = new Float32Array(bins);
+      analyser.getFloatFrequencyData(peakBuf);
+      const binWidth = analyser.context.sampleRate / 2 / bins;
+      const from = Math.max(2, Math.floor(50 / binWidth));
+      const to = Math.min(bins - 2, Math.floor(3000 / binWidth));
+      let threshold = -82;
+      if (fromMic) {
+        if (peakSorted.length !== to - from) peakSorted = new Float32Array(to - from);
+        peakSorted.set(peakBuf.subarray(from, to));
+        peakSorted.sort();
+        threshold = Math.max(-115, peakSorted[Math.floor(peakSorted.length * 0.4)] + 18);
       }
-      analyser.getByteFrequencyData(buf);
-      const sampleRate = audioCtx.sampleRate;
-      const binWidth = (sampleRate / 2) / bufferLength;
-      const maxBin3000 = Math.min(bufferLength, Math.floor(3000 / binWidth));
       const peaks = [];
-      for (let i = 2; i < maxBin3000 - 2; i++) {
-        const val = buf[i];
-        if (val > 65 && val > buf[i - 1] && val > buf[i + 1]) {
-          peaks.push({ freq: Math.round(i * binWidth), amp: val });
+      for (let i = from; i < to; i++) {
+        const db = peakBuf[i], a = peakBuf[i - 1], c = peakBuf[i + 1];
+        if (db > threshold && db > a && db > c) {
+          const d = a - 2 * db + c, shift = isFinite(d) && d < 0 ? 0.5 * (a - c) / d : 0;
+          peaks.push({ freq: Math.round((i + shift) * binWidth), amp: db });
         }
       }
       peaks.sort((a, b) => b.amp - a.amp);
       return peaks.slice(0, 6);
     }
 
+    let lastSwatches = 0;
     function updateVizFromPeaks(calculatedData, sourceLabel) {
       if (calculatedData.length === 0) {
         colorNodes.forEach(n => { n.targetR = 20; n.targetG = 25; n.targetB = 35; });
         return;
       }
-      updateMicSwatches(calculatedData, sourceLabel);
+      // список частот — 4 раза в секунду: перестройка страницы на каждом кадре тормозила картинку
+      if (performance.now() - lastSwatches > 250) {
+        lastSwatches = performance.now();
+        updateMicSwatches(calculatedData, sourceLabel);
+      }
       if (colorNodes.length === 0) {
         initColorNodes(calculatedData);
       } else {
         const requiredNodes = calculatedData.length * 2;
         if (colorNodes.length > requiredNodes) colorNodes.length = requiredNodes;
+        // частот стало больше — добавляем озёра (раньше их число могло только уменьшаться)
+        else if (colorNodes.length < requiredNodes) colorNodes.push(...makeColorNodes(calculatedData.slice(colorNodes.length / 2)));
         calculatedData.forEach((item, idx) => {
           const n1 = colorNodes[idx * 2];
           const n2 = colorNodes[idx * 2 + 1];
@@ -1354,11 +1371,11 @@
     function renderFluid() {
       if (!isPlaying) return;
       if (isMicActive && analyserNode) {
-        const peaks = extractPeakFrequencies(analyserNode, v => { micDataArray = v; }, () => micDataArray);
+        const peaks = extractPeakFrequencies(analyserNode, true);
         const calc = peaks.map(p => calculateSpectrum(p.freq));
         updateVizFromPeaks(calc, 'микрофон');
       } else if (isFileActive && fileAnalyserNode) {
-        const peaks = extractPeakFrequencies(fileAnalyserNode, v => { fileDataArray = v; }, () => fileDataArray);
+        const peaks = extractPeakFrequencies(fileAnalyserNode, false);
         const calc = peaks.map(p => calculateSpectrum(p.freq));
         updateVizFromPeaks(calc, 'файл');
       }
@@ -1414,6 +1431,8 @@
 
     async function toggleMicrophone() {
       if (isMicActive) { stopMicrophone(); return; }
+      if (micStarting) return;
+      micStarting = true;
       try {
         if (!audioCtx) {
           const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1428,8 +1447,8 @@
         });
         micSourceNode = audioCtx.createMediaStreamSource(micStream);
         analyserNode = audioCtx.createAnalyser();
-        analyserNode.fftSize = 2048;
-        analyserNode.smoothingTimeConstant = 0.88;
+        analyserNode.fftSize = 8192;                 // шаг частоты около 6 Гц вместо 23
+        analyserNode.smoothingTimeConstant = 0.6;    // больше — картинка заметно отстаёт от звука
         micSourceNode.connect(analyserNode);
         isMicActive = true;
         iconMicOff.classList.add('hidden');
@@ -1444,7 +1463,10 @@
           activeCount.textContent = 'микрофон (живой анализ)';
         }
       } catch (err) {
+        stopMicrophone();
         alert('Не удалось получить доступ к микрофону: ' + err.message);
+      } finally {
+        micStarting = false;
       }
     }
 
@@ -1456,7 +1478,6 @@
       }
       if (micSourceNode) { try { micSourceNode.disconnect(); } catch(e) {} micSourceNode = null; }
       if (analyserNode) { try { analyserNode.disconnect(); } catch(e) {} analyserNode = null; }
-      micDataArray = null;
       isMicActive = false;
       iconMicOff.classList.remove('hidden');
       iconMicOn.classList.add('hidden');
@@ -1622,7 +1643,12 @@
       }
       if (isInfoOpen) toggleInfoDrawer();
       playlistPanel.classList.add('hidden');
+      // молчащий звук не держим: батарея и работа приложения в фоне
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      if (fileAudioCtx && fileAudioCtx.state === 'running') fileAudioCtx.suspend().catch(() => {});
     }
+    // ушли по меню или закрыли вкладку: звук и микрофон выключаются, даже если страница осталась в памяти для «Назад»
+    window.addEventListener('pagehide', exitShow);
 
     freqInput.addEventListener('input', updateTable);
     glareMultiplier.addEventListener('input', updateGlareSpeedLabel);
