@@ -115,7 +115,7 @@
 
   /* ===================== Нативный синтезатор (только APK) ===================== */
   var WAVES = { sine: 0, square: 1, sawtooth: 2, triangle: 3 };
-  var MAX_SLOTS = 64;
+  var MAX_SLOTS = 128;
   var freeSlots = [];
   for (var i = MAX_SLOTS - 1; i >= 0; i--) freeSlots.push(i);
   var nativeActive = false, startPromise = null, engineInfo = null, stopGen = 0;
@@ -140,10 +140,20 @@
     return p;
   }
 
+  // Правки голосов за один такт страницы уходят одним пакетом: движок применяет их в одном аудиоблоке,
+  // и сдвиг фаз между L и R не «уползает», когда частоту или девиацию меняют на ходу
+  var voiceEdits = {}, voiceFlush = false;
+  function flushVoices() {
+    voiceFlush = false;
+    var list = Object.keys(voiceEdits).map(function (k) { return voiceEdits[k]; });
+    voiceEdits = {};
+    if (list.length) call('setVoices', { voices: list });
+  }
+
   // Голос с тем же устройством, что у цепочки Web Audio в генераторе частот:
   // { oscillator, gainNode, panner, delayNode, fmGain }, чтобы код страницы почти не менялся.
   function createVoice(o) {
-    if (!freeSlots.length) { console.warn('[MwAudio] больше 64 голосов'); return null; }
+    if (!freeSlots.length) { console.warn('[MwAudio] больше 128 голосов'); return null; }
     var slot = freeSlots.pop();
     var st = {
       slot: slot, freq: +o.freq || 0, gain: o.gain == null ? 1 : +o.gain, pan: +o.pan || 0,
@@ -153,7 +163,10 @@
     // Сдвиг φ — отставание, как у задержки в браузере и в записи WAV; движок фазу прибавляет, поэтому знак меняем
     function push(restart) {
       if (!st.started || st.stopped) return;
-      call('setVoice', { slot: slot, freq: st.freq, gain: st.gain, pan: st.pan, wave: st.wave, phase: (360 - st.phase % 360) % 360, fmDev: st.fmDev, restart: !!restart });
+      var was = voiceEdits[slot];
+      voiceEdits[slot] = { slot: slot, freq: st.freq, gain: st.gain, pan: st.pan, wave: st.wave, phase: (360 - st.phase % 360) % 360,
+                           fmDev: st.fmDev, restart: !!restart || !!(was && was.restart) };
+      if (!voiceFlush) { voiceFlush = true; Promise.resolve().then(flushVoices); }
     }
     var osc = {
       frequency: param(st.freq, function (x) { st.freq = x; push(); }),
@@ -161,6 +174,7 @@
       stop: function () {
         if (st.stopped) return;
         st.stopped = true;
+        delete voiceEdits[slot];
         if (st.started) call('releaseVoice', { slot: slot });
         freeSlots.push(slot);
       },
@@ -246,6 +260,7 @@
       stop: function () {
         if (!nativeActive) return Promise.resolve();
         var gen = ++stopGen;
+        voiceEdits = {};
         call('releaseAll');
         return new Promise(function (r) { setTimeout(r, 120); }).then(function () {
           if (gen !== stopGen || freeSlots.length < MAX_SLOTS || !nativeActive) return;   // за это время снова включили звук
@@ -403,7 +418,7 @@
     window.__mwSpectorFile = new File([blob], name, { type: 'audio/wav' });
     var f = document.createElement('iframe');
     f.id = 'spectorIframe';
-    f.src = spectorUrl + '?from=player' + (maxFreq > 2450 ? '&range=20k' : '') + '&v=' + Date.now();
+    f.src = spectorUrl + '?from=player' + (maxFreq > 1000 ? '&range=10k' : '') + '&v=' + Date.now();
     f.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;border:none;z-index:99999';
     document.body.appendChild(f);
   };

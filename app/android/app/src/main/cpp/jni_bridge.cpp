@@ -40,6 +40,16 @@ JNIEXPORT void JNICALL FN(nSetVoice)(JNIEnv *, jclass, jint slot, jfloat freq, j
     MwEngine::get().setVoice(slot, freq, gain, pan, wave, phaseDeg, fmDev, restart == JNI_TRUE);
 }
 
+// Пакет голосов: по 8 чисел на голос, применяются в одном аудиоблоке
+JNIEXPORT void JNICALL FN(nSetVoices)(JNIEnv *env, jclass, jfloatArray packed) {
+    if (!packed) return;
+    const jsize n = env->GetArrayLength(packed) / 8;
+    if (n < 1 || n > mw::kMaxVoices) return;
+    std::vector<float> d((size_t)n * 8);
+    env->GetFloatArrayRegion(packed, 0, n * 8, d.data());
+    MwEngine::get().setVoices(d.data(), n);
+}
+
 JNIEXPORT void JNICALL FN(nReleaseVoice)(JNIEnv *, jclass, jint slot) { MwEngine::get().releaseVoice(slot); }
 JNIEXPORT void JNICALL FN(nReleaseAll)(JNIEnv *, jclass) { MwEngine::get().releaseAll(); }
 JNIEXPORT void JNICALL FN(nSetMaster)(JNIEnv *, jclass, jfloat g) { MwEngine::get().setMaster(g); }

@@ -10,6 +10,8 @@ final class MwAudioNative {
     /** [sampleRate, framesPerBurst, bufferSize, bufferCapacity, xruns, api, exclusive, running, inputRate, inputRunning] */
     static native int[] nInfo();
     static native void nSetVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, boolean restart);
+    /** По 8 чисел на голос: slot, freq, gain, pan, wave, phaseDeg, fmDev, restart */
+    static native void nSetVoices(float[] packed);
     static native void nReleaseVoice(int slot);
     static native void nReleaseAll();
     static native void nSetMaster(float gain);

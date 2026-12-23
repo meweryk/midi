@@ -16,7 +16,7 @@
 
 namespace mw {
 
-constexpr int kMaxVoices = 64;
+constexpr int kMaxVoices = 128;
 constexpr int kScopeSize = 8192;      // кольцевой буфер осциллографа (кадров), степень двойки
 constexpr int kInputSize = 32768;     // кольцевой буфер микрофона (сэмплов), степень двойки
 constexpr int kRecRing = 1 << 18;     // кольцо записи WAV (кадров, ~5 с), степень двойки
@@ -34,9 +34,17 @@ struct VoiceParams {
     std::atomic<uint32_t> noteGen{0}; // увеличивается при каждом новом включении (сброс фазы)
 };
 
+// Снимок параметров голоса, с которым работает аудиопоток
+struct VoiceSnap {
+    float freq = 0.f, gain = 0.f, pan = 0.f, phaseDeg = 0.f, fmDev = 0.f;
+    int wave = kSine, state = 0;
+    uint32_t gen = 0;
+};
+
 struct VoiceRuntime {
     double phase = 0.0;
-    float curFreq = 0.f, curGain = 0.f, curPan = 0.f, curPhaseOff = 0.f;
+    double curFreq = 0.0;              // double: у float сглаживание застревало в десятых долях Гц от цели
+    float curGain = 0.f, curPan = 0.f, curPhaseOff = 0.f;
     uint32_t seenGen = 0;
 };
 
@@ -53,6 +61,9 @@ public:
     void stop();
     EngineInfo info();
 
+    // Пакет голосов: по 8 чисел (slot, freq, gain, pan, wave, phaseDeg, fmDev, restart).
+    // Все применяются в одном аудиоблоке, иначе при правке на ходу L и R расходились бы по фазе
+    void setVoices(const float *data, int count);
     void setVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart);
     void releaseVoice(int slot);
     void releaseAll();
@@ -95,6 +106,9 @@ private:
 
     VoiceParams mVoices[kMaxVoices];
     VoiceRuntime mRt[kMaxVoices];
+    VoiceSnap mSnap[kMaxVoices];       // только аудиопоток
+    std::mutex mVoiceLock;             // запись пакета; аудиопоток берёт try_lock и никогда не ждёт
+    void storeVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart);
     std::atomic<float> mMaster{0.8f}, mFmFreq{0.f};
     float mCurMaster = 0.8f;
     double mFmPhase = 0.0;
