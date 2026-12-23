@@ -150,9 +150,10 @@
       wave: WAVES[o.type] != null ? WAVES[o.type] : 0, phase: +o.phase || 0, fmDev: +o.fmDev || 0,
       started: false, stopped: false
     };
+    // Сдвиг φ — отставание, как у задержки в браузере и в записи WAV; движок фазу прибавляет, поэтому знак меняем
     function push(restart) {
       if (!st.started || st.stopped) return;
-      call('setVoice', { slot: slot, freq: st.freq, gain: st.gain, pan: st.pan, wave: st.wave, phase: st.phase, fmDev: st.fmDev, restart: !!restart });
+      call('setVoice', { slot: slot, freq: st.freq, gain: st.gain, pan: st.pan, wave: st.wave, phase: (360 - st.phase % 360) % 360, fmDev: st.fmDev, restart: !!restart });
     }
     var osc = {
       frequency: param(st.freq, function (x) { st.freq = x; push(); }),

@@ -731,7 +731,8 @@ function getParams() {
 }
 
 function setupVortex(ctx, destination, params, isLive) {
-    const startTime = ctx.currentTime + 0.05;
+    // живому звуку запас больше: все осцилляторы должны успеть создаться до общего старта, иначе фазы разойдутся
+    const startTime = ctx.currentTime + (isLive ? 0.15 : 0.05);
     const merger = ctx.createChannelMerger(2);
     const busL = ctx.createGain();
     const busR = ctx.createGain();
