@@ -433,7 +433,7 @@
         Всегда добавляется гармоника 1 по умолчанию.</p>
 
         <h4>🎧 КНОПКА Bi (БИНАУРАЛЬНО)</h4>
-        <p>Каждая частота F проигрываемой последовательности, включая обертоны и гармоники, разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n от 5 до 10, по умолчанию 9. Пример: 800 Гц → 800,78125 Гц слева и 799,21875 Гц справа.<br>
+        <p>Каждая частота F проигрываемой последовательности, включая обертоны и гармоники, разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n от 5 до 14, по умолчанию 9. Пример: 800 Гц → 800,78125 Гц слева и 799,21875 Гц справа.<br>
         Строка последовательности показывает исходные частоты. Кривая на экране и запись WAV считаются по реальным частотам каналов. После записи файл можно сразу открыть в «Спектрах биений». На звук из файла Bi не действует.</p>
 
         <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
@@ -783,44 +783,39 @@ function setupVortex(ctx, destination, params, isLive) {
 
 function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, phaseShift = 90, phaseMod = 0, phaseModRange = 0) {
     const fL = freq * (1 + biHalf()), fR = freq * (1 - biHalf());    // без Bi обе равны freq
-    // Дробная задержка глушит высокие частоты, поэтому в Bi она округляется до целых отсчётов:
-    // фазы L и R там всё равно непрерывно расходятся. Уровень выравнивается для частот у верхней границы.
-    const lag = d => BI.on ? Math.round(d * ctx.sampleRate) / ctx.sampleRate : d;
-    const level = f => BI.on ? MW.oscLevel(ctx, f) : 1;
+    // фаза L = 180°, фаза R = 180° + сдвиг; громкость выровнена и на высоких частотах (см. MW.phaseDelay)
+    const pL = MW.phaseDelay(ctx, fL, 180), pR = MW.phaseDelay(ctx, fR, 180 + phaseShift);
     const oscL = ctx.createOscillator();
     const gainL = ctx.createGain();
-    const delayL = ctx.createDelay(1.0);
+    const delayL = ctx.createDelay(pL.max);
     
     oscL.frequency.setValueAtTime(fL, startTime);
-    gainL.gain.setValueAtTime(amp * level(fL), startTime);
+    gainL.gain.setValueAtTime(amp * pL.gain, startTime);
     
-    const period = 1 / freq;
-    
-    delayL.delayTime.setValueAtTime(lag(0.5 / fL), startTime);
+    delayL.delayTime.setValueAtTime(pL.time, startTime);
     oscL.connect(delayL).connect(gainL).connect(busL);
     oscL.start(startTime);
 
     const oscR = ctx.createOscillator();
     const gainR = ctx.createGain();
-    const delayR = ctx.createDelay(1.0);
+    const delayR = ctx.createDelay(pR.max);
     
     oscR.frequency.setValueAtTime(fR, startTime);
-    gainR.gain.setValueAtTime(amp * level(fR), startTime);
+    gainR.gain.setValueAtTime(amp * pR.gain, startTime);
     
-    const baseDelayR = (0.5 + phaseShift / 360) / fR;
-    delayR.delayTime.setValueAtTime(lag(baseDelayR), startTime);
+    delayR.delayTime.setValueAtTime(pR.time, startTime);
 
     if (phaseMod > 0 && phaseModRange > 0) {
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
         lfo.type = 'sine';
         lfo.frequency.setValueAtTime(phaseMod, startTime);
-        // в Bi та же глубина фазы задаётся отклонением частоты: качание задержки меняло бы громкость высоких частот
-        lfoGain.gain.setValueAtTime((phaseModRange / 360) * (BI.on ? 2 * Math.PI * phaseMod : period), startTime);
+        // глубина фазы задаётся отклонением частоты: качание задержки меняло бы громкость высоких частот
+        lfoGain.gain.setValueAtTime((phaseModRange / 360) * 2 * Math.PI * phaseMod, startTime);
         
         lfo.connect(lfoGain);
-        lfoGain.connect(BI.on ? oscL.frequency : delayL.delayTime);
-        lfoGain.connect(BI.on ? oscR.frequency : delayR.delayTime);
+        lfoGain.connect(oscL.frequency);
+        lfoGain.connect(oscR.frequency);
         lfo.start(startTime);
         
         if (isLive) oscillators.push(lfo);
@@ -889,7 +884,7 @@ function runVortex(reuse) {
 // Список пресетов при этом продолжает идти.
 function biApply(on, n) {
     const live = LIVE_BUS && !FILE.playing;
-    BI.on = on; BI.n = Math.min(10, Math.max(5, Math.round(n) || 9));
+    BI.on = on; BI.n = Math.min(14, Math.max(5, Math.round(n) || 9));
     const b = document.getElementById('biBtn');
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);
@@ -904,7 +899,7 @@ function biApply(on, n) {
 }
 function biBindUI() {
     const sel = document.getElementById('biN');
-    for (let n = 5; n <= 10; n++) sel.add(new Option('n = ' + n, n));
+    for (let n = 5; n <= 14; n++) sel.add(new Option('n = ' + n, n));
     sel.value = BI.n;
     sel.addEventListener('change', () => { if (BI.on) biApply(true, sel.value); else BI.n = Number(sel.value); });
     document.getElementById('biBtn').addEventListener('click', () => biApply(!BI.on, sel.value));
@@ -2253,7 +2248,7 @@ function synthWindow(datL, datR) {
     const T0 = 1 / fmin;
     const tEnd = Math.floor(tR / T0) * T0 + ((tR / TB.slow) % T0);
     const sh = GEN.ps / 360;
-    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * Math.sin(2 * Math.PI * GEN.pm * tR) : 0;
+    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * (Math.cos(2 * Math.PI * GEN.pm * tR) - 1) : 0;
     for (let i = 0; i < N; i++) {
         const t = tEnd - W + W * i / (N - 1);
         let l = 0, r = 0;
@@ -2864,6 +2859,7 @@ async function exportWav() {
     
     // метка _biN: по ней анализатор спектра узнаёт запись, где выше левый канал
     const bi = BI.on;
+    const top = Math.max(...params.sources.map(s => s.f)) * Math.pow(PHI, params.hasHarmonics ? 0 : params.n * params.stepVal);
     if (bi) name = name.replace(/\.wav$/i, '').replace(/_bi\d+$/i, '') + '_bi' + BI.n;
     
     const sr = settings.sampleRate;
@@ -2889,7 +2885,7 @@ async function exportWav() {
     
     if (bi && await MW.confirm(`Файл «${name}.wav» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
         stopVortex();
-        MW.openSpectrum(blob, name + '.wav');
+        MW.openSpectrum(blob, name + '.wav', top);
     }
 }
 

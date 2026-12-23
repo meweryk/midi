@@ -357,6 +357,19 @@
     return 1 / Math.min(1, Math.max(0.1, level));
   };
 
+  // Сдвиг фазы синуса задержкой без потери громкости. DelayNode берёт дробный отсчёт линейной интерполяцией:
+  // на высоких частотах она меняет и уровень (20 кГц — до 4 раз), и саму фазу. Поэтому дробная часть подбирается
+  // так, чтобы фаза вышла точной, а gain возвращает уровень. -> { time: с, gain, max }
+  // max — длина буфера для createDelay: в длинном буфере браузер округляет дробную часть слишком грубо
+  MW.phaseDelay = function (ctx, freq, deg) {
+    var sr = ctx.sampleRate, w = 2 * Math.PI * freq / sr, level = MW.oscLevel(ctx, freq);
+    var phi = (((deg % 360) + 360) % 360) * Math.PI / 180;
+    if (!(w > 0 && w < Math.PI)) return { time: freq > 0 ? phi / (2 * Math.PI * freq) : 0, gain: level, max: 1 };
+    var k = Math.floor(phi / w + 1e-9), th = Math.max(0, phi - k * w);
+    var a = Math.sin(th), s = a + Math.sin(w - th);
+    return { time: (k + a / s) / sr, gain: level * Math.min(10, s / Math.sin(w)), max: freq > 2000 ? 0.05 : 1 };
+  };
+
   // Два канала Float32Array -> WAV (Blob). bitDepth: 32 (float) или 24 (PCM). Кусками, чтобы страница не замирала
   MW.wavBlob = async function (left, right, sampleRate, bitDepth) {
     var isFloat = bitDepth !== 24, bytes = isFloat ? 4 : 3, n = left.length, data = n * 2 * bytes;
@@ -383,13 +396,13 @@
   // Кнопка закрытия — в самом анализаторе: он убирает фрейм #spectorIframe.
   var spectorUrl = document.currentScript && document.currentScript.src
     ? new URL('container/Spector_bin.html', document.currentScript.src).href : 'container/Spector_bin.html';
-  MW.openSpectrum = function (blob, name) {
+  MW.openSpectrum = function (blob, name, maxFreq) {
     var old = document.getElementById('spectorIframe');
     if (old) old.remove();
     window.__mwSpectorFile = new File([blob], name, { type: 'audio/wav' });
     var f = document.createElement('iframe');
     f.id = 'spectorIframe';
-    f.src = spectorUrl + '?from=player&v=' + Date.now();
+    f.src = spectorUrl + '?from=player' + (maxFreq > 2450 ? '&range=20k' : '') + '&v=' + Date.now();
     f.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;border:none;z-index:99999';
     document.body.appendChild(f);
   };

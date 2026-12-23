@@ -889,7 +889,7 @@
             <li>Формат быстрого сохранения: "частота,громкость; частота,громкость; ..."</li>
             </ul>
             <h3>Кнопка Bi: бинауральное проигрывание</h3>
-            <p>Каждая частота F разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n выбирается рядом с кнопкой, от 5 до 10, по умолчанию 9.</p>
+            <p>Каждая частота F разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n выбирается рядом с кнопкой, от 5 до 14, по умолчанию 9.</p>
             <p>Пример: 800 Гц, громкость 70, n = 9. Разность 800/512 = 1,5625 Гц, левый 800,78125 Гц, правый 799,21875 Гц, громкость 70 на каждый.</p>
             <ul>
             <li>В полях стоят частоты, которые реально звучат. Если изменить одну из пары, вторая пересчитается.</li>
@@ -1038,13 +1038,17 @@
             return (isNaN(v) || v < 0 || v > 100) ? 100 : v;
         }
         
-        // Сдвиг фазы делается задержкой. Дробная задержка глушит высокие частоты (20 кГц — в несколько раз),
-        // поэтому в Bi она округляется до целых отсчётов: фазы L и R там всё равно непрерывно расходятся.
-        function phaseDelay(ctx, deg, freq) {
-            const d = deg / (360 * freq);
-            return biOn ? Math.round(d * ctx.sampleRate) / ctx.sampleRate : d;
+        // Сдвиг фазы и выравнивание громкости цепочки под её частоту (нативный голос считает фазу сам)
+        function tuneChain(chain, freq, deg) {
+            if (chain.native || !chain.trim) return;
+            const p = MW.phaseDelay(audioContext, freq, deg);
+            chain.delayNode.delayTime.value = p.time;
+            chain.trim.gain.value = p.gain;
         }
-        const biLevel = (ctx, freq) => biOn ? MW.oscLevel(ctx, freq) : 1;
+        const tuneItem = (item, freq) => {
+            const chain = channels.get(item.dataset.id);
+            if (chain) tuneChain(chain, freq, parseFloat(item.querySelector('.phase-shift').value) || 0);
+        };
         
         // Строки по порядку; в режиме Bi пара L+R всегда стоит рядом (перебор берёт по 4 строки)
         function readItems() {
@@ -1076,6 +1080,7 @@
             const chain = channels.get(id);
             if (!chain) return;
             chain.oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+            tuneItem(item, freq);
             if (chain.native) chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);
             else if (chain.fmGain) chain.fmGain.gain.value = freq * (fmDepth / 100);
         }
@@ -1156,7 +1161,6 @@
             item.dataset.play = freq;
             const mate = itemById(item.dataset.mate);
             if (mate) biSetBase(mate, base);
-            recalculateGains();
         }
         
         // Смена состава каналов — только через перезапуск, чтобы фазы L и R снова начались от нуля
@@ -1180,7 +1184,7 @@
         }
         
         function setBiN(n) {
-            biN = Math.min(10, Math.max(5, Math.round(n) || 9));
+            biN = Math.min(14, Math.max(5, Math.round(n) || 9));
             if (!biOn) return;
             biRestart(() => document.querySelectorAll('.frequency-item[data-mate]')
                 .forEach(item => biSetBase(item, parseFloat(item.dataset.base))));
@@ -1439,23 +1443,27 @@
             const ctx = out ? out.ctx : audioContext;
             const oscillator = ctx.createOscillator();
             const panner = ctx.createStereoPanner();
-            const delayNode = ctx.createDelay();
             const gainNode = ctx.createGain();
             
             oscillator.type = currentWaveType;
             oscillator.frequency.setValueAtTime(freq, ctx.currentTime);
             panner.pan.value = pan;
-            delayNode.delayTime.value = phaseDelay(ctx, phaseShift, freq);
+            const shift = MW.phaseDelay(ctx, freq, phaseShift);
+            const delayNode = ctx.createDelay(shift.max);
+            const trim = ctx.createGain();                      // громкость, которую съедают задержка и осциллятор на высоких частотах
+            delayNode.delayTime.value = shift.time;
+            trim.gain.value = shift.gain;
             
             // Устанавливаем громкость: если указана - используем её, иначе 1 (будет нормализовано)
             if (volume !== null && volume !== undefined) {
-                gainNode.gain.value = volume / 100 * biLevel(ctx, freq); // Преобразуем проценты в коэффициент
+                gainNode.gain.value = volume / 100; // Преобразуем проценты в коэффициент
             } else {
                 gainNode.gain.value = 1;
             }
             
             oscillator.connect(delayNode);
-            delayNode.connect(gainNode);
+            delayNode.connect(trim);
+            trim.connect(gainNode);
             gainNode.connect(panner);
             panner.connect(out ? out.master : masterGain);
             
@@ -1474,6 +1482,7 @@
                 oscillator, 
                 panner, 
                 delayNode, 
+                trim,
                 gainNode,
                 fmGain,
                 panValue: pan,
@@ -1633,6 +1642,7 @@
             // СИНХРОНИЗАЦИЯ И ПРИМЕНЕНИЕ
             freqRange.value = val;
             updateVisualization(id, val);
+            tuneItem(div, val);
             biEdited(div, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
@@ -1684,6 +1694,7 @@
             // СИНХРОНИЗАЦИЯ И ПРИМЕНЕНИЕ
             freqNumber.value = val;
             updateVisualization(id, val);
+            tuneItem(div, val);
             biEdited(div, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
@@ -1703,7 +1714,8 @@
                 if (channels.has(id)) {
                     const { oscillator, delayNode } = channels.get(id);
                     const freq = oscillator.frequency.value;
-                    delayNode.delayTime.value = useNative ? deg / (360 * freq) : phaseDelay(audioContext, deg, freq);
+                    if (channels.get(id).native) delayNode.delayTime.value = deg / (360 * freq);
+                    else tuneChain(channels.get(id), freq, deg);
                 }
             });
 
@@ -1854,7 +1866,7 @@
             if (biOn) {                                         // те же громкости, что при старте и в записи
                 normalizeVolumes(readItems()).forEach(f => {
                     const chain = channels.get(f.id);
-                    if (chain) chain.gainNode.gain.value = f.normalizedVolume / 100 * (useNative ? 1 : biLevel(audioContext, f.freq));
+                    if (chain) chain.gainNode.gain.value = f.normalizedVolume / 100;
                 });
                 return;
             }
@@ -2288,7 +2300,7 @@
         if (await MW.confirm(`Файл «${fileName}» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
         if (isPlaying) togglePlayback();
         if (isFrequencyCycling) stopFrequencyCycle();
-        MW.openSpectrum(blob, fileName);
+        MW.openSpectrum(blob, fileName, top);
         }
         } catch (err) {
         console.error(err);
@@ -2696,7 +2708,7 @@
             if (biOn) biSplit();
         });
         
-        document.getElementById('biN').innerHTML = [5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">n=${n}</option>`).join('');
+        document.getElementById('biN').innerHTML = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(n => `<option value="${n}">n=${n}</option>`).join('');
         document.getElementById('biN').value = biN;
         document.getElementById('biN').addEventListener('change', e => setBiN(e.target.value));
         document.getElementById('biBtn').addEventListener('click', () => setBi(!biOn));
