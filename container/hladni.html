@@ -78,6 +78,8 @@
   .mic-level { width: 90px; height: 6px; border-radius: 3px; background: #222; overflow: hidden; flex: none; }
   .mic-level > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3e7a5a, #dfa0ff); transition: width .08s linear; }
   .audio-player-box { background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .audio-note { font-size: 11px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+  .audio-note:empty { display: none; }
   .audio-controls-row { display: flex; align-items: center; gap: 10px; }
   .time-info { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; min-width: 35px; text-align: center; }
   .speed-btns { display: flex; gap: 4px; }
@@ -162,7 +164,7 @@
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
         <label class="file-label">
           📁 Выбрать аудио (WAV, MP3, M4A)
-          <input type="file" id="audioFileInput" accept=".wav,.mp3,.m4a,.aac,audio/*">
+          <input type="file" id="audioFileInput" accept="audio/*,.wav,.mp3,.m4a,.mp4,.aac,.ogg,.oga,.flac">
         </label>
         <div style="display: flex; align-items: center; gap: 8px;">
           <button id="filePlayBtn" class="icon-btn" style="width: 30px; height: 30px; font-size: 12px;" disabled title="Воспроизвести / Пауза файла">▶</button>
@@ -183,6 +185,7 @@
         <input type="range" id="audioProgress" min="0" max="1000" value="0" step="1" disabled>
         <span class="time-info" id="audioTotalTime">0:00</span>
       </div>
+      <div id="audioNote" class="audio-note"></div>
     </div>
   </div>
 
@@ -319,22 +322,19 @@
     return f;
   }
 
-  let validIndices = [];
+  const inside = new Uint8Array(GRID*GRID);   // 1 — точка лежит на пластине
   let validCount = 0;
   function updateValidIndices() {
-    validIndices = [];
     const half = (GRID - 1) / 2;
+    validCount = 0;
     for (let j = 0; j < GRID; j++) {
       for (let i = 0; i < GRID; i++) {
-        if (state.shape === 'circle') {
-          const x = i - half;
-          const y = j - half;
-          if (x * x + y * y > half * half) continue;
-        }
-        validIndices.push(j * GRID + i);
+        const x = i - half, y = j - half;
+        const ok = state.shape !== 'circle' || x * x + y * y <= half * half;
+        inside[j * GRID + i] = ok ? 1 : 0;
+        if (ok) validCount++;
       }
     }
-    validCount = validIndices.length;
   }
   updateValidIndices();
 
@@ -414,12 +414,19 @@
     }
   });
 
-  /* ---------- Аудиофайл и анализ в реальном времени (до 7 частот) ---------- */
-  let fileAudioBuffer = null;
-  let fileSourceNode = null;
+  /* ---------- Аудиофайл и анализ в реальном времени (до 7 частот) ----------
+     Файл играет обычный плеер <audio>: он читает звук по частям, поэтому длинные mp3 и m4a
+     не распаковываются в память целиком. Если плеер телефона формат не берёт, файл
+     декодируется и готовится в WAV (prepareWav). */
+  const player = new Audio();
+  player.preload = 'auto';
+  player.preservesPitch = player.webkitPreservesPitch = false;   // медленнее = ниже по частоте, фигура меняется вместе со звуком
+  let playerCtx = null;                 // контекст браузера: нативный движок плеер не принимает
   let fileAnalyser = null;
-  let audioStartTime = 0;
-  let audioPauseOffset = 0;
+  let fileUrl = null;
+  let currentFile = null;
+  let fileWasPrepared = false;
+  let loadToken = 0;
   let isFilePlaying = false;
   let currentPlaybackRate = 1.0;
   let audioDuration = 0;
@@ -431,6 +438,7 @@
   const audioProgress = document.getElementById('audioProgress');
   const audioCurrTime = document.getElementById('audioCurrTime');
   const audioTotalTime = document.getElementById('audioTotalTime');
+  const audioNote = document.getElementById('audioNote');
 
   function formatTime(sec) {
     const m = Math.floor(sec / 60);
@@ -438,263 +446,366 @@
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   }
 
-  audioFileInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  function stopSynth() {
+    if (!isPlaying) return;
+    isPlaying = false;
+    playBtn.textContent = '▶';
+    playBtn.style.background = 'var(--accent)';
+    playBtn.style.color = '#000';
+    stopAudio();
+  }
 
-    if (isPlaying) {
-      isPlaying = false;
-      playBtn.textContent = '▶';
-      playBtn.style.background = 'var(--accent)';
-      playBtn.style.color = '#000';
-      stopAudio();
+  // Ждём, пока плеер разберёт заголовок; false — формат ему не подошёл
+  function setPlayerSource(blob) {
+    if (fileUrl) URL.revokeObjectURL(fileUrl);
+    fileUrl = URL.createObjectURL(blob);
+    return new Promise(resolve => {
+      const done = () => {
+        clearTimeout(timer);
+        player.removeEventListener('loadedmetadata', done);
+        player.removeEventListener('error', done);
+        resolve(!player.error && player.readyState > 0);
+      };
+      const timer = setTimeout(done, 10000);
+      player.addEventListener('loadedmetadata', done);
+      player.addEventListener('error', done);
+      player.src = fileUrl;
+      player.load();
+    });
+  }
+
+  function decodeWith(ctx, buf) {
+    return new Promise((resolve, reject) => {
+      const p = ctx.decodeAudioData(buf, resolve, reject);
+      if (p && p.then) p.then(resolve, reject);
+    });
+  }
+
+  // Декодирование разными способами: WebView телефона иногда не берёт файл одним, но берёт другим
+  async function decodeAny(buf) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const rates = buf.byteLength > 15e6 ? [22050, 44100] : [44100, 22050];   // большой файл: сначала экономим память
+    const ways = OAC ? rates.map(r => () => new OAC(1, 1, r)) : [];
+    if (AC) ways.push(() => new AC({ mwBrowser: true }));
+    let lastErr = null;
+    for (const make of ways) {
+      let c = null;
+      try {
+        c = make();
+        const ab = await decodeWith(c, buf.slice(0));
+        if (ab && ab.length) return ab;
+      } catch (e) {
+        lastErr = e;
+      } finally {
+        if (c && c.close) c.close().catch(() => {});
+      }
     }
+    throw lastErr || new Error('формат не поддерживается');
+  }
+
+  function toWav(ab) {                  // 16 бит, до двух каналов
+    const ch = Math.min(2, ab.numberOfChannels), n = ab.length, rate = ab.sampleRate;
+    const head = new DataView(new ArrayBuffer(44));
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) head.setUint8(o + i, s.charCodeAt(i)); };
+    const bytes = n * ch * 2;
+    str(0, 'RIFF'); head.setUint32(4, 36 + bytes, true); str(8, 'WAVEfmt ');
+    head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, ch, true);
+    head.setUint32(24, rate, true); head.setUint32(28, rate * ch * 2, true);
+    head.setUint16(32, ch * 2, true); head.setUint16(34, 16, true);
+    str(36, 'data'); head.setUint32(40, bytes, true);
+    const pcm = new Int16Array(n * ch);
+    for (let c = 0; c < ch; c++) {
+      const d = ab.getChannelData(c);
+      for (let i = 0, p = c; i < n; i++, p += ch) {
+        const v = d[i] < -1 ? -1 : (d[i] > 1 ? 1 : d[i]);
+        pcm[p] = v * 32767;
+      }
+    }
+    return new Blob([head, pcm], { type: 'audio/wav' });
+  }
+
+  async function prepareWav(file, token) {
+    audioNote.textContent = 'Готовлю «' + file.name.slice(0, 80) + '»: плеер телефона этот формат не читает…';
+    const wav = toWav(await decodeAny(await file.arrayBuffer()));
+    if (token !== loadToken) return false;
+    fileWasPrepared = true;
+    return setPlayerSource(wav);
+  }
+
+  function fileError(err) {
+    let msg = (err && err.message) || 'формат не поддерживается';
+    if (err && err.name === 'NotReadableError') msg = 'нет доступа к файлу (выберите его заново или скопируйте в «Загрузки»)';
+    else if (err && (err.name === 'RangeError' || /memory|allocation/i.test(msg))) msg = 'не хватило памяти телефона (попробуйте файл короче)';
+    else if (err && err.name === 'EncodingError') msg = 'телефон не знает этот формат или файл повреждён';
+    audioNote.textContent = 'Не удалось открыть файл: ' + msg;
+  }
+
+  function fileReady(file) {
+    audioDuration = isFinite(player.duration) ? player.duration : 0;
+    audioTotalTime.textContent = audioDuration ? formatTime(audioDuration) : '—';
+    audioProgress.disabled = !audioDuration;
+    filePlayBtn.disabled = false;
+    audioNote.textContent = file.name.slice(0, 120) + (fileWasPrepared ? ' · подготовлен для чтения' : '');
+  }
+
+  async function openFile(file) {
+    const token = ++loadToken;
+    stopSynth();
     stopFileAudio();
-
+    currentFile = file;
+    fileWasPrepared = false;
+    audioDuration = 0;
+    filePlayBtn.disabled = true;
+    audioProgress.disabled = true;
+    audioProgress.value = 0;
+    audioCurrTime.textContent = audioTotalTime.textContent = '0:00';
+    if (!file.size) { audioNote.textContent = 'Файл пустой (0 байт). Если он лежит в облаке, сначала скачайте его на телефон.'; return; }
+    audioNote.textContent = 'Читаю «' + file.name.slice(0, 80) + '»…';
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      
-      fileAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-      audioDuration = fileAudioBuffer.duration;
-      audioTotalTime.textContent = formatTime(audioDuration);
-      audioProgress.disabled = false;
-      filePlayBtn.disabled = false;
-      audioPauseOffset = 0;
-      audioProgress.value = 0;
-      audioCurrTime.textContent = "0:00";
+      let ok = await setPlayerSource(file);
+      if (token !== loadToken) return;
+      if (!ok) ok = await prepareWav(file, token);
+      if (token !== loadToken) return;
+      if (!ok) throw new Error('формат не поддерживается');
+      fileReady(file);
     } catch (err) {
-      alert('Ошибка загрузки или декодирования аудио: ' + err.message);
+      if (token === loadToken) fileError(err);
     }
+  }
+
+  audioFileInput.addEventListener('change', () => {
+    const file = audioFileInput.files[0];
+    if (file) openFile(file);
+    audioFileInput.value = '';          // чтобы тот же файл можно было выбрать ещё раз
   });
 
-  function playFileAudio(offset = 0) {
-    if (!fileAudioBuffer) return;
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+  function fileContext() {
+    if (playerCtx) return;
+    playerCtx = new (window.AudioContext || window.webkitAudioContext)({ mwBrowser: true });
+    fileAnalyser = playerCtx.createAnalyser();
+    fileAnalyser.fftSize = 8192;
+    fileAnalyser.smoothingTimeConstant = 0.6;
+    playerCtx.createMediaElementSource(player).connect(fileAnalyser);
+    fileAnalyser.connect(playerCtx.destination);
+  }
 
-    stopFileAudio();
-
-    fileSourceNode = audioCtx.createBufferSource();
-    fileSourceNode.buffer = fileAudioBuffer;
-    fileSourceNode.playbackRate.value = currentPlaybackRate;
-
-    fileAnalyser = audioCtx.createAnalyser();
-    fileAnalyser.fftSize = 4096;
-    fileAnalyser.smoothingTimeConstant = 0.85;
-
-    // Подключаем: источник -> анализатор -> колонки
-    fileSourceNode.connect(fileAnalyser);
-    fileAnalyser.connect(audioCtx.destination);
-
-    audioStartTime = audioCtx.currentTime;
-    audioPauseOffset = offset;
-
-    fileSourceNode.start(0, offset);
+  async function playFileAudio() {
+    fileContext();
+    if (playerCtx.state === 'suspended') playerCtx.resume();
+    player.playbackRate = currentPlaybackRate;
     isFilePlaying = true;
-
     filePlayBtn.textContent = '⏸';
     filePlayBtn.style.background = '#ff453a';
-
-    fileSourceNode.onended = () => {
-      if (isFilePlaying) {
-        stopFileAudio();
-        audioPauseOffset = 0;
-        audioProgress.value = 0;
-        audioCurrTime.textContent = '0:00';
-      }
-    };
-
-    analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
+    if (!analysisAnimId) analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
+    try {
+      await player.play();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;       // нажали паузу раньше, чем пошёл звук
+      stopFileAudio();
+      if (!player.error) audioNote.textContent = 'Не удалось запустить: ' + (err && err.message || err);
+    }
   }
 
   function stopFileAudio() {
-    if (fileSourceNode) {
-      try { fileSourceNode.stop(); } catch(e) {}
-      fileSourceNode.disconnect();
-      fileSourceNode = null;
-    }
+    player.pause();
     if (analysisAnimId) {
       cancelAnimationFrame(analysisAnimId);
       analysisAnimId = null;
     }
+    if (isFilePlaying) showLiveVoices();
     isFilePlaying = false;
     filePlayBtn.textContent = '▶';
     filePlayBtn.style.background = 'var(--accent)';
   }
 
-  filePlayBtn.addEventListener('click', () => {
-    if (isPlaying) {
-      isPlaying = false;
-      playBtn.textContent = '▶';
-      playBtn.style.background = 'var(--accent)';
-      playBtn.style.color = '#000';
-      stopAudio();
+  // Заголовок прочитался, а сам звук плеер не осилил: готовим WAV и продолжаем с того же места
+  player.addEventListener('error', async () => {
+    if (!currentFile || filePlayBtn.disabled) return;     // ошибку при открытии обрабатывает openFile
+    const file = currentFile, token = ++loadToken, at = player.currentTime || 0;
+    stopFileAudio();
+    filePlayBtn.disabled = true;
+    if (fileWasPrepared) { fileError(null); return; }
+    try {
+      const ok = await prepareWav(file, token);
+      if (token !== loadToken) return;
+      if (!ok) throw new Error('формат не поддерживается');
+      fileReady(file);
+      player.currentTime = at;
+      audioNote.textContent += '. Нажмите ▶';
+    } catch (err) {
+      if (token === loadToken) fileError(err);
     }
+  });
 
-    if (isFilePlaying) {
-      const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
-      audioPauseOffset = Math.min(elapsed, audioDuration);
-      stopFileAudio();
-    } else {
-      if (audioPauseOffset >= audioDuration) audioPauseOffset = 0;
-      playFileAudio(audioPauseOffset);
-    }
+  player.addEventListener('durationchange', () => {       // у части mp3 длительность уточняется по ходу
+    if (filePlayBtn.disabled || !isFinite(player.duration)) return;
+    audioDuration = player.duration;
+    audioTotalTime.textContent = formatTime(audioDuration);
+    audioProgress.disabled = false;
+  });
+
+  player.addEventListener('ended', () => {
+    stopFileAudio();
+    player.currentTime = 0;
+    audioProgress.value = 0;
+    audioCurrTime.textContent = '0:00';
+  });
+
+  filePlayBtn.addEventListener('click', () => {
+    stopSynth();
+    if (isFilePlaying) stopFileAudio(); else playFileAudio();
   });
 
   audioProgress.addEventListener('input', () => {
     isDraggingSlider = true;
-    const val = audioProgress.value / 1000;
-    const time = val * audioDuration;
-    audioCurrTime.textContent = formatTime(time);
+    audioCurrTime.textContent = formatTime(audioProgress.value / 1000 * audioDuration);
   });
 
   audioProgress.addEventListener('change', () => {
     isDraggingSlider = false;
-    const val = audioProgress.value / 1000;
-    const time = val * audioDuration;
-    audioPauseOffset = time;
-    if (isFilePlaying) {
-      playFileAudio(audioPauseOffset);
-    }
+    player.currentTime = audioProgress.value / 1000 * audioDuration;
   });
 
   document.querySelectorAll('.speed-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', () => {
       document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentPlaybackRate = parseFloat(btn.dataset.speed);
-      if (fileSourceNode && isFilePlaying) {
-        const currentElapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
-        fileSourceNode.playbackRate.value = currentPlaybackRate;
-        audioStartTime = audioCtx.currentTime;
-        audioPauseOffset = currentElapsed;
-      }
+      player.playbackRate = currentPlaybackRate;
     });
   });
 
-  // Извлечение до 7 наиболее проявленных частот в реальном времени
   function processAudioAnalysisFrame() {
     if (!isFilePlaying || !fileAnalyser) return;
-    extractVoices(fileAnalyser);
-    updateFileProgress();
+    extractVoices(fileAnalyser, false);
+    if (!isDraggingSlider && audioDuration) {
+      audioProgress.value = player.currentTime / audioDuration * 1000;
+      audioCurrTime.textContent = formatTime(player.currentTime);
+    }
+    analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
   }
 
-  // До 7 самых сильных частот из анализатора (файл или микрофон) -> голоса пластины.
-  // Возвращает уровень сигнала 0..1 (для индикатора микрофона).
-  function extractVoices(analyser) {
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Float32Array(bufferLength);
-    analyser.getFloatFrequencyData(dataArray);
+  /* До 7 самых сильных частот из анализатора (файл или микрофон) -> голоса пластины.
+     Файл: пики громче −70 дБ. Микрофон: порог отсчитывается от шума в комнате, потому что
+     без автоусиления телефон отдаёт обычный звук на уровне −60…−90 дБ. Возвращает число частот. */
+  let spectrum = new Float32Array(0), sorted = new Float32Array(0);
+  function extractVoices(analyser, fromMic) {
+    const bins = analyser.frequencyBinCount;
+    if (spectrum.length !== bins) spectrum = new Float32Array(bins);
+    analyser.getFloatFrequencyData(spectrum);
 
-    const sampleRate = audioCtx.sampleRate;
-    const minFreq = 50;
-    const maxFreq = 3000;
-    const minBin = Math.floor(minFreq * bufferLength / (sampleRate / 2));
-    const maxBin = Math.min(bufferLength - 1, Math.floor(maxFreq * bufferLength / (sampleRate / 2)));
+    const binHz = analyser.context.sampleRate / 2 / bins;
+    const minBin = Math.floor(50 / binHz);
+    const maxBin = Math.min(bins - 1, Math.floor(3000 / binHz));
+
+    let threshold = -70;
+    if (fromMic) {
+      if (sorted.length !== maxBin - minBin) sorted = new Float32Array(maxBin - minBin);
+      sorted.set(spectrum.subarray(minBin, maxBin));
+      sorted.sort();
+      threshold = Math.max(-115, sorted[Math.floor(sorted.length * 0.4)] + 18);
+    }
 
     const peaks = [];
     for (let i = minBin + 1; i < maxBin - 1; i++) {
-      const db = dataArray[i];
-      // Локальный максимум и выше порога шума
-      if (db > dataArray[i-1] && db > dataArray[i+1] && db > -70) {
-        const freq = i * (sampleRate / 2) / bufferLength;
-        const amp = Math.min(1.0, Math.max(0.1, Math.pow(10, (db + 60) / 40)));
-        peaks.push({ freq, amp, db });
+      const db = spectrum[i], a = spectrum[i-1], c = spectrum[i+1];
+      if (db > a && db > c && db > threshold) {
+        // вершина параболы по трём точкам: частота точнее шага спектра
+        const d = a - 2 * db + c, shift = isFinite(d) && d < 0 ? 0.5 * (a - c) / d : 0;
+        peaks.push({ freq: (i + shift) * binHz, db });
       }
     }
-
-    // Сортируем пики по силе (децибелам)
     peaks.sort((a, b) => b.db - a.db);
-
-    // Берем до 7 наиболее проявленных частот
     const top7 = peaks.slice(0, 7);
 
     if (top7.length > 0) {
-      state.voices = top7.map(p => ({
-        freq: Math.round(p.freq * 10000) / 10000,
-        amp: Math.round(p.amp * 1000) / 1000
-      }));
-
-      renderVoices();
+      const top = top7[0].db;
+      state.voices = top7.map(p => {
+        const amp = fromMic ? Math.max(0.05, Math.pow(10, (p.db - top) / 20))
+                            : Math.min(1, Math.max(0.1, Math.pow(10, (p.db + 60) / 40)));
+        return { freq: Math.round(p.freq * 10000) / 10000, amp: Math.round(amp * 1000) / 1000 };
+      });
       render();
-
-      const bulkStr = state.voices.map(v => `${v.freq.toFixed(4)}, ${v.amp.toFixed(3)}`).join('; ');
-      bulkInput.value = bulkStr;
+      // список и строка обновляются 4 раза в секунду: перестройка страницы на каждом кадре тормозила фигуру
+      if (performance.now() - lastListUpdate > 250) showLiveVoices();
     }
-    const maxDb = peaks.length ? peaks[0].db : -100;
-    return Math.max(0, Math.min(1, (maxDb + 90) / 70));
+    return top7.length;
   }
 
-  function updateFileProgress() {
-    // Обновление прогресс-бара
-    const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
-    if (elapsed >= audioDuration) {
-      stopFileAudio();
-      audioPauseOffset = 0;
-      audioProgress.value = 0;
-      audioCurrTime.textContent = '0:00';
-    } else {
-      if (!isDraggingSlider) {
-        audioProgress.value = (elapsed / audioDuration) * 1000;
-        audioCurrTime.textContent = formatTime(elapsed);
-      }
-      analysisAnimId = requestAnimationFrame(processAudioAnalysisFrame);
-    }
+  let lastListUpdate = 0;
+  function showLiveVoices() {
+    lastListUpdate = performance.now();
+    renderVoices();
+    bulkInput.value = state.voices.map(v => `${v.freq.toFixed(4)}, ${v.amp.toFixed(3)}`).join('; ');
   }
 
   /* ---------- Микрофон: анализ входящего звука ---------- */
-  let micStream = null, micSource = null, micAnalyser = null, micAnimId = null;
+  let micStream = null, micSource = null, micAnalyser = null, micAnimId = null, micStarting = false;
   const micBtn = document.getElementById('micBtn');
   const micStatus = document.getElementById('micStatus');
   const micLevel = document.getElementById('micLevel');
 
   async function startMic() {
+    if (micStarting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       micStatus.textContent = 'микрофон недоступен в этом браузере';
       return;
     }
     // синтез и файл выключаем: иначе пластина «слушала» бы сама себя
-    if (isPlaying) {
-      isPlaying = false;
-      playBtn.textContent = '▶';
-      playBtn.style.background = 'var(--accent)';
-      playBtn.style.color = '#000';
-      stopAudio();
-    }
-    if (isFilePlaying) {
-      const elapsed = audioPauseOffset + (audioCtx.currentTime - audioStartTime) * currentPlaybackRate;
-      audioPauseOffset = Math.min(elapsed, audioDuration);
-      stopFileAudio();
-    }
+    stopSynth();
+    if (isFilePlaying) stopFileAudio();
+    micStarting = true;
     try {
       micStatus.textContent = 'запрос доступа…';
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
     } catch (err) {
-      micStream = null;
+      stopMic();
       micStatus.textContent = 'нет доступа к микрофону';
       return;
+    } finally {
+      micStarting = false;
     }
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
     micSource = audioCtx.createMediaStreamSource(micStream);
     micAnalyser = audioCtx.createAnalyser();
-    micAnalyser.fftSize = 8192;                 // точнее по частоте, чем для файла
-    micAnalyser.smoothingTimeConstant = 0.8;
+    micAnalyser.fftSize = 8192;
+    micAnalyser.smoothingTimeConstant = 0.5;    // больше — фигура заметно отстаёт от звука
     micSource.connect(micAnalyser);             // в колонки НЕ подключаем (без обратной связи)
     micBtn.classList.add('on');
     micBtn.textContent = '⏹ Микрофон';
-    const track = micStream.getAudioTracks()[0];
-    micStatus.textContent = 'слушаю' + (track && track.label ? ': ' + track.label : '');
-    const loop = () => {
+
+    const wave = new Float32Array(2048);        // последние ~45 мс: уровень без задержки
+    let lastRun = 0, lastSignal = performance.now(), lastHeard = 0;
+    const loop = (now) => {
       if (!micAnalyser) return;
-      const level = extractVoices(micAnalyser);
-      micLevel.style.width = Math.round(level * 100) + '%';
       micAnimId = requestAnimationFrame(loop);
+      if (now - lastRun < 30) return;
+      lastRun = now;
+      const full = micWave(micAnalyser);
+      wave.set(full.subarray(full.length - wave.length));
+      let sum = 0;
+      for (let i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
+      const db = 10 * Math.log10(sum / wave.length + 1e-12);
+      micLevel.style.width = Math.round(Math.max(0, Math.min(1, (db + 85) / 65)) * 100) + '%';
+      const t = performance.now();
+      if (sum > 0) lastSignal = t;
+      if (extractVoices(micAnalyser, true)) lastHeard = t;
+      const text = t - lastSignal > 2000 ? 'нет сигнала: микрофон занят другой программой?'
+        : t - lastHeard > 700 ? 'тихо, жду звук' : 'слушаю';
+      if (micStatus.textContent !== text) micStatus.textContent = text;
     };
     micAnimId = requestAnimationFrame(loop);
+  }
+
+  let micBuf = null;
+  function micWave(analyser) {
+    if (!micBuf || micBuf.length !== analyser.fftSize) micBuf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(micBuf);
+    return micBuf;
   }
 
   function stopMic() {
@@ -702,6 +813,7 @@
     micAnimId = null;
     if (micSource) { try { micSource.disconnect(); } catch (e) {} }
     if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (micAnalyser) showLiveVoices();
     micStream = micSource = micAnalyser = null;
     micBtn.classList.remove('on');
     micBtn.textContent = '🎤 Микрофон';
@@ -782,16 +894,20 @@
         }
       }
     } else {
-      const j = JZ[m][n-1];
+      // J_m считается один раз по радиусу, cos(mθ) — рекуррентно из cosθ = x/r: новая мода без заметной паузы
+      const j = JZ[m][n-1], STEPS = 2048, radial = new Float32Array(STEPS + 2);
+      for (let k=0;k<STEPS+2;k++) radial[k] = besselJ(m, j * k / STEPS);
       for (let j_y=0;j_y<GRID;j_y++){
         const dy=(j_y-half)*invHalf;
         for (let i=0;i<GRID;i++){
           const dx=(i-half)*invHalf;
           const r = Math.sqrt(dx*dx+dy*dy);
-          if (r > 1) { field[j_y*GRID+i] = 0; continue; }
-          
-          const theta = Math.atan2(dy, dx);
-          field[j_y*GRID+i] = besselJ(m, j * r) * Math.cos(m * theta);
+          if (r > 1) continue;
+          const c = dx / r;             // r > 0: центр сетки лежит между точками
+          let c0 = 1, c1 = c;
+          for (let k=1;k<m;k++){ const c2 = 2*c*c1 - c0; c0 = c1; c1 = c2; }
+          const x = r * STEPS, k0 = Math.floor(x);
+          field[j_y*GRID+i] = (radial[k0] + (radial[k0+1] - radial[k0]) * (x - k0)) * (m === 0 ? 1 : c1);
         }
       }
     }
@@ -800,6 +916,9 @@
 
   /* ---------- Рендер ---------- */
   
+  const uRms = new Float32Array(GRID*GRID);
+  const HIST = 8192, hist = new Uint32Array(HIST);
+
   function render() {
     const N = GRID*GRID;
     
@@ -820,40 +939,32 @@
       });
     }
 
-    const uRms = new Float32Array(N);
+    uRms.fill(0);
+    const byField = new Map();                // голоса с одной модой складываются в одно слагаемое
+    for (const md of modesData) byField.set(md.field, (byField.get(md.field) || 0) + md.amp * md.amp);
+    byField.forEach((a2, field) => {
+      for (let idx=0; idx<N; idx++) uRms[idx] += a2 * field[idx] * field[idx];
+    });
     let maxU = 0;
-    
     for (let idx=0; idx<N; idx++){
-      let u2 = 0;
-      for (const md of modesData) {
-        const phi = md.field[idx];
-        u2 += (md.amp * md.amp) * (phi * phi);
-      }
-      const val = Math.sqrt(u2);
-      uRms[idx] = val;
+      const val = uRms[idx] = Math.sqrt(uRms[idx]);
       if (val > maxU) maxU = val;
     }
-    
     if (maxU === 0) maxU = 1;
 
+    // Порог eps, при котором песком покрыта заданная доля пластины: по гистограмме u/(0.5+шум) за один проход
     const targetSandCount = Math.floor(validCount * state.sandRatio);
-    let eps = 0.05; 
-
+    let eps = 0.05;
     if (targetSandCount > 0 && validCount > 0) {
-      let low = 0, high = 1;
-      for (let iter = 0; iter < 20; iter++) {
-        const mid = (low + high) / 2;
-        let count = 0;
-        for (let k = 0; k < validIndices.length; k++) {
-          const idx = validIndices[k];
-          const u = uRms[idx] / maxU;
-          const localThreshold = mid * (0.5 + noiseMask[idx]);
-          if (u < localThreshold) count++;
-        }
-        if (count > targetSandCount) high = mid;
-        else low = mid;
+      hist.fill(0);
+      for (let idx=0; idx<N; idx++) {
+        if (!inside[idx]) continue;
+        const q = uRms[idx] / maxU / (0.5 + noiseMask[idx]);
+        if (q < 1) hist[Math.floor(q * HIST)]++;
       }
-      eps = (low + high) / 2;
+      let k = 0, count = 0;
+      while (k < HIST && count + hist[k] <= targetSandCount) count += hist[k++];
+      eps = k < HIST ? (k + (targetSandCount - count) / hist[k]) / HIST : 1;
     }
 
     const data = imgData.data;
@@ -883,13 +994,7 @@
         b = bgColor[2] + (bestRgb[2] - bgColor[2]) * glow;
       }
 
-      if (state.shape === 'circle') {
-        const x = idx % GRID - (GRID-1)/2;
-        const y = Math.floor(idx / GRID) - (GRID-1)/2;
-        if (x*x + y*y > Math.pow((GRID-1)/2, 2)) {
-          r = bgColor[0]; g = bgColor[1]; b = bgColor[2];
-        }
-      }
+      if (!inside[idx]) { r = bgColor[0]; g = bgColor[1]; b = bgColor[2]; }
 
       const p = idx*4;
       data[p] = r; data[p+1] = g; data[p+2] = b; data[p+3] = 255;
@@ -1114,7 +1219,6 @@
 
   shapeEl.addEventListener('change', ()=>{ 
     state.shape = shapeEl.value; 
-    fieldCache.clear();
     updateValidIndices(); 
     renderVoices(); 
     render(); 
