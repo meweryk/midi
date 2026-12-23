@@ -43,20 +43,6 @@
   html[data-mw-page="index"] #oscilloscopeCanvas { height: clamp(130px, 26vh, 240px); }
   html[data-mw-page="index"] #lissajousCanvas { height: clamp(200px, calc(74vh - 190px), 560px); }
 
-  /* ---------- Аудиоплеер с осциллографом ---------- */
-  html[data-mw-page="processorG"] .container {
-    max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    grid-template-rows: repeat(12, auto) 1fr; column-gap: 28px; align-items: start;
-  }
-  html[data-mw-page="processorG"] .container > * { grid-column: 1; }
-  /* визуализация видна всегда (до загрузки файла — пустой экран), справа и не уезжает */
-  html[data-mw-page="processorG"] #visualizer {
-    display: block !important; grid-column: 2; grid-row: 1 / -1; margin: 0;
-    position: sticky; top: var(--mw-sticky); height: clamp(320px, calc(100vh - 150px), 680px);
-    background: #000; border-radius: 12px; overflow: hidden;
-  }
-  html[data-mw-page="processorG"] .playlist { max-height: min(420px, calc(100vh - 480px)); min-height: 120px; }
-
   /* ---------- Колокольный звон ---------- */
   html[data-mw-page="kolokol0018"] body { max-width: var(--mw-wide); padding: 5px 16px; }
   html[data-mw-page="kolokol0018"] .container-fluid {

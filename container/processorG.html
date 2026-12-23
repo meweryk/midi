@@ -28,236 +28,116 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         
-        body {
-            background: var(--bg);
-            color: white;
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
+        /* Плеер занимает экран целиком: название — вид — кнопки снизу. Страница не прокручивается. */
+        body { background: var(--bg); color: #fff; min-height: 100vh; padding: 0 8px 8px; }
         .container {
-            width: 100%;
-            max-width: 500px;
-            background: var(--panel);
-            border-radius: 16px;
-            padding: 25px;
-            margin-top: 20px;
-            position: relative;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 720px; margin: 0 auto; position: relative; display: flex; flex-direction: column; gap: 8px;
+            height: calc(100vh - var(--mw-bar, 46px) - 14px); height: calc(100dvh - var(--mw-bar, 46px) - 14px);
         }
-        
-        .header {
-            text-align: center;
-            margin-bottom: 25px;
+        .track { display: flex; align-items: center; gap: 10px; padding: 0 4px; flex: none; }
+        .track-text { flex: 1; min-width: 0; }
+        .track-name { font-size: 15px; font-weight: 600; line-height: 1.25; color: #DBD09A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-meta { font-size: 12px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-meta.bad { color: #ff8a8a; white-space: normal; }
+        .track { flex-wrap: wrap; row-gap: 4px; }
+        /* характеристики файла: одна строка «подпись над значением» на всю ширину */
+        .track-info { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 4px 6px; margin: 0; }
+        .track-info[hidden], .track-meta[hidden] { display: none; }
+        .track-info dt { font-size: 10px; line-height: 1.3; color: var(--muted); font-weight: 400; }
+        .track-info dd { margin: 0; font-size: 12.5px; line-height: 1.3; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+        .visualizer { flex: 1 1 0; min-height: 0; position: relative; display: flex; flex-direction: column; background: #000; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+        .visualizer canvas { display: block; width: 100%; min-width: 0; min-height: 0; }
+        #lissajousCanvas { flex: 2.2 1 0; }
+        #oscilloscopeCanvas { flex: 1 1 0; border-top: 1px solid rgba(255,255,255,.12); }
+        .quality-indicator { position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%; background: #888; box-shadow: 0 0 8px rgba(0,0,0,.5); transition: background .3s; }
+        .chips { position: absolute; top: 8px; left: 8px; right: 36px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+        .tune-message, .save-status { font-size: 12px; color: var(--accent); padding: 5px 10px; background: rgba(42,18,72,.88); border: 1px solid var(--line); border-radius: 14px; }
+        .save-status { display: none; }
+        .upload-area { position: absolute; inset: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 16px;
+            border: 2px dashed var(--line-2); border-radius: 10px; background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: 13px; }
+        .upload-area b { font-size: 17px; font-weight: 600; color: #DBD09A; }
+        .container.has-track .upload-area { display: none; }
+        .container.drop .visualizer { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+        .dock { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 12px 12px; display: grid; gap: 10px; }
+        .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .progress span { min-width: 34px; text-align: center; }
+        #seek { flex: 1; min-width: 0; height: 24px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+        .btn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .control-btn, .tool-btn { border: 0; color: #fff; background: var(--panel-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0; position: relative; }
+        .control-btn { width: 46px; height: 46px; border-radius: 50%; font-size: 17px; flex: none; }
+        .control-btn.play-btn { width: 60px; height: 60px; font-size: 22px; background: var(--line-2); }
+        .tool-btn { height: 40px; min-width: 44px; padding: 0 12px; border-radius: 20px; font-size: 14px; }
+        .tool-btn.grow { flex: 1; white-space: nowrap; }
+        .control-btn:disabled, .tool-btn:disabled { opacity: .45; cursor: default; }
+        .tool-btn[aria-pressed="true"], .control-btn[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--accent) inset; color: var(--accent); }
+        .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #1a0b2e; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+        .badge[hidden] { display: none; }
+
+        /* Плейлист: на телефоне выезжает снизу, на компьютере открывается колонкой справа */
+        .pl-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1040; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+        .playlist { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1041; max-width: 720px; margin: 0 auto; max-height: 65vh; display: flex; flex-direction: column;
+            background: var(--panel); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+            transform: translateY(105%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
+        .pl-open .playlist { transform: none; visibility: visible; }
+        .pl-open .pl-scrim { opacity: 1; visibility: visible; }
+        .playlist-header { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+        .playlist-title { flex: 1; font-size: 15px; font-weight: 600; color: var(--accent); }
+        .playlist-header .tool-btn { height: 36px; min-width: 40px; }
+        #playlistItems { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; align-content: start; }
+        .playlist-item { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.04); min-width: 0; }
+        .playlist-item.active { background: rgba(223,160,255,.18); box-shadow: 3px 0 0 var(--accent) inset; }
+        .playlist-item-info { flex: 1; min-width: 0; }
+        .playlist-item-name { font-size: 14px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .playlist-item-size { font-size: 11px; color: var(--muted); }
+        .playlist-item.failed .playlist-item-size { color: #ff8a8a; }
+        .remove-btn { background: none; border: 0; box-shadow: none; color: #ff8a8a; width: 40px; height: 40px; flex: none; font-size: 15px; cursor: pointer; }
+        .playlist-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+
+        .secondary-btn { background: none; color: var(--text); border: 1px solid var(--line-2); padding: 10px 20px; border-radius: 50px; cursor: pointer; font-size: 14px; }
+
+        @media (pointer: coarse) { .upload-area span { display: none; } }
+        .modal input[type="number"] { padding-left: 4px; padding-right: 4px; -moz-appearance: textfield; appearance: textfield; }
+        .modal input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+        /* Телефон боком: вид слева, кнопки справа */
+        @media (max-height: 520px) and (orientation: landscape) {
+            .container { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 384px; grid-template-rows: auto 1fr; }
+            .visualizer { grid-column: 1; grid-row: 1 / -1; }
+            .track { grid-column: 2; grid-row: 1; }
+            .dock { grid-column: 2; grid-row: 2; align-self: end; }
         }
-        
-        h1 {
-            font-size: 24px;
-            color: var(--accent);
-            font-weight: 500;
-            letter-spacing: 1px;
+        @media (max-width: 350px) {
+            .dock { padding: 8px 8px 10px; }
+            .btn-row { gap: 5px; }
+            .control-btn { width: 42px; height: 42px; }
+            .control-btn.play-btn { width: 54px; height: 54px; }
+            .tool-btn { min-width: 38px; padding: 0 7px; font-size: 13px; gap: 4px; }
+            .track-info dt { font-size: 9px; }
+            .track-info dd { font-size: 11px; }
         }
-        
-        .upload-area {
-            border: 2px dashed var(--line);
-            border-radius: 12px;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 25px;
-            cursor: pointer;
-            transition: all 0.3s;
-            background: rgba(255, 255, 255, 0.03);
+        @media (min-width: 1100px) {
+            .container { max-width: 1500px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
+            .track, .dock { grid-column: 1 / -1; }
+            .track-name { font-size: 17px; }
+            .track { flex-wrap: nowrap; gap: 24px; }
+            .track-info { flex: none; gap: 22px; }
+            .track-info dt { font-size: 11px; }
+            .track-info dd { font-size: 14px; }
+            .visualizer { grid-column: 1; flex-direction: row; }
+            #lissajousCanvas { width: auto; flex: 1 1 0; }
+            #oscilloscopeCanvas { width: auto; flex: 1.2 1 0; border-top: 0; border-left: 1px solid rgba(255,255,255,.12); }
+            .visualizer canvas { height: 100%; }
+            .pl-scrim { display: none; }
+            .playlist { position: static; grid-column: 2; grid-row: 2; width: 360px; max-height: none; margin: 0; min-height: 0; border: 1px solid var(--line); border-radius: 14px; transform: none; display: none; padding: 10px; }
+            .pl-open .playlist { display: flex; }
+            .dock { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 22px; padding: 10px 18px; }
+            .progress { order: 2; }
+            .btn-row.tools { order: 3; }
+            .tool-btn.grow { flex: none; }
         }
-        
-        .upload-area:hover {
-            background: rgba(223, 160, 255, 0.05);
-            border-color: var(--accent);
-        }
-        
-        .upload-area i {
-            font-size: 28px;
-            color: var(--accent);
-            margin-bottom: 15px;
-            display: block;
-        }
-        
-        .upload-area h3 {
-            font-size: 18px;
-            font-weight: 500;
-            margin-bottom: 5px;
-            color: #DBD09A;
-        }
-        
-        .upload-area p {
-            font-size: 14px;
-            color: var(--muted);
-        }
-        
-        .player-controls {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 15px;
-            margin-top: 15px;
-            margin-bottom: 25px;
-        }
-        
-        .control-btn {
-            background: var(--panel-2);
-            color: white;
-            border: none;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            transition: all 0.3s;
-        }
-        
-        .control-btn:disabled {
-            background: #333344;
-            cursor: not-allowed;
-            opacity: 0.5;
-        }
-        
-        .control-btn.play-btn {
-            width: 50px;
-            height: 50px;
-            background: var(--accent);
-            font-size: 18px;
-        }
-        
-        .control-btn.play-btn:hover:not(:disabled) {
-            background: #7d3cb0;
-            transform: scale(1.05);
-        }
-        
-        .control-btn:hover:not(:disabled) {
-            background: var(--line);
-        }
-        
-        .secondary-btn {
-            background: none;
-            color: var(--muted);
-            border: 1px solid var(--line);
-            padding: 10px 20px;
-            border-radius: 50px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-        
-        .secondary-btn:hover:not(:disabled) {
-            background: rgba(223, 160, 255, 0.1);
-            color: var(--accent);
-            border-color: var(--accent);
-        }
-        
-        .secondary-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        
-        .progress-container {
-            width: 100%;
-            margin: 20px 0;
-            display: none;
-            position: relative;
-        }
-        
-        .time-display {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            color: var(--muted);
-            margin-bottom: 5px;
-        }
-        
-        .progress-bar-bg {
-            width: 100%;
-            height: 5px;
-            background: var(--panel-2);
-            border-radius: 3px;
-            overflow: hidden;
-        }
-        
-        .progress-bar {
-            height: 100%;
-            background: var(--accent);
-            width: 0%;
-            border-radius: 3px;
-            transition: width 0.1s;
-        }
-        
-        .phase-indicator {
-            text-align: center;
-            margin: 10px 0 20px;
-            font-size: 14px;
-            color: var(--accent);
-            padding: 8px 15px;
-            background: rgba(223, 160, 255, 0.1);
-            border-radius: 50px;
-            display: none;
-        }
-        
-        .visualizer {
-            height: 400px;
-            width: 100%;
-            margin: 20px 0;
-            position: relative;
-            display: none;
-        }
-        
-        #lissajousCanvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 50%;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 8px 8px 0 0;
-        }
-        
-        #oscilloscopeCanvas {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 50%;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 0 0 8px 8px;
-        }
-        
-        .file-info {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 12px;
-            padding: 15px;
-            margin-top: 15px;
-            display: none;
-        }
-        
-        .info-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        
-        .info-label {
-            color: var(--muted);
-        }
-        
-        .info-value {
-            font-weight: 500;
-        }
-        
+
         .modal {
             display: none;
             position: fixed;
@@ -481,151 +361,6 @@
             font-size: 14px;
         }
         
-        .playlist {
-            margin-top: 15px;
-            max-height: 200px;
-            overflow-y: auto;
-            border-radius: 12px;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 10px;
-            display: none;
-        }
-        
-        .playlist-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .playlist-title {
-            font-size: 16px;
-            color: var(--accent);
-        }
-        
-        .clear-playlist {
-            background: none;
-            border: none;
-            color: #ff6b6b;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        
-        .playlist-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 12px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 8px;
-            margin-bottom: 8px;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        
-        .playlist-item:hover {
-            background: rgba(223, 160, 255, 0.1);
-        }
-        
-        .playlist-item.active {
-            background: rgba(223, 160, 255, 0.2);
-            border-left: 3px solid var(--accent);
-        }
-        
-        .playlist-item-info {
-            flex: 1;
-            overflow: hidden;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-        }
-        
-        .playlist-item-name {
-            font-size: 14px;
-        }
-        
-        .playlist-item-size {
-            font-size: 12px;
-            color: var(--muted);
-        }
-        
-        .playlist-item-status {
-            margin-left: 10px;
-            font-size: 12px;
-            color: var(--accent);
-        }
-        
-        .remove-btn {
-            background: none;
-            border: none;
-            color: #ff6b6b;
-            cursor: pointer;
-            font-size: 14px;
-            margin-left: 10px;
-        }
-        
-        .save-btn {
-            background: linear-gradient(45deg, var(--accent), #8c6bff);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 50px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.3s;
-            margin-top: 10px;
-        }
-        
-        .save-btn:hover:not(:disabled) {
-            background: linear-gradient(45deg, #7d3cb0, #7c5bff);
-            transform: scale(1.05);
-        }
-        
-        .save-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            background: var(--line);
-        }
-        
-        .save-status {
-            text-align: center;
-            margin-top: 10px;
-            font-size: 14px;
-            color: var(--accent);
-            display: none;
-        }
-        
-        .quality-indicator {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #888888;
-            box-shadow: 0 0 8px rgba(0,0,0,0.5);
-            transition: background 0.3s;
-            z-index: 10;
-        }
-        
-        .tune-message {
-            text-align: center;
-            font-size: 12px;
-            color: var(--accent);
-            margin-top: 5px;
-            margin-bottom: 5px;
-            padding: 4px 8px;
-            background: rgba(223, 160, 255, 0.1);
-            border-radius: 20px;
-            display: inline-block;
-        }
-        
-        .tune-container {
-            text-align: center;
-            margin: 5px 0;
-        }
-        
         @keyframes loadingAnim {
             0% { width: 0%; margin-left: 0%; }
             50% { width: 80%; margin-left: 10%; }
@@ -642,36 +377,14 @@
         }
         
         @media (max-width: 600px) {
-            .container {
-                padding: 20px 15px;
-            }
-            
-            .player-controls {
-                gap: 10px;
-            }
-            
-            .control-btn {
-                width: 46px;
-                height: 46px;
-            }
-            
-            .control-btn.play-btn {
-                width: 46px;
-                height: 46px;
-            }
-            
             .modal-content {
                 padding: 20px 15px;
-            }
-            
-            .visualizer {
-                height: 350px;
             }
         }
         
         .custom-toast {
             position: fixed;
-            bottom: 30px;
+            bottom: 170px;
             left: 50%;
             transform: translateX(-50%);
             background: var(--panel);
@@ -695,9 +408,6 @@
             100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
         }
     
-        /* кнопка воспроизведения: светлый текст на фиолетовом */
-        .control-btn.play-btn { background: var(--line-2); color: #fff; }
-        .control-btn.play-btn:hover:not(:disabled) { background: #7d3cb0; }
     </style>
     <script src="../splash.js"></script>
     <script src="../native.js"></script>
@@ -705,77 +415,65 @@
     <link rel="stylesheet" href="../desktop.css">
 </head>
 <body>
-    <div class="container">
-        
-        <div class="upload-area" id="uploadArea">
-            <i>🎵</i>
-            <h3>Перетащите или выберите аудиофайлы</h3>
-            <p>Поддерживаются MP3 и WAV файлы</p>
-            <input type="file" id="fileInput" accept="audio/*" style="display:none" multiple>
-        </div>
-        
-        <!-- НОВАЯ СТРОКА КНОПОК В ТРИ РЯДОМ -->
-        <div style="display: flex; justify-content: center; gap: 15px; margin: 15px 0; flex-wrap: wrap;">
-            <button id="bavsaAnalyzeBtn" class="save-btn">
-                <i class="fas fa-chart-line"></i>
-            </button>
-            <button id="saveBtn" class="save-btn" disabled>
-                <i class="fas fa-download"></i> WAV
-            </button>
-        </div>
-        
-        <div id="tuneMessageContainer" class="tune-container"></div>
-        <div id="saveStatus" class="save-status">
-            <i class="fas fa-spinner fa-spin"></i> Идёт обработка...
-        </div>
-        
-        <div class="player-controls">
-            <button id="playBtn" class="control-btn play-btn" disabled title="Играть">
-                <i class="fas fa-play"></i>
-            </button>
-            <button id="stopBtn" class="control-btn" disabled title="Стоп">
-                <i class="fas fa-stop"></i>
-            </button>
-            <button id="phaseBtn" class="secondary-btn" disabled>Применить сдвиг</button>
-            <button id="settingsBtn" class="control-btn" title="Настройки">
-                <i class="fas fa-cog"></i>
-            </button>
-            <button id="infoBtn" class="control-btn" title="Информация">
-                <i class="fas fa-info"></i>
-            </button>
-        </div>
-        
-        <div class="phase-indicator" id="phaseInfo">
-            <i class="fas fa-wave-square"></i> Активен 90° фазовый сдвиг между каналами
-        </div>
-        
-        <div class="progress-container" id="progressContainer">
-            <div class="time-display">
-                <span id="currentTime">0:00</span>
-                <span id="totalTime">0:00</span>
+    <div class="container" id="player">
+
+        <div class="track">
+            <div class="track-text">
+                <div class="track-name" id="trackName">Файл не выбран</div>
+                <div class="track-meta" id="trackMeta">MP3, WAV, M4A, OGG, FLAC</div>
             </div>
-            <div class="progress-bar-bg">
-                <div class="progress-bar" id="progressBar"></div>
-            </div>
+            <button id="addFilesBtn" class="tool-btn" title="Добавить файлы"><i class="fas fa-plus"></i> Файлы</button>
+            <dl class="track-info" id="trackInfo" hidden></dl>
+            <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.mp4,.aac,.ogg,.oga,.flac" hidden multiple>
         </div>
-        
+
         <div class="visualizer" id="visualizer">
             <canvas id="lissajousCanvas"></canvas>
             <canvas id="oscilloscopeCanvas"></canvas>
             <div id="qualityIndicator" class="quality-indicator" title="Качество фазового сдвига"></div>
+            <div class="chips">
+                <div id="tuneMessageContainer"></div>
+                <div id="saveStatus" class="save-status"></div>
+            </div>
+            <button type="button" class="upload-area" id="uploadArea">
+                <b>Выберите аудиофайлы</b>
+                <span>или перетащите их сюда</span>
+            </button>
         </div>
-        
-        <div class="playlist" id="playlist">
+
+        <div class="playlist" id="playlist" role="dialog" aria-label="Плейлист">
             <div class="playlist-header">
-                <div class="playlist-title">Плейлист</div>
-                <button class="clear-playlist" id="clearPlaylist">
-                    <i class="fas fa-trash"></i> Очистить
-                </button>
+                <div class="playlist-title" id="playlistTitle">Плейлист</div>
+                <button class="tool-btn" id="plAddBtn" title="Добавить файлы"><i class="fas fa-plus"></i></button>
+                <button class="tool-btn" id="clearPlaylist" title="Очистить плейлист"><i class="fas fa-trash"></i></button>
+                <button class="tool-btn" id="closePlaylist" title="Закрыть"><i class="fas fa-times"></i></button>
             </div>
             <div id="playlistItems"></div>
         </div>
 
-        
+        <div class="dock">
+            <div class="progress">
+                <span id="currentTime">0:00</span>
+                <input type="range" id="seek" min="0" max="1000" value="0" step="1" disabled aria-label="Перемотка">
+                <span id="totalTime">0:00</span>
+            </div>
+            <div class="btn-row">
+                <button id="playlistBtn" class="control-btn" title="Плейлист" aria-expanded="false"><i class="fas fa-list-ul"></i><span class="badge" id="playlistCount" hidden></span></button>
+                <button id="prevBtn" class="control-btn" disabled title="Предыдущий"><i class="fas fa-step-backward"></i></button>
+                <button id="playBtn" class="control-btn play-btn" disabled title="Играть"><i class="fas fa-play"></i></button>
+                <button id="nextBtn" class="control-btn" disabled title="Следующий"><i class="fas fa-step-forward"></i></button>
+                <button id="stopBtn" class="control-btn" disabled title="Стоп"><i class="fas fa-stop"></i></button>
+            </div>
+            <div class="btn-row tools">
+                <button id="phaseBtn" class="tool-btn grow" disabled aria-pressed="false" title="Сдвиг фазы 90° между каналами">Сдвиг 90°</button>
+                <button id="bavsaAnalyzeBtn" class="tool-btn" disabled title="Анализ спектра"><i class="fas fa-chart-line"></i></button>
+                <button id="saveBtn" class="tool-btn" disabled title="Сохранить WAV"><i class="fas fa-download"></i> WAV</button>
+                <button id="settingsBtn" class="tool-btn" title="Настройки"><i class="fas fa-cog"></i></button>
+                <button id="infoBtn" class="tool-btn" title="Информация"><i class="fas fa-info"></i></button>
+            </div>
+        </div>
+        <div class="pl-scrim" id="plScrim"></div>
+
         <div class="modal" id="settingsModal">
             <div class="modal-content">
                 <button class="close-modal" id="closeSettings">
@@ -1058,11 +756,9 @@
         const stopBtn = document.getElementById('stopBtn');
         const visualizer = document.getElementById('visualizer');
         
-        const progressContainer = document.getElementById('progressContainer');
-        const progressBar = document.getElementById('progressBar');
+        const seek = document.getElementById('seek');
         const currentTime = document.getElementById('currentTime');
         const totalTime = document.getElementById('totalTime');
-        const phaseInfo = document.getElementById('phaseInfo');
         const settingsBtn = document.getElementById('settingsBtn');
         const infoBtn = document.getElementById('infoBtn');
         const playlist = document.getElementById('playlist');
@@ -1075,6 +771,7 @@
         const applySettingsBtn = document.getElementById('applySettingsBtn');
         const resetSettingsBtn = document.getElementById('resetSettingsBtn');
         const saveBtn = document.getElementById('saveBtn');
+        const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
         const saveStatus = document.getElementById('saveStatus');
         const qualityIndicator = document.getElementById('qualityIndicator');
         const tuneMessageContainer = document.getElementById('tuneMessageContainer');
@@ -1124,7 +821,6 @@
         let playlistData = [];
         let currentTrackIndex = -1;
         let autoPlayNext = false;
-        let isEnded = false;
         
         // ===== ФУНКЦИЯ АНАЛИЗА КАЧЕСТВА ФАЗОВОГО СДВИГА =====
         function analyzePhaseQuality(leftData, rightData, samples) {
@@ -1533,8 +1229,7 @@
             if (originalQuality > 90) {
                 if (phaseShiftActive) {
                     phaseShiftActive = false;
-                    phaseInfo.style.display = 'none';
-                    phaseBtn.textContent = 'Применить сдвиг';
+                    phaseBtn.setAttribute('aria-pressed', 'false');
                     if (isPlaying) {
                         pauseAudio();
                         playAudio();
@@ -1548,8 +1243,7 @@
             
             const wasActive = phaseShiftActive;
             phaseShiftActive = !phaseShiftActive;
-            phaseInfo.style.display = phaseShiftActive ? 'inline-block' : 'none';
-            phaseBtn.textContent = phaseShiftActive ? 'Убрать сдвиг' : 'Применить сдвиг';
+            phaseBtn.setAttribute('aria-pressed', phaseShiftActive ? 'true' : 'false');
             
             if (phaseShiftActive && audioBuffer) {
                 if (currentTrackIndex !== -1 && playlistData[currentTrackIndex]?.optimizedDelay !== null && playlistData[currentTrackIndex]?.optimizedDelay !== undefined) {
@@ -1560,9 +1254,10 @@
                     delayValue.textContent = (savedDelay * 1000).toFixed(1);
                     console.log(`Используем сохранённую задержку: ${(savedDelay * 1000).toFixed(1)} мс`);
                 } else {
+                    const tuned = playlistData[currentTrackIndex];   // пока подбираем, трек может смениться
                     await autoTuneDelay();
-                    if (currentTrackIndex !== -1 && playlistData[currentTrackIndex]) {
-                        playlistData[currentTrackIndex].optimizedDelay = config.delayCompensation;
+                    if (tuned) {
+                        tuned.optimizedDelay = config.delayCompensation;
                         console.log(`Сохранена задержка для файла: ${(config.delayCompensation * 1000).toFixed(1)} мс`);
                     }
                 }
@@ -1607,162 +1302,210 @@
         leftColorPicker.addEventListener('input', function() { config.leftChannelColor = this.value; });
         rightColorPicker.addEventListener('input', function() { config.rightChannelColor = this.value; });
         
-        function handleFileSelect(e) {
-            const files = e.target.files;
-            if (!files || files.length === 0) return;
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                if (!file.type.match('audio.*')) { alert(`Файл "${file.name}" не является аудиофайлом и будет пропущен`); continue; }
-                playlistData.push({ file: file, analyzed: false, buffer: null, optimizedDelay: null });
-            }
-            playlist.style.display = 'block';
-            updatePlaylist();
-            if (currentTrackIndex === -1) selectTrack(0);
+        /* ---------- файлы и плейлист ---------- */
+        const player = document.getElementById('player');
+        const trackName = document.getElementById('trackName');
+        const trackMeta = document.getElementById('trackMeta');
+        const trackInfo = document.getElementById('trackInfo');
+        function showMeta(text, bad) {
+            trackInfo.hidden = true; trackMeta.hidden = false;
+            trackMeta.textContent = text; trackMeta.classList.toggle('bad', !!bad);
         }
-        
+        const playlistBtn = document.getElementById('playlistBtn');
+        const isWide = () => window.matchMedia('(min-width: 1100px)').matches;
+
+        function setPlaylistOpen(open) {
+            player.classList.toggle('pl-open', open);
+            playlistBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        playlistBtn.addEventListener('click', () => setPlaylistOpen(!player.classList.contains('pl-open')));
+        document.getElementById('closePlaylist').addEventListener('click', () => setPlaylistOpen(false));
+        document.getElementById('plScrim').addEventListener('click', () => setPlaylistOpen(false));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setPlaylistOpen(false); });
+        document.getElementById('addFilesBtn').addEventListener('click', () => fileInput.click());
+        document.getElementById('plAddBtn').addEventListener('click', () => fileInput.click());
+        document.getElementById('prevBtn').addEventListener('click', () => stepTrack(-1));
+        document.getElementById('nextBtn').addEventListener('click', () => stepTrack(1));
+
+        player.addEventListener('dragover', e => { e.preventDefault(); player.classList.add('drop'); });
+        player.addEventListener('dragleave', e => { if (!player.contains(e.relatedTarget)) player.classList.remove('drop'); });
+        player.addEventListener('drop', e => { e.preventDefault(); player.classList.remove('drop'); addFiles(e.dataTransfer.files); });
+
+        function handleFileSelect() {
+            addFiles(Array.from(fileInput.files || []));
+            fileInput.value = '';                    // чтобы тот же файл можно было добавить ещё раз
+        }
+
+        function addFiles(files) {
+            const skipped = [];
+            for (const file of files) {
+                // у части файлов на телефоне тип пустой или video/mp4 (m4a): смотрим и на расширение
+                if (!/^audio\//.test(file.type) && !/\.(mp3|wav|m4a|mp4|aac|ogg|oga|flac)$/i.test(file.name)) { skipped.push(file.name); continue; }
+                playlistData.push({ file, buffer: null, optimizedDelay: null, failed: false });
+            }
+            if (skipped.length) alert('Это не аудиофайлы, они пропущены:\n' + skipped.slice(0, 5).join('\n'));
+            if (!playlistData.length) return;
+            if (isWide() && playlistData.length > 1) setPlaylistOpen(true);
+            if (currentTrackIndex === -1) selectTrack(0); else updatePlaylist();
+        }
+
         function updatePlaylist() {
-            playlistItems.innerHTML = '';
+            const n = playlistData.length;
+            document.getElementById('playlistTitle').textContent = n ? `Плейлист (${n})` : 'Плейлист';
+            const badge = document.getElementById('playlistCount');
+            badge.hidden = n < 1; badge.textContent = n;
+            document.getElementById('prevBtn').disabled = document.getElementById('nextBtn').disabled = n < 2;
+            clearPlaylist.disabled = !n;
+            player.classList.toggle('has-track', n > 0);
+            playlistItems.textContent = '';
+            if (!n) {
+                const empty = document.createElement('div');
+                empty.className = 'playlist-empty'; empty.textContent = 'Пока пусто. Добавьте файлы кнопкой «+».';
+                playlistItems.appendChild(empty);
+                return;
+            }
             playlistData.forEach((track, index) => {
                 const item = document.createElement('div');
-                item.className = `playlist-item ${index === currentTrackIndex ? 'active' : ''}`;
-                item.innerHTML = `
-                    <div class="playlist-item-info">
-                        <div class="playlist-item-name">${escapeHtml(track.file.name)}</div>
-                        <div class="playlist-item-size">${formatFileSize(track.file.size)}</div>
-                    </div>
-                    ${track.analyzed ? '<div class="playlist-item-status"><i class="fas fa-check"></i></div>' : ''}
-                    <button class="remove-btn" data-index="${index}">
-                        <i class="fas fa-times"></i>
-                    </button>
-                `;
-                item.addEventListener('click', () => selectTrack(index));
-                const removeBtn = item.querySelector('.remove-btn');
-                removeBtn.addEventListener('click', (e) => { e.stopPropagation(); removeTrack(index); });
+                item.className = 'playlist-item' + (index === currentTrackIndex ? ' active' : '') + (track.failed ? ' failed' : '');
+                const info = document.createElement('div'); info.className = 'playlist-item-info';
+                const name = document.createElement('div'); name.className = 'playlist-item-name'; name.textContent = track.file.name;
+                const size = document.createElement('div'); size.className = 'playlist-item-size';
+                size.textContent = track.failed ? 'не удалось прочитать' : formatFileSize(track.file.size);
+                info.append(name, size);
+                const del = document.createElement('button');
+                del.className = 'remove-btn'; del.title = 'Убрать из плейлиста'; del.innerHTML = '<i class="fas fa-times"></i>';
+                del.addEventListener('click', e => { e.stopPropagation(); removeTrack(index); });
+                item.addEventListener('click', () => { if (index !== currentTrackIndex) selectTrack(index, isPlaying); });
+                item.append(info, del);
                 playlistItems.appendChild(item);
             });
         }
-        
-        function escapeHtml(str) {
-            return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+
+        function setReady(ready) {
+            for (const b of [playBtn, phaseBtn, stopBtn, saveBtn, bavsaAnalyzeBtn, seek]) b.disabled = !ready;
         }
-        
-        function selectTrack(index) {
+
+        // autoplay: заиграть, как только файл прочитается
+        function selectTrack(index, autoplay = false) {
             if (index < 0 || index >= playlistData.length) return;
             stopAudio();
+            autoPlayNext = autoplay;
             currentTrackIndex = index;
             const track = playlistData[index];
-            uploadArea.innerHTML = `
-                <i>🎵</i>
-                <h3>${escapeHtml(track.file.name)}</h3>
-                <p>${formatFileSize(track.file.size)}</p>
-                ${track.analyzed ? generateFileInfoHTML(track.buffer) : '<p id="analysisStatus">Анализ файла...</p>'}
-                <button id="addFilesBtn" class="secondary-btn" style="margin-top: 10px;">Добавить файлы</button>
-            `;
-            const addBtn = document.getElementById('addFilesBtn');
-            if (addBtn) addBtn.addEventListener('click', () => fileInput.click());
-            if (!track.analyzed) analyzeTrack(index);
-            else {
-                playBtn.disabled = false; phaseBtn.disabled = false; stopBtn.disabled = false; saveBtn.disabled = false;
-                
-                const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
-                if (bavsaAnalyzeBtn) bavsaAnalyzeBtn.disabled = false;
-                
-                visualizer.style.display = 'block'; progressContainer.style.display = 'block'; initVisualizer();
-                totalTime.textContent = formatTime(track.buffer.duration);
-                
-                if (track.optimizedDelay !== null && track.optimizedDelay !== undefined) {
-                    config.delayCompensation = track.optimizedDelay;
-                    delaySlider.value = track.optimizedDelay * 1000;
-                    delayInput.value = track.optimizedDelay * 1000;
-                    delayValue.textContent = (track.optimizedDelay * 1000).toFixed(1);
-                    console.log(`Восстановлена задержка для файла: ${(track.optimizedDelay * 1000).toFixed(1)} мс`);
-                }
+            // в памяти держим звук только текущего файла: пять песен по 5 минут заняли бы около 500 МБ
+            playlistData.forEach((t, i) => { if (i !== index) t.buffer = null; });
+            audioBuffer = track.buffer;
+            trackName.textContent = trackName.title = track.file.name;
+            totalTime.textContent = '0:00';
+            clearCanvases();
+            updatePlaylist();
+            if (track.buffer) trackReady(track);
+            else { setReady(false); showMeta('Читаю файл…'); analyzeTrack(track); }
+        }
+
+        function trackReady(track) {
+            const b = track.buffer, kbps = Math.round(track.file.size * 8 / b.duration / 1000);
+            const rows = [['Время', formatTime(b.duration)], ['Каналы', b.numberOfChannels === 1 ? 'Моно' : 'Стерео'],
+                ['Частота', b.sampleRate.toLocaleString('ru') + ' Гц'], ['Битрейт', kbps + ' кбит/с'],
+                ['Глубина', '32 бит'], ['Размер', formatFileSize(track.file.size)]];
+            trackInfo.textContent = '';
+            for (const [k, v] of rows) {
+                const cell = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+                dt.textContent = k; dd.textContent = v; cell.append(dt, dd); trackInfo.appendChild(cell);
             }
-            updatePlaylist();
+            trackMeta.hidden = true; trackInfo.hidden = false;
+            totalTime.textContent = formatTime(b.duration);
+            audioBuffer = b;
+            setReady(true);
+            if (track.optimizedDelay !== null) {
+                const ms = track.optimizedDelay * 1000;
+                config.delayCompensation = track.optimizedDelay;
+                delaySlider.value = delayInput.value = ms;
+                delayValue.textContent = ms.toFixed(1);
+            }
+            if (autoPlayNext) playAudio();
         }
-        
-        function analyzeTrack(index) {
-            const track = playlistData[index];
-            const reader = new FileReader();
-            reader.onload = function(e) {
+
+        async function analyzeTrack(track) {
+            const current = () => playlistData[currentTrackIndex] === track;
+            try {
+                const data = await track.file.arrayBuffer();
+                if (!current()) return;
                 if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                audioContext.decodeAudioData(e.target.result).then(buffer => {
-                    track.buffer = buffer; track.analyzed = true; track.optimizedDelay = null;
-                    
-                    const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
-                    if (bavsaAnalyzeBtn) bavsaAnalyzeBtn.disabled = false;
-                    
-                    uploadArea.innerHTML = `
-                        <i>🎵</i>
-                        <h3>${escapeHtml(track.file.name)}</h3>
-                        <p>${formatFileSize(track.file.size)}</p>
-                        ${generateFileInfoHTML(buffer)}
-                        <button id="addFilesBtn" class="secondary-btn" style="margin-top: 10px;">Добавить файлы</button>
-                    `;
-                    const addBtn = document.getElementById('addFilesBtn');
-                    if (addBtn) addBtn.addEventListener('click', () => fileInput.click());
-                    playBtn.disabled = false; phaseBtn.disabled = false; stopBtn.disabled = false; saveBtn.disabled = false;
-                    visualizer.style.display = 'block'; progressContainer.style.display = 'block'; initVisualizer();
-                    totalTime.textContent = formatTime(buffer.duration);
-                    updatePlaylist();
-                    if (autoPlayNext) playAudio();
-                }).catch(err => { console.error(err); const statusEl = document.getElementById('analysisStatus'); if (statusEl) { statusEl.textContent = 'Ошибка анализа файла'; statusEl.style.color = '#ff6b6b'; } });
-            };
-            reader.readAsArrayBuffer(track.file);
+                const buffer = await audioContext.decodeAudioData(data);
+                if (!current()) return;              // пока читали, выбрали другой файл
+                track.buffer = buffer; track.failed = false;
+                updatePlaylist();
+                trackReady(track);
+            } catch (err) {
+                console.error(err);
+                track.failed = true;
+                if (!current()) return;
+                updatePlaylist();
+                if (autoPlayNext && playlistData.some(t => !t.failed)) { stepTrack(1); return; }
+                showMeta('Не удалось прочитать файл: формат не поддерживается или не хватило памяти', true);
+            }
         }
-        
-        function removeTrack(index) {
-            if (index === currentTrackIndex) { stopAudio(); resetUploadArea(); }
-            playlistData.splice(index, 1);
-            if (index === currentTrackIndex) {
-                if (playlistData.length > 0) { currentTrackIndex = Math.min(index, playlistData.length - 1); selectTrack(currentTrackIndex); }
-                else { currentTrackIndex = -1; resetUploadArea(); playlist.style.display = 'none'; visualizer.style.display = 'none'; progressContainer.style.display = 'none'; 
-                    const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
-                    if (bavsaAnalyzeBtn) bavsaAnalyzeBtn.disabled = false;
-                }
-            } else if (index < currentTrackIndex) currentTrackIndex--;
+
+        // Соседний файл по кругу; непрочитанные пропускаем
+        function stepTrack(dir) {
+            const n = playlistData.length, play = isPlaying || autoPlayNext;
+            for (let k = 1; k <= n; k++) {
+                const i = (currentTrackIndex + dir * k + n * k) % n;
+                if (!playlistData[i].failed) { selectTrack(i, play); return; }
+            }
+        }
+
+        function resetPlayer() {
+            stopAudio();
+            currentTrackIndex = -1; audioBuffer = null;
+            trackName.textContent = 'Файл не выбран'; trackName.title = '';
+            showMeta('MP3, WAV, M4A, OGG, FLAC');
+            totalTime.textContent = '0:00';
+            setReady(false); clearCanvases();
+            setPlaylistOpen(false);
             updatePlaylist();
         }
-        
-        function clearPlaylistHandler() {
-            playlistData = []; currentTrackIndex = -1; playlist.style.display = 'none'; stopAudio(); resetUploadArea();
-            visualizer.style.display = 'none'; progressContainer.style.display = 'none';
-            const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
-            if (bavsaAnalyzeBtn) bavsaAnalyzeBtn.disabled = false;
+
+        function removeTrack(index) {
+            const was = isPlaying;
+            playlistData.splice(index, 1);
+            if (!playlistData.length) { resetPlayer(); return; }
+            if (index === currentTrackIndex) { selectTrack(Math.min(index, playlistData.length - 1), was); return; }
+            if (index < currentTrackIndex) currentTrackIndex--;
+            updatePlaylist();
         }
-        
-        function resetUploadArea() {
-            uploadArea.innerHTML = `
-                <i>🎵</i>
-                <h3>Перетащите или выберите аудиофайлы</h3>
-                <p>Поддерживаются MP3 и WAV файлы</p>
-                <input type="file" id="fileInput" accept="audio/*" style="display:none" multiple>
-            `;
-            const newFileInput = document.getElementById('fileInput');
-            if (newFileInput) newFileInput.addEventListener('change', handleFileSelect);
-        }
-        
-        function generateFileInfoHTML(buffer) {
-            const track = playlistData[currentTrackIndex];
-            if (!track) return '';
-            const bitrate = (track.file.size * 8) / buffer.duration;
-            return `
-                <div class="file-info-in-upload">
-                    <div class="info-item"><span class="info-label">Длительность:</span><span class="info-value">${formatTime(buffer.duration)}</span></div>
-                    <div class="info-item"><span class="info-label">Каналы:</span><span class="info-value">${buffer.numberOfChannels === 1 ? 'Моно' : 'Стерео'}</span></div>
-                    <div class="info-item"><span class="info-label">Частота дискретизации:</span><span class="info-value">${buffer.sampleRate.toLocaleString()} Гц</span></div>
-                    <div class="info-item"><span class="info-label">Битрейт:</span><span class="info-value">${Math.round(bitrate / 1000)} кбит/с</span></div>
-                    <div class="info-item"><span class="info-label">Битовая глубина:</span><span class="info-value">32-бит</span></div>
-                </div>
-            `;
-        }
-        
+
+        function clearPlaylistHandler() { playlistData = []; resetPlayer(); }
+
+        /* ---------- перемотка ---------- */
+        let seeking = false;
+        seek.addEventListener('input', () => {
+            seeking = true;
+            if (audioBuffer) currentTime.textContent = formatTime(seek.value / 1000 * audioBuffer.duration);
+        });
+        seek.addEventListener('change', () => {
+            seeking = false;
+            if (!audioBuffer) return;
+            const was = isPlaying;
+            if (was) pauseAudio();
+            pausedTime = Math.min(seek.value / 1000 * audioBuffer.duration, Math.max(0, audioBuffer.duration - 0.05));
+            isPaused = true;
+            if (was) playAudio();
+        });
+
+        // Ушли по меню или закрыли вкладку: звук выключается, даже если страница осталась в памяти для «Назад»
+        window.addEventListener('pagehide', () => {
+            autoPlayNext = false;
+            if (isPlaying) pauseAudio();
+            if (audioContext && audioContext.state === 'running') audioContext.suspend().catch(() => {});
+        });
+
         function togglePlayPause() { if (isPlaying) pauseAudio(); else playAudio(); }
         
         function playAudio() {
             if (currentTrackIndex === -1 || !playlistData[currentTrackIndex]?.buffer || !audioContext) return;
             audioBuffer = playlistData[currentTrackIndex].buffer;
-            if (isPaused) { startPlayback(); return; }
             if (audioContext.state === 'suspended') audioContext.resume().then(startPlayback);
             else startPlayback();
         }
@@ -1773,7 +1516,6 @@
             audioSource.buffer = playlistData[currentTrackIndex].buffer;
             const startOffset = isPaused ? pausedTime : 0;
             audioSource.onended = () => { if (isPlaying) handleTrackEnded(); };
-            isEnded = false;
             leftAnalyser = audioContext.createAnalyser(); leftAnalyser.fftSize = 2048; leftAnalyser.smoothingTimeConstant = 0.8;
             rightAnalyser = audioContext.createAnalyser(); rightAnalyser.fftSize = 2048; rightAnalyser.smoothingTimeConstant = 0.8;
             const merger = audioContext.createChannelMerger(2);
@@ -1798,31 +1540,24 @@
             updateProgress(); drawVisualizer();
         }
         
-        function handleTrackEnded() { isEnded = true; stopAudio(); if (playlistData.length > 0) playNextTrack(); }
-        
-        function playNextTrack() {
-            if (playlistData.length === 0) return;
-            const nextIndex = (currentTrackIndex + 1) % playlistData.length;
-            selectTrack(nextIndex);
-            autoPlayNext = true; playAudio();
-        }
+        function handleTrackEnded() { stopAudio(); autoPlayNext = true; stepTrack(1); }
         
         function pauseAudio() {
             if (!isPlaying) return;
             pausedTime = audioContext.currentTime - startTime;
             isPlaying = false; isPaused = true;
-            if (audioSource) audioSource.stop();
+            if (audioSource) { audioSource.onended = null; audioSource.stop(); audioSource = null; }
             cancelAnimationFrame(visualizerAnimationId); cancelAnimationFrame(progressAnimationId);
             playBtn.innerHTML = '<i class="fas fa-play"></i>'; playBtn.classList.remove('playing');
         }
         
         function stopAudio() {
-            if (audioSource) { audioSource.onended = null; audioSource.stop(); }
+            if (audioSource) { audioSource.onended = null; audioSource.stop(); audioSource = null; }
             cancelAnimationFrame(visualizerAnimationId); cancelAnimationFrame(progressAnimationId);
             isPlaying = false; isPaused = false; pausedTime = 0;
-            if (!isEnded) autoPlayNext = false;
+            autoPlayNext = false;
             playBtn.innerHTML = '<i class="fas fa-play"></i>'; playBtn.classList.remove('playing');
-            progressBar.style.width = '0%'; currentTime.textContent = '0:00';
+            seek.value = 0; currentTime.textContent = '0:00';
         }
         
         function applyHilbertTransform(source, merger) {
@@ -1862,18 +1597,25 @@
             return { input: delay, output: delay };
         }
         
+        let pxRatio = 1;
         function initVisualizer() {
             oscilloscopeCanvas = document.getElementById('oscilloscopeCanvas');
             lissajousCanvas = document.getElementById('lissajousCanvas');
             oscilloscopeCtx = oscilloscopeCanvas.getContext('2d');
             lissajousCtx = lissajousCanvas.getContext('2d');
-            const container = document.getElementById('visualizer');
-            if (container) {
-                oscilloscopeCanvas.width = container.clientWidth;
-                oscilloscopeCanvas.height = container.clientHeight / 2;
-                lissajousCanvas.width = container.clientWidth;
-                lissajousCanvas.height = container.clientHeight / 2;
-            }
+            const fit = () => {
+                pxRatio = Math.min(2, window.devicePixelRatio || 1);
+                for (const c of [oscilloscopeCanvas, lissajousCanvas]) {
+                    const w = Math.round(c.clientWidth * pxRatio), h = Math.round(c.clientHeight * pxRatio);
+                    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+                }
+            };
+            fit();
+            new ResizeObserver(fit).observe(visualizer);
+        }
+        function clearCanvases() {
+            for (const c of [oscilloscopeCanvas, lissajousCanvas]) if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+            qualityIndicator.style.background = '#888888';
         }
         
         function drawVisualizer() {
@@ -1896,7 +1638,7 @@
             
             oscilloscopeCtx.beginPath();
             oscilloscopeCtx.strokeStyle = config.leftChannelColor;
-            oscilloscopeCtx.lineWidth = config.lineWidth;
+            oscilloscopeCtx.lineWidth = config.lineWidth * pxRatio;
             let x = 0;
             for (let i = 0; i < visibleSamples; i++) {
                 const amp = (leftData[startIndex + i] - 128) / 128;
@@ -1909,7 +1651,7 @@
             
             oscilloscopeCtx.beginPath();
             oscilloscopeCtx.strokeStyle = config.rightChannelColor;
-            oscilloscopeCtx.lineWidth = config.lineWidth;
+            oscilloscopeCtx.lineWidth = config.lineWidth * pxRatio;
             x = 0;
             for (let i = 0; i < visibleSamples; i++) {
                 const amp = (rightData[startIndex + i] - 128) / 128;
@@ -1926,11 +1668,11 @@
             oscilloscopeCtx.moveTo(0, oscH/2); oscilloscopeCtx.lineTo(oscW, oscH/2);
             oscilloscopeCtx.stroke();
             
-            const squareSize = Math.min(lissW, lissH) * 0.8;
+            const squareSize = Math.min(lissW, lissH) * 0.94;
             const centerX = lissW / 2, centerY = lissH / 2;
             lissajousCtx.beginPath();
             lissajousCtx.strokeStyle = '#FF00FF';
-            lissajousCtx.lineWidth = 1.5;
+            lissajousCtx.lineWidth = 1.5 * pxRatio;
             for (let i = 0; i < visibleSamples; i++) {
                 const xAmp = (leftData[startIndex + i] - 128) / 128;
                 const yAmp = (rightData[startIndex + i] - 128) / 128;
@@ -1957,10 +1699,8 @@
             if (!isPlaying || !audioBuffer || !audioContext) return;
             const currentTimeValue = isPaused ? pausedTime : audioContext.currentTime - startTime;
             const progress = Math.min(1, currentTimeValue / audioBuffer.duration);
-            progressBar.style.width = `${progress * 100}%`;
-            currentTime.textContent = formatTime(currentTimeValue);
-            if (progress >= 0.999 && !isPaused) handleTrackEnded();
-            else if (isPlaying) progressAnimationId = requestAnimationFrame(updateProgress);
+            if (!seeking) { seek.value = progress * 1000; currentTime.textContent = formatTime(currentTimeValue); }
+            progressAnimationId = requestAnimationFrame(updateProgress);
         }
         
         function formatFileSize(bytes) {
@@ -2017,10 +1757,6 @@
             
             const track = playlistData[currentTrackIndex];
             let bufferForEffects = track.buffer;
-            
-            const effectName = phaseShiftActive ? 'фазовый сдвиг' : '';
-            const effectText = phaseShiftActive ? '(90° сдвиг)' : 'без эффектов';
-            saveBtn.innerHTML = `<i class="fas fa-download"></i> WAV ${effectText}`;
             
             const offlineContext = new OfflineAudioContext(2, bufferForEffects.length, bufferForEffects.sampleRate);
             const source = offlineContext.createBufferSource();
@@ -2117,24 +1853,10 @@
             return arrayBuffer;
         }
         
-        window.addEventListener('resize', () => {
-            if (oscilloscopeCanvas && lissajousCanvas) {
-                const container = document.getElementById('visualizer');
-                if (container) {
-                    oscilloscopeCanvas.width = container.clientWidth;
-                    oscilloscopeCanvas.height = container.clientHeight / 2;
-                    lissajousCanvas.width = container.clientWidth;
-                    lissajousCanvas.height = container.clientHeight / 2;
-                }
-                if (isPlaying) drawVisualizer();
-            }
-        });
-        
         window.addEventListener('load', () => {
             initSettings();
-            fileInput.multiple = true;
-            const spectrumBtn = document.getElementById('bavsaAnalyzeBtn');
-            if (spectrumBtn) spectrumBtn.disabled = true;
+            initVisualizer();
+            updatePlaylist();
         });
         
         // ==== ОБРАБОТЧИК КНОПКИ "СПЕКТР" =====
@@ -2188,6 +1910,7 @@
                 showToast('Сначала загрузите аудиофайл', true);
                 return;
             }
+            pauseAudio();                            // иначе плеер играл бы под анализатором
             try {
                 const wavBlob = bufferToWavBlob(track.buffer);
                 const srcName = (track.file && track.file.name) || 'audio';
@@ -2208,10 +1931,7 @@
         }
         
         // Привязываем кнопку "Спектр" к обновленной функции
-        const bavsaAnalyzeBtn = document.getElementById('bavsaAnalyzeBtn');
-        if (bavsaAnalyzeBtn) {
-            bavsaAnalyzeBtn.onclick = openSpectrumAnalyzer;
-}
+        bavsaAnalyzeBtn.addEventListener('click', openSpectrumAnalyzer);
 
     </script>
     <script src="../pages.js"></script>
