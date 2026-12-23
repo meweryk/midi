@@ -624,6 +624,8 @@
             background-color: #000;
         }
         
+        #lissajousCanvas { height: 240px; }
+        
         /* Стили для поля громкости */
         .volume-control {
             display: flex;
@@ -1202,6 +1204,7 @@
         let oscilloscopeCtx, lissajousCtx;
         let leftAnalyser, rightAnalyser;
         let visualizerAnimationId;
+        let lissPeak = 0;                                       // размах сигнала для масштаба Лиссажу
         let globalSystemMaxFreq = 192000; // будет обновлено при загрузке
         
         // Конфигурация визуализации
@@ -1499,14 +1502,13 @@
 
             const wavelength = (C / lightFreq) * 1e9;
 
-            if (wavelength >= 380 && wavelength <= 780) {
-                return {
-                    lightFreq: lightFreq / 1e12,
-                    wavelength: wavelength.toFixed(1) + ' нм',
-                    color: wavelengthToColor(wavelength)
-                };
-            }
-            return null;
+            // октава 400–800 ТГц — это 375–749 нм: у самого края (короче 380 нм) цвет остаётся крайним фиолетовым
+            if (!(wavelength <= 780)) return null;
+            return {
+                lightFreq: lightFreq / 1e12,
+                wavelength: wavelength.toFixed(1) + ' нм',
+                color: wavelengthToColor(wavelength)
+            };
         }
 
         function wavelengthToColor(wl) {
@@ -1862,6 +1864,7 @@
         oscilloscopeCtx.clearRect(0, 0, oscilloscopeCanvas.width, oscilloscopeCanvas.height);
         lissajousCtx.clearRect(0, 0, lissajousCanvas.width, lissajousCanvas.height);
         
+        lissPeak = 0;
         visualizerAnimationId = requestAnimationFrame(drawVisualizer);
         } else {
         cancelAnimationFrame(visualizerAnimationId);
@@ -1971,6 +1974,7 @@
         }
         }, 1000);
         
+        lissPeak = 0;
         visualizerAnimationId = requestAnimationFrame(drawVisualizer);
         }
         
@@ -2353,8 +2357,10 @@
             oscilloscopeCanvas.width = oscilloscopeCanvas.offsetWidth;
             oscilloscopeCanvas.height = oscilloscopeCanvas.offsetHeight;
             
-            lissajousCanvas.width = lissajousCanvas.offsetWidth;
-            lissajousCanvas.height = lissajousCanvas.offsetHeight;
+            // в настоящих пикселях экрана, чтобы линия была чёткой
+            const dpr = window.devicePixelRatio || 1;
+            lissajousCanvas.width = Math.round(lissajousCanvas.offsetWidth * dpr);
+            lissajousCanvas.height = Math.round(lissajousCanvas.offsetHeight * dpr);
         }
         
         // Отрисовка визуализатора с двумя каналами
@@ -2435,36 +2441,35 @@
             oscilloscopeCtx.lineTo(oscWidth, oscHeight / 2);
             oscilloscopeCtx.stroke();
             
-            // Рисуем фигуру Лиссажу
-            lissajousCtx.beginPath();
-            lissajousCtx.strokeStyle = '#FF00FF';
-            lissajousCtx.lineWidth = 1;
-            
-            const squareSize = Math.min(lissWidth, lissHeight) * 0.8;
+            // Рисуем фигуру Лиссажу по точным отсчётам: из 8-битных при таком размере линия выходила ступенчатой.
+            // Масштаб один на обе оси, поэтому форма не искажается. Размах помним и отпускаем медленно
+            // (вдвое за ~20 с), чтобы при биениях фигура не «дышала» вместе с масштабом.
+            const leftExact = new Float32Array(bufferLength);
+            const rightExact = new Float32Array(bufferLength);
+            leftAnalyser.getFloatTimeDomainData(leftExact);
+            rightAnalyser.getFloatTimeDomainData(rightExact);
+            let peak = 0;
+            for (let i = startIndex; i < startIndex + visibleSamples; i++) {
+                peak = Math.max(peak, Math.abs(leftExact[i]), Math.abs(rightExact[i]));
+            }
+            lissPeak = Math.max(peak, lissPeak * 0.9994, 0.05);
+            const squareSize = Math.min(lissWidth, lissHeight) * 0.94;
+            const lissScale = squareSize / 2 / lissPeak;
             const centerX = lissWidth / 2;
             const centerY = lissHeight / 2;
             
-            for (let i = 0; i < visibleSamples; i++) {
-                const index = startIndex + i;
-                const xAmplitude = (leftData[index] - 128) / 128;
-                const yAmplitude = (rightData[index] - 128) / 128;
-                
-                const x = centerX + xAmplitude * squareSize / 2;
-                const y = centerY + yAmplitude * squareSize / 2;
-                
-                if (i === 0) {
-                    lissajousCtx.moveTo(x, y);
-                } else {
-                    lissajousCtx.lineTo(x, y);
-                }
+            lissajousCtx.beginPath();
+            lissajousCtx.strokeStyle = '#FF00FF';
+            lissajousCtx.lineWidth = window.devicePixelRatio || 1;
+            lissajousCtx.lineJoin = 'round';
+            for (let i = startIndex; i < startIndex + visibleSamples; i++) {
+                lissajousCtx.lineTo(centerX + leftExact[i] * lissScale, centerY + rightExact[i] * lissScale);
             }
-            
             lissajousCtx.stroke();
             
             // Рисуем перекрестие
             lissajousCtx.beginPath();
             lissajousCtx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-            lissajousCtx.lineWidth = 1;
             lissajousCtx.moveTo(centerX, centerY - squareSize/2);
             lissajousCtx.lineTo(centerX, centerY + squareSize/2);
             lissajousCtx.moveTo(centerX - squareSize/2, centerY);
