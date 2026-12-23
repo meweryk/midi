@@ -238,7 +238,9 @@
   html[data-mw-page="Spector_bin"] .app > .toolbar .status { flex: none; overflow-wrap: anywhere; }
   html[data-mw-page="Spector_bin"] .app > .toolbar .file-label { display: flex; }
   html[data-mw-page="Spector_bin"] .app > .toolbar #fileLabelText { min-width: 0; flex: 1; }
-  html[data-mw-page="Spector_bin"] .app > .toolbar .controls { flex-direction: column; align-items: stretch; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .controls > * { flex: 1 1 100%; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .controls > .zoom-reset { flex: 1 1 0; }
+  html[data-mw-page="Spector_bin"] .app > .toolbar .controls > .info-btn { flex: none; }
   html[data-mw-page="Spector_bin"] .app > #canvasContainer { grid-column: 2; grid-row: 1; padding: 10px 0; min-width: 0; }
   html[data-mw-page="Spector_bin"] .app { grid-template-columns: 300px minmax(0, 1fr); }
 
