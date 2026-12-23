@@ -886,7 +886,7 @@
             <li>Реализован компрессор для мягкого ограничения сигнала</li>
             <li>Перебор частот: проигрывает по 4 частоты с введённого пресета, каждую пару частот по 1 минуте, после чего воспроизведение останавливается</li>
             <li>Громкость осцилляторов: если поле громкости заполнено - используется указанное значение, иначе рассчитывается автоматически</li>
-            <li>Запись WAV берёт частоты из полей и считается той же схемой, что и звук: сдвиг фаз и громкость каналов совпадают</li>
+            <li>Запись WAV берёт частоты из полей и считается той же схемой, что и звук: сдвиг фаз и соотношение громкостей совпадают, а общий уровень файла поднимается до максимума</li>
             <li>Формат быстрого сохранения: "частота,громкость; частота,громкость; ..."</li>
             </ul>
             <h3>Кнопка Bi: бинауральное проигрывание</h3>
@@ -2307,7 +2307,12 @@
         clearInterval(timer);
         progress.style.width = '100%';
         status.textContent = 'Сохраняю файл...';
-        const blob = await MW.wavBlob(rendered.getChannelData(0), rendered.getChannelData(1), sampleRate, bitDepth);
+        const sides = [rendered.getChannelData(0), rendered.getChannelData(1)];
+        // Громкость файла поднимаем до максимума одним множителем на оба канала: фазы и соотношения остаются как в звуке
+        let peak = 0;
+        for (const x of sides) for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
+        if (peak > 0) for (const x of sides) for (let i = 0; i < x.length; i++) x[i] /= peak;
+        const blob = await MW.wavBlob(sides[0], sides[1], sampleRate, bitDepth);
         await MW.saveFile(fileName, blob);
         status.textContent = 'Готово! Файл сохранён';
         document.getElementById('wavModal').style.display = 'none';
