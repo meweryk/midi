@@ -624,6 +624,8 @@
             background-color: #000;
         }
         
+        #lissajousCanvas { height: 280px; }
+        
         /* Стили для поля громкости */
         .volume-control {
             display: flex;
@@ -1202,6 +1204,7 @@
         let oscilloscopeCtx, lissajousCtx;
         let leftAnalyser, rightAnalyser;
         let visualizerAnimationId;
+        let lissPeak = 0;                                       // размах сигнала для масштаба Лиссажу
         let globalSystemMaxFreq = 192000; // будет обновлено при загрузке
         
         // Конфигурация визуализации
@@ -1862,6 +1865,7 @@
         oscilloscopeCtx.clearRect(0, 0, oscilloscopeCanvas.width, oscilloscopeCanvas.height);
         lissajousCtx.clearRect(0, 0, lissajousCanvas.width, lissajousCanvas.height);
         
+        lissPeak = 0;
         visualizerAnimationId = requestAnimationFrame(drawVisualizer);
         } else {
         cancelAnimationFrame(visualizerAnimationId);
@@ -1971,6 +1975,7 @@
         }
         }, 1000);
         
+        lissPeak = 0;
         visualizerAnimationId = requestAnimationFrame(drawVisualizer);
         }
         
@@ -2440,7 +2445,15 @@
             lissajousCtx.strokeStyle = '#FF00FF';
             lissajousCtx.lineWidth = 1;
             
-            const squareSize = Math.min(lissWidth, lissHeight) * 0.8;
+            // Масштаб один на обе оси, поэтому форма не искажается. Размах помним и отпускаем медленно
+            // (вдвое за ~20 с), чтобы при биениях фигура не «дышала» вместе с масштабом.
+            let peak = 0;
+            for (let i = startIndex; i < startIndex + visibleSamples; i++) {
+                peak = Math.max(peak, Math.abs(leftData[i] - 128), Math.abs(rightData[i] - 128));
+            }
+            lissPeak = Math.max(peak / 128, lissPeak * 0.9994, 0.2);
+            const squareSize = Math.min(lissWidth, lissHeight) * 0.94;
+            const lissScale = squareSize / 2 / lissPeak;
             const centerX = lissWidth / 2;
             const centerY = lissHeight / 2;
             
@@ -2449,8 +2462,8 @@
                 const xAmplitude = (leftData[index] - 128) / 128;
                 const yAmplitude = (rightData[index] - 128) / 128;
                 
-                const x = centerX + xAmplitude * squareSize / 2;
-                const y = centerY + yAmplitude * squareSize / 2;
+                const x = centerX + xAmplitude * lissScale;
+                const y = centerY + yAmplitude * lissScale;
                 
                 if (i === 0) {
                     lissajousCtx.moveTo(x, y);
