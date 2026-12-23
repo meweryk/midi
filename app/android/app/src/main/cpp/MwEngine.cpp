@@ -144,6 +144,20 @@ EngineInfo MwEngine::info() {
 }
 
 void MwEngine::setVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart) {
+    std::lock_guard<std::mutex> lock(mVoiceLock);
+    storeVoice(slot, freq, gain, pan, wave, phaseDeg, fmDev, restart);
+}
+
+void MwEngine::setVoices(const float *data, int count) {
+    std::lock_guard<std::mutex> lock(mVoiceLock);
+    for (int i = 0; i < count; i++) {
+        const float *d = data + (size_t)i * 8;
+        if (!finite(d[0]) || !finite(d[4])) continue;
+        storeVoice((int)d[0], d[1], d[2], d[3], (int)d[4], d[5], d[6], d[7] > 0.5f);
+    }
+}
+
+void MwEngine::storeVoice(int slot, float freq, float gain, float pan, int wave, float phaseDeg, float fmDev, bool restart) {
     if (slot < 0 || slot >= kMaxVoices) return;
     if (!finite(freq) || !finite(gain) || !finite(pan) || !finite(phaseDeg) || !finite(fmDev)) return;
     const float nyq = mSampleRate.load() * 0.5f;
@@ -177,6 +191,19 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
 
     std::memset(out, 0, sizeof(float) * frames * channels);
 
+    // Параметры голосов — одним снимком. Если как раз пишется новый пакет, этот блок играет по прежнему снимку
+    if (mVoiceLock.try_lock()) {
+        for (int i = 0; i < kMaxVoices; i++) {
+            const VoiceParams &v = mVoices[i];
+            VoiceSnap &s = mSnap[i];
+            s.state = v.state.load(std::memory_order_acquire);
+            if (s.state == 0) continue;
+            s.freq = v.freq.load(); s.gain = v.gain.load(); s.pan = v.pan.load();
+            s.phaseDeg = v.phaseDeg.load(); s.fmDev = v.fmDev.load(); s.wave = v.wave.load(); s.gen = v.noteGen.load();
+        }
+        mVoiceLock.unlock();
+    }
+
     // Значение общего FM-генератора на каждый кадр (считаем один раз для всех голосов)
     float fmBuf[1024];
     const int32_t chunk = frames > 1024 ? 1024 : frames;
@@ -190,16 +217,16 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
             mFmPhase = frac(mFmPhase + fmInc);
         }
         for (int i = 0; i < kMaxVoices; i++) {
-            VoiceParams &v = mVoices[i];
-            const int state = v.state.load(std::memory_order_acquire);
+            VoiceSnap &v = mSnap[i];
+            const int state = v.state;
             VoiceRuntime &rt = mRt[i];
             if (state == 0) { rt.curGain = 0.f; continue; }
-            const uint32_t gen = v.noteGen.load();
-            const float freqT = v.freq.load(), panT = v.pan.load();
-            const float gainT = state == 1 ? v.gain.load() : 0.f;
-            const float phaseT = v.phaseDeg.load() / 360.f;
-            const float dev = v.fmDev.load();
-            const int wave = v.wave.load();
+            const uint32_t gen = v.gen;
+            const float freqT = v.freq, panT = v.pan;
+            const float gainT = state == 1 ? v.gain : 0.f;
+            const float phaseT = v.phaseDeg / 360.f;
+            const float dev = v.fmDev;
+            const int wave = v.wave;
             if (gen != rt.seenGen) {         // новое включение: частота сразу целевая
                 rt.seenGen = gen;
                 // Фаза — по общим часам движка, а не с нуля: команды L и R приходят по отдельности и могут попасть
@@ -212,21 +239,29 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
                 rt.curPhaseOff = phaseT;
                 rt.curGain = 0.f;
             }
+            // Панорама установилась — коэффициенты постоянны, тригонометрию на каждый кадр не считаем
+            const bool panStill = std::fabs(panT - rt.curPan) < 1e-4f;
+            if (panStill) rt.curPan = panT;
+            const float px = (rt.curPan + 1.f) * 0.25f * (float)M_PI;
+            float gl = std::cos(px), gr = std::sin(px);
             float *o = out + (size_t)base * channels;
             for (int32_t f = 0; f < n; f++) {
                 rt.curGain += k * (gainT - rt.curGain);
-                rt.curFreq += k * (freqT - rt.curFreq);
+                rt.curFreq += (double)k * ((double)freqT - rt.curFreq);
                 rt.curPan += k * (panT - rt.curPan);
                 rt.curPhaseOff += k * (phaseT - rt.curPhaseOff);
-                const double inst = (double)rt.curFreq + (double)dev * fmBuf[f];
+                const double inst = rt.curFreq + (double)dev * fmBuf[f];
                 const double dt = std::fabs(inst) / sr;
                 const float s = osc(wave, frac(rt.phase + rt.curPhaseOff), dt < 0.5 ? dt : 0.5) * rt.curGain;
                 rt.phase = frac(rt.phase + inst / sr);
                 // Равномощная панорама, как у StereoPannerNode в браузере
-                const float x = (rt.curPan + 1.f) * 0.25f * (float)M_PI;
+                if (!panStill) {
+                    const float x = (rt.curPan + 1.f) * 0.25f * (float)M_PI;
+                    gl = std::cos(x); gr = std::sin(x);
+                }
                 if (channels >= 2) {
-                    o[0] += s * std::cos(x);
-                    o[1] += s * std::sin(x);
+                    o[0] += s * gl;
+                    o[1] += s * gr;
                 } else {
                     o[0] += s;
                 }
@@ -234,7 +269,8 @@ void MwEngine::renderOutput(float *out, int32_t frames, int32_t channels) {
             }
             if (state == 2 && rt.curGain < 1e-5f) {
                 int expected = 2;
-                v.state.compare_exchange_strong(expected, 0);
+                mVoices[i].state.compare_exchange_strong(expected, 0);
+                v.state = 0;
                 rt.curGain = 0.f;
             }
         }

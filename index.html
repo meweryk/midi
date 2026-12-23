@@ -1424,7 +1424,7 @@
                 
                 fmOscillator = audioContext.createOscillator();
                 fmOscillator.type = 'sine';
-                fmOscillator.frequency.value = 0;
+                fmOscillator.frequency.value = fmFreq;        // FM могла быть задана до первого запуска звука
                 fmOscillator.start();
             }
         }
@@ -2555,6 +2555,7 @@
                             chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);
                         } else if (chain.fmGain && !fmEnabled) {
                             chain.fmGain.disconnect();
+                            chain.fmGain = null;                    // иначе повторное включение FM не подключит её снова
                             chain.oscillator.frequency.value = freq;
                         } else if (!chain.fmGain && fmEnabled) {
                             const deviation = freq * (fmDepth / 100);

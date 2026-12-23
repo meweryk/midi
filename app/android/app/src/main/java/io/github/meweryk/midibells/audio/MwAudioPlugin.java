@@ -33,7 +33,7 @@ import java.nio.ByteOrder;
     permissions = { @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }) }
 )
 public class MwAudioPlugin extends Plugin {
-    private static final int MAX_SLOTS = 64;
+    private static final int MAX_SLOTS = 128;
     private static final long SCOPE_MIN_MS = 8;
     private static final long ANALYZE_MIN_MS = 15;
 
@@ -133,13 +133,24 @@ public class MwAudioPlugin extends Plugin {
         JSArray arr = call.getArray("voices");
         if (arr == null || arr.length() > MAX_SLOTS) { call.reject("voices: от 0 до " + MAX_SLOTS); return; }
         boolean[] used = new boolean[MAX_SLOTS];
+        float[] packed = new float[arr.length() * 8];
+        int n = 0;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject v = arr.optJSONObject(i);
             if (v == null) continue;
             int slot = v.optInt("slot", -1);
-            if (slot >= 0 && slot < MAX_SLOTS) used[slot] = true;
-            applyVoice(v);
+            if (slot < 0 || slot >= MAX_SLOTS) continue;
+            used[slot] = true;
+            packed[n++] = slot;
+            packed[n++] = num(v, "freq", 440, 0, 96000);
+            packed[n++] = num(v, "gain", 0, 0, 1);
+            packed[n++] = num(v, "pan", 0, -1, 1);
+            packed[n++] = Math.max(0, Math.min(3, v.optInt("wave", 0)));
+            packed[n++] = num(v, "phase", 0, -3600, 3600);
+            packed[n++] = num(v, "fmDev", 0, 0, 96000);
+            packed[n++] = v.optBoolean("restart", false) ? 1 : 0;
         }
+        if (n > 0) MwAudioNative.nSetVoices(java.util.Arrays.copyOf(packed, n));
         if (Boolean.TRUE.equals(call.getBoolean("releaseOthers", false))) {
             for (int s = 0; s < MAX_SLOTS; s++) if (!used[s]) MwAudioNative.nReleaseVoice(s);
         }
