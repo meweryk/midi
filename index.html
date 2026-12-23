@@ -720,7 +720,7 @@
             <span class="fm-label">FM модуляция:</span>
             
             <span class="fm-label">Частота (Гц):</span>
-            <input type="number" id="fmFreq" autocomplete="off" min="0" max="100" value="0" step="0.001" style="width: 80px;">
+            <input type="number" id="fmFreq" autocomplete="off" min="0" max="100" value="33.3" step="0.001" style="width: 80px;">
             
             <span class="fm-label">Девиация (%):</span>
             <input type="number" id="fmDepth" autocomplete="off" min="0" max="5" value="1" step="0.01" style="width: 70px;">
@@ -1006,7 +1006,7 @@
         let masterGain;
         let fmOscillator;
         let fmEnabled = false;
-        let fmFreq = 0;
+        let fmFreq = 33.3;
         let fmDepth = 1;
         let currentPresetName = null;
         
@@ -1363,8 +1363,8 @@
         });
         
         document.getElementById('fmEnabled').checked = listData.fm.enabled;
-        document.getElementById('fmFreq').value = listData.fm.freq;
-        // Пресет без FM хранит девиацию 0: показываем обычную 1 %
+        // Пресет без FM хранит нули: показываем обычные 33,3 Гц и 1 %
+        document.getElementById('fmFreq').value = listData.fm.enabled ? listData.fm.freq : (listData.fm.freq || 33.3);
         document.getElementById('fmDepth').value = listData.fm.enabled ? listData.fm.depth : (listData.fm.depth || 1);
         updateFMParams();
         
