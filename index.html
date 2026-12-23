@@ -206,6 +206,19 @@
         .wave-btn.active {
             background-color: var(--success-color);
         }
+        .bi-group { display: inline-flex; }
+        .bi-group button, .bi-group select { border: 1px solid var(--line-2); font-size: 0.9em; margin: 0; box-sizing: border-box; }
+        .bi-group button { padding: 8px 12px; border-radius: 6px 0 0 6px; background: var(--secondary-color); color: white; font-weight: 700; cursor: pointer; }
+        .bi-group button.active { background: var(--success-color); }
+        .bi-group select { padding: 0 6px; border-radius: 0 6px 6px 0; border-left: 0; background: var(--field); color: var(--accent); }
+        /* Bi: дробные частоты видны целиком, поле шире за счёт ползунка */
+        .frequency-item[data-mate] .freq-number { width: 100px !important; }
+        .frequency-item[data-mate] .freq-range { width: 60px !important; }
+        @media (max-width: 480px) {                          /* все кнопки волны и Bi в одной строке */
+            .wave-controls { gap: 6px; }
+            .wave-controls .wave-btn, .bi-group button { padding: 8px 7px; }
+            .bi-group select { padding: 0 2px; }
+        }
         .fm-controls {
             margin-top: 8px;
             display: flex;
@@ -692,6 +705,10 @@
         <div class="wave-controls">
             <button id="sineBtn" class="wave-btn active">Синус</button>
             <button id="squareBtn" class="wave-btn">Меандр</button>
+            <span class="bi-group">
+                <button id="biBtn" type="button" title="Бинаурально: каждая частота F → левый F + F/2ⁿ/2, правый F − F/2ⁿ/2">Bi</button>
+                <select id="biN" title="n: разность между каналами F / 2ⁿ"></select>
+            </span>
             <button id="cycleFrequencies" class="wave-btn">перебор частот</button>
         </div>
         
@@ -871,6 +888,15 @@
             <li>Громкость осцилляторов: если поле громкости заполнено - используется указанное значение, иначе рассчитывается автоматически</li>
             <li>Формат быстрого сохранения: "частота,громкость; частота,громкость; ..."</li>
             </ul>
+            <h3>Кнопка Bi: бинауральное проигрывание</h3>
+            <p>Каждая частота F разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n выбирается рядом с кнопкой, от 5 до 14, по умолчанию 9.</p>
+            <p>Пример: 800 Гц, громкость 70, n = 9. Разность 800/512 = 1,5625 Гц, левый 800,78125 Гц, правый 799,21875 Гц, громкость 70 на каждый.</p>
+            <ul>
+            <li>В полях стоят частоты, которые реально звучат. Если изменить одну из пары, вторая пересчитается.</li>
+            <li>Частота без пары (C, только L или только R) получает вторую строку для другого канала.</li>
+            <li>Запись WAV берёт частоты из полей и считается той же схемой, что и звук. После записи файл можно сразу открыть в «Спектрах биений».</li>
+            <li>Пресеты сохраняются с исходными частотами, без Bi. Выключение Bi возвращает исходные поля.</li>
+            </ul>
             <h3>FM модуляция в генераторе</h3>
             <p>Реализована точная частотная модуляция (FM) по формуле:</p>
             <p><strong>f(t) = f₀ + Δf × sin(2πfₘt)</strong></p>
@@ -992,6 +1018,185 @@
         
         const frequencyListsStorageKey = 'savedFrequencyLists';
         
+        // ===== Bi: бинауральный режим =====
+        // Частота F → левый F·(1 + 1/2^(n+1)), правый F·(1 − 1/2^(n+1)); разность каналов F/2^n.
+        // Пока Bi включён, каждая строка входит в пару L+R и помнит в dataset:
+        //   base — исходная частота F, play — точная звучащая (ползунок округляет до 0,001),
+        //   mate — id второй строки пары, pan0 — канал до включения, added — строка создана режимом Bi.
+        let biOn = false;
+        let biN = 9;
+        let controlSeq = 0;
+        const biRatio = pan => 1 - pan / Math.pow(2, biN + 1);
+        const itemById = id => document.querySelector(`.frequency-item[data-id="${id}"]`);
+        const itemFreq = item => parseFloat(item.dataset.play || item.querySelector('.freq-range').value);
+        const itemPan = item => parseFloat(item.querySelector('.pan-selector').value);
+        
+        function itemVolume(item) {
+            const text = item.querySelector('.volume-input').value.trim();
+            if (text === '') return null;
+            const v = parseFloat(text);
+            return (isNaN(v) || v < 0 || v > 100) ? 100 : v;
+        }
+        
+        // Сдвиг фазы и выравнивание громкости цепочки под её частоту (нативный голос считает фазу сам)
+        function tuneChain(chain, freq, deg) {
+            if (chain.native || !chain.trim) return;
+            const p = MW.phaseDelay(audioContext, freq, deg);
+            chain.delayNode.delayTime.value = p.time;
+            chain.trim.gain.value = p.gain;
+        }
+        const tuneItem = (item, freq) => {
+            const chain = channels.get(item.dataset.id);
+            if (chain) tuneChain(chain, freq, parseFloat(item.querySelector('.phase-shift').value) || 0);
+        };
+        
+        // Строки по порядку; в режиме Bi пара L+R всегда стоит рядом (перебор берёт по 4 строки)
+        function readItems() {
+            const items = [...document.querySelectorAll('.frequency-item')];
+            const ordered = [];
+            const seen = new Set();
+            for (const item of items) {
+                const mate = item.dataset.mate ? itemById(item.dataset.mate) : null;
+                for (const it of [item, mate]) {
+                    if (it && !seen.has(it)) { seen.add(it); ordered.push(it); }
+                }
+            }
+            return ordered.map(item => ({
+                id: item.dataset.id,
+                freq: itemFreq(item),
+                pan: itemPan(item),
+                phaseShift: parseFloat(item.querySelector('.phase-shift').value),
+                volume: itemVolume(item)
+            }));
+        }
+        
+        // Показать частоту строки: поля, таблица цветов, звучащий осциллятор.
+        function showItemFreq(item, freq) {
+            const id = item.dataset.id;
+            const num = item.querySelector('.freq-number');
+            num.value = parseFloat(freq.toFixed(6));
+            item.querySelector('.freq-range').value = freq;
+            updateVisualization(id, freq);
+            const chain = channels.get(id);
+            if (!chain) return;
+            chain.oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+            tuneItem(item, freq);
+            if (chain.native) chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);
+            else if (chain.fmGain) chain.fmGain.gain.value = freq * (fmDepth / 100);
+        }
+        
+        function biSetBase(item, base) {
+            const freq = base * biRatio(itemPan(item));
+            item.dataset.base = base;
+            item.dataset.play = freq;
+            showItemFreq(item, freq);
+        }
+        
+        function biMakePair(a, b) {
+            a.dataset.mate = b.dataset.id;
+            b.dataset.mate = a.dataset.id;
+        }
+        
+        function biJoin(item, pan) {
+            const sel = item.querySelector('.pan-selector');
+            item.dataset.pan0 = sel.value;
+            sel.value = pan;
+            sel.disabled = true;
+        }
+        
+        // Вторая строка для частоты, у которой нет пары в другом канале
+        function biAddMate(item, pan) {
+            const freq = parseFloat(item.querySelector('.freq-range').value);
+            const mate = itemById(createFrequencyControl(freq));
+            for (const cls of ['.volume-input', '.phase-shift']) mate.querySelector(cls).value = item.querySelector(cls).value;
+            mate.querySelector('.phase-value').textContent = item.querySelector('.phase-value').textContent;
+            mate.dataset.added = '1';
+            item.after(mate);
+            document.querySelector(`tr[data-id="${item.dataset.id}"]`).after(document.querySelector(`tr[data-id="${mate.dataset.id}"]`));
+            biJoin(mate, pan);
+            biMakePair(item, mate);
+            return mate;
+        }
+        
+        function biSplit() {
+            const items = [...document.querySelectorAll('.frequency-item')].filter(it => !it.dataset.mate);
+            const freqOf = it => parseFloat(it.querySelector('.freq-number').value) || parseFloat(it.querySelector('.freq-range').value);
+            for (const item of items) {
+                if (item.dataset.mate) continue;
+                const base = freqOf(item);
+                const pan = itemPan(item);
+                let mate = pan === 0 ? null :
+                    items.find(it => it !== item && !it.dataset.mate && itemPan(it) === -pan && freqOf(it) === base);
+                biJoin(item, pan || -1);
+                if (mate) { biJoin(mate, -pan); biMakePair(item, mate); }
+                else mate = biAddMate(item, pan > 0 ? -1 : 1);
+                biSetBase(item, base);
+                biSetBase(mate, base);
+            }
+            updateDividers();
+        }
+        
+        function biMerge() {
+            document.querySelectorAll('.frequency-item[data-mate]').forEach(item => {
+                if (item.dataset.added) {
+                    document.querySelector(`tr[data-id="${item.dataset.id}"]`)?.remove();
+                    item.remove();
+                    return;
+                }
+                const base = parseFloat(item.dataset.base);
+                const sel = item.querySelector('.pan-selector');
+                sel.value = item.dataset.pan0;
+                sel.disabled = false;
+                for (const k of ['base', 'play', 'mate', 'pan0']) delete item.dataset[k];
+                showItemFreq(item, base);
+            });
+            updateDividers();
+        }
+        
+        // Пользователь изменил частоту одной строки пары: введённое значение звучит как есть, вторая строка подстраивается
+        function biEdited(item, freq) {
+            if (!item.dataset.mate) return;
+            const base = freq / biRatio(itemPan(item));
+            item.dataset.base = base;
+            item.dataset.play = freq;
+            const mate = itemById(item.dataset.mate);
+            if (mate) biSetBase(mate, base);
+        }
+        
+        // Смена состава каналов — только через перезапуск, чтобы фазы L и R снова начались от нуля
+        function biRestart(change) {
+            const playing = isPlaying, cycling = isFrequencyCycling;
+            if (playing) togglePlayback();
+            if (cycling) stopFrequencyCycle();
+            change();
+            if (playing) togglePlayback();
+            if (cycling) startFrequencyCycle();
+        }
+        
+        function setBi(on) {
+            if (on === biOn) return;
+            biRestart(() => {
+                biOn = on;
+                if (on) biSplit(); else biMerge();
+            });
+            document.getElementById('biBtn').classList.toggle('active', on);
+            updateWavButton();
+        }
+        
+        function setBiN(n) {
+            biN = Math.min(14, Math.max(5, Math.round(n) || 9));
+            if (!biOn) return;
+            biRestart(() => document.querySelectorAll('.frequency-item[data-mate]')
+                .forEach(item => biSetBase(item, parseFloat(item.dataset.base))));
+        }
+        
+        function updateWavButton() {
+            const btn = document.getElementById('saveToWavBtn');
+            btn.style.display = (currentPresetName || biOn) ? 'block' : 'none';
+            btn.textContent = biOn ? `Записать Bi в WAV${currentPresetName ? ` («${currentPresetName}»)` : ''}`
+                : `Сохранить "${currentPresetName}" в WAV файл`;
+        }
+        
         // Переменные для визуализации
         let oscilloscopeCanvas, lissajousCanvas;
         let oscilloscopeCtx, lissajousCtx;
@@ -1035,14 +1240,14 @@
         }
         
         function saveCurrentList(listName) {
-            const frequencyItems = document.querySelectorAll('.frequency-item');
+            // в режиме Bi сохраняем исходные частоты: иначе при загрузке они разошлись бы второй раз
+            const frequencyItems = document.querySelectorAll('.frequency-item:not([data-added])');
             const frequencies = [];
             
             frequencyItems.forEach(item => {
-                const id = item.dataset.id;
-                const freq = parseFloat(item.querySelector('.freq-range').value);
+                const freq = parseFloat(item.dataset.base || item.querySelector('.freq-range').value);
                 const phaseShift = parseFloat(item.querySelector('.phase-shift').value);
-                const pan = parseFloat(item.querySelector('.pan-selector').value);
+                const pan = parseFloat(item.dataset.pan0 || item.querySelector('.pan-selector').value);
                 const volume = item.querySelector('.volume-input').value.trim();
                 
                 frequencies.push({
@@ -1071,7 +1276,7 @@
             renderSavedLists();
             
             currentPresetName = listName;
-            document.getElementById('saveToWavBtn').style.display = 'block';
+            updateWavButton();
             
             alert(`Список "${listName}" успешно сохранен!`);
         }
@@ -1163,13 +1368,10 @@
         const freq = parseFloat(item.querySelector('.freq-range').value);
         updateVisualization(id, freq);
         });
+        if (biOn) biSplit();
         
         currentPresetName = listName;
-        document.getElementById('saveToWavBtn').style.display = 'block';
-        
-        // Обновляем текст кнопки WAV
-        document.getElementById('saveToWavBtn').textContent = 
-        `Сохранить "${listName}" в WAV файл`;
+        updateWavButton();
         
         alert(`Список "${listName}" успешно загружен!`);
         }
@@ -1224,8 +1426,9 @@
             }
         }
 
-        function createOscillatorChain(freq, pan, phaseShift = 0, volume = null) {
-            if (useNative) {
+        // out — куда строить: по умолчанию живой звук, при записи Bi — OfflineAudioContext (тот же граф)
+        function createOscillatorChain(freq, pan, phaseShift = 0, volume = null, out = null) {
+            if (useNative && !out) {
                 const voice = nativeAudio().createVoice({
                     freq, pan, type: currentWaveType, phase: phaseShift,
                     gain: (volume !== null && volume !== undefined) ? volume / 100 : 1,
@@ -1237,15 +1440,19 @@
                 voice.volume = volume;
                 return voice;
             }
-            const oscillator = audioContext.createOscillator();
-            const panner = audioContext.createStereoPanner();
-            const delayNode = audioContext.createDelay();
-            const gainNode = audioContext.createGain();
+            const ctx = out ? out.ctx : audioContext;
+            const oscillator = ctx.createOscillator();
+            const panner = ctx.createStereoPanner();
+            const gainNode = ctx.createGain();
             
             oscillator.type = currentWaveType;
-            oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+            oscillator.frequency.setValueAtTime(freq, ctx.currentTime);
             panner.pan.value = pan;
-            delayNode.delayTime.value = phaseShift / (360 * freq);
+            const shift = MW.phaseDelay(ctx, freq, phaseShift);
+            const delayNode = ctx.createDelay(shift.max);
+            const trim = ctx.createGain();                      // громкость, которую съедают задержка и осциллятор на высоких частотах
+            delayNode.delayTime.value = shift.time;
+            trim.gain.value = shift.gain;
             
             // Устанавливаем громкость: если указана - используем её, иначе 1 (будет нормализовано)
             if (volume !== null && volume !== undefined) {
@@ -1255,18 +1462,19 @@
             }
             
             oscillator.connect(delayNode);
-            delayNode.connect(gainNode);
+            delayNode.connect(trim);
+            trim.connect(gainNode);
             gainNode.connect(panner);
-            panner.connect(masterGain);
+            panner.connect(out ? out.master : masterGain);
             
             let fmGain = null;
-            if (fmEnabled) {
+            if (out ? out.fm : fmEnabled) {
                 const deviation = freq * (fmDepth / 100);
                 
-                fmGain = audioContext.createGain();
+                fmGain = ctx.createGain();
                 fmGain.gain.value = deviation;
                 
-                fmOscillator.connect(fmGain);
+                (out ? out.fm : fmOscillator).connect(fmGain);
                 fmGain.connect(oscillator.frequency);
             }
             
@@ -1274,6 +1482,7 @@
                 oscillator, 
                 panner, 
                 delayNode, 
+                trim,
                 gainNode,
                 fmGain,
                 panValue: pan,
@@ -1360,7 +1569,7 @@
         }
 
         function createFrequencyControl(defaultFrequency = 432, defaultVolume = null) {
-            const id = Date.now().toString();
+            const id = `${Date.now()}_${++controlSeq}`;      // одного времени мало: пресет создаёт несколько строк за 1 мс
             const div = document.createElement('div');
             div.className = 'frequency-item';
             div.dataset.id = id;
@@ -1433,6 +1642,8 @@
             // СИНХРОНИЗАЦИЯ И ПРИМЕНЕНИЕ
             freqRange.value = val;
             updateVisualization(id, val);
+            tuneItem(div, val);
+            biEdited(div, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
             if (fmEnabled && channels.get(id).native) {
@@ -1483,6 +1694,8 @@
             // СИНХРОНИЗАЦИЯ И ПРИМЕНЕНИЕ
             freqNumber.value = val;
             updateVisualization(id, val);
+            tuneItem(div, val);
+            biEdited(div, val);
             if (channels.has(id)) {
             channels.get(id).oscillator.frequency.setValueAtTime(val, audioContext.currentTime);
             if (fmEnabled && channels.get(id).native) {
@@ -1501,11 +1714,18 @@
                 if (channels.has(id)) {
                     const { oscillator, delayNode } = channels.get(id);
                     const freq = oscillator.frequency.value;
-                    delayNode.delayTime.value = deg / (360 * freq);
+                    if (channels.get(id).native) delayNode.delayTime.value = deg / (360 * freq);
+                    else tuneChain(channels.get(id), freq, deg);
                 }
             });
 
             volumeInput.addEventListener('input', () => {
+                const mate = div.dataset.mate && itemById(div.dataset.mate);
+                if (mate) {                                     // Bi: громкость одна на оба канала
+                    mate.querySelector('.volume-input').value = volumeInput.value;
+                    recalculateGains();
+                    return;
+                }
                 if (channels.has(id)) {
                     const volumeValue = volumeInput.value.trim();
                     if (volumeValue === '') {
@@ -1532,6 +1752,12 @@
         }
 
         function removeFrequency(id) {
+            const mateId = itemById(id)?.dataset.mate;
+            if (mateId) {                                       // Bi: частота — это обе строки пары
+                delete itemById(id).dataset.mate;
+                const mate = itemById(mateId);
+                if (mate) { delete mate.dataset.mate; removeFrequency(mateId); }
+            }
             document.querySelector(`.frequency-item[data-id="${id}"]`)?.remove();
             document.querySelector(`tr[data-id="${id}"]`)?.remove();
             if (channels.has(id)) {
@@ -1563,6 +1789,26 @@
             }
         }
         
+        // Нормализация с балансировкой: сумма громкостей в каждом канале не больше 100 %, каналы одинаковой громкости
+        function normalizeVolumes(list) {
+            const raw = f => (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
+            let left = 0, right = 0;
+            list.forEach(f => {
+                if (f.pan <= 0) left += raw(f);
+                if (f.pan >= 0) right += raw(f);
+            });
+            left = left || 1;                                   // защита от деления на ноль
+            right = right || 1;
+            const k = right / left;
+            const leftFactor = k > 1 ? 1 / k : 1;               // правый громче → уменьшаем левый
+            const rightFactor = k < 1 ? k : 1;                  // левый громче → уменьшаем правый
+            list.forEach(f => {
+                if (f.pan <= 0) f.normalizedVolume = raw(f) / left * 100 * leftFactor;
+                if (f.pan >= 0) f.normalizedVolume = raw(f) / right * 100 * rightFactor;
+            });
+            return list;
+        }
+        
         function togglePlayback() {
         if (isFrequencyCycling) {
         stopFrequencyCycle();
@@ -1580,69 +1826,8 @@
         
         if (isPlaying) {
         // Собираем все частоты с их параметрами
-        const frequencies = [];
-        
-        document.querySelectorAll('.frequency-item').forEach(item => {
-        const id = item.dataset.id;
-        const freq = parseFloat(item.querySelector('.freq-range').value);
-        const pan = parseFloat(item.querySelector('.pan-selector').value);
-        const phaseShift = parseFloat(item.querySelector('.phase-shift').value);
-        const volumeInput = item.querySelector('.volume-input');
-        const volumeValue = volumeInput.value.trim();
-        
-        let volume = null;
-        if (volumeValue !== '') {
-        volume = parseFloat(volumeValue);
-        if (isNaN(volume) || volume < 0 || volume > 100) {
-        volume = 100;
-        }
-        }
-        
-        frequencies.push({ id, freq, pan, phaseShift, volume });
-        });
-        
-        // === НОРМАЛИЗАЦИЯ С БАЛАНСИРОВКОЙ ===
-// Шаг 1: Собираем сырые суммы громкостей из полей ввода
-let rawLeftTotal = 0;
-let rawRightTotal = 0;
-
-frequencies.forEach(f => {
-    const rawVol = (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
-    if (f.pan <= 0) rawLeftTotal += rawVol;
-    if (f.pan >= 0) rawRightTotal += rawVol;
-});
-
-// Защита от деления на ноль
-if (rawLeftTotal === 0) rawLeftTotal = 1;
-if (rawRightTotal === 0) rawRightTotal = 1;
-
-// Шаг 2: Вычисляем коэффициент баланса
-const k = rawRightTotal / rawLeftTotal;
-let leftFactor = 1;
-let rightFactor = 1;
-
-if (k > 1) {
-    leftFactor = 1 / k; // Правый громче → уменьшаем левый
-} else if (k < 1) {
-    rightFactor = k; // Левый громче → уменьшаем правый
-}
-
-// Шаг 3: Рассчитываем normalizedVolume для каждой частоты
-frequencies.forEach(f => {
-    const rawVol = (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
-    
-    if (f.pan <= 0) {
-        // Левый канал
-        f.normalizedVolume = (rawVol / rawLeftTotal) * 100 * leftFactor;
-    }
-    if (f.pan >= 0) {
-        // Правый канал
-        f.normalizedVolume = (rawVol / rawRightTotal) * 100 * rightFactor;
-    }
-});
-
-// Для отладки (можно удалить потом)
-console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, rightFactor });
+        const frequencies = readItems();
+        normalizeVolumes(frequencies);
         
         // Создаем осцилляторы с нормализованными громкостями
         frequencies.forEach(freqItem => {
@@ -1678,6 +1863,13 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
 
         function recalculateGains() {
             if (!isPlaying) return;
+            if (biOn) {                                         // те же громкости, что при старте и в записи
+                normalizeVolumes(readItems()).forEach(f => {
+                    const chain = channels.get(f.id);
+                    if (chain) chain.gainNode.gain.value = f.normalizedVolume / 100;
+                });
+                return;
+            }
             
             // Вычисляем суммарные коэффициенты для левого и правого каналов
             let totalLeftGain = 0;
@@ -1722,25 +1914,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         }
         
         frequencyPairs = [];
-        const frequencies = [];
-        
-        frequencyItems.forEach(item => {
-        const id = item.dataset.id;
-        const freq = parseFloat(item.querySelector('.freq-range').value);
-        const phaseShift = parseFloat(item.querySelector('.phase-shift').value);
-        const pan = parseFloat(item.querySelector('.pan-selector').value);
-        const volumeInput = item.querySelector('.volume-input');
-        const volumeValue = volumeInput.value.trim();
-        let volume = null;
-        if (volumeValue !== '') {
-        volume = parseFloat(volumeValue);
-        if (isNaN(volume) || volume < 0 || volume > 100) {
-        volume = 100;
-        }
-        }
-        
-        frequencies.push({ id, freq, phaseShift, pan, volume });
-        });
+        const frequencies = readItems();
         
         // ИСПРАВЛЕНИЕ: Создаем пары по 4 частоты
         for (let i = 0; i < frequencies.length; i += 4) {
@@ -1821,45 +1995,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         return;
         }
         
-        // === НОРМАЛИЗАЦИЯ С БАЛАНСИРОВКОЙ (для перебора) ===
-        // Собираем сырые суммы громкостей из полей ввода
-        let rawLeftTotal = 0;
-        let rawRightTotal = 0;
-        
-        pair.forEach(f => {
-            const rawVol = (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
-            if (f.pan <= 0) rawLeftTotal += rawVol;
-            if (f.pan >= 0) rawRightTotal += rawVol;
-        });
-        
-        // Защита от деления на ноль
-        if (rawLeftTotal === 0) rawLeftTotal = 1;
-        if (rawRightTotal === 0) rawRightTotal = 1;
-        
-        // Вычисляем коэффициент баланса
-        const k = rawRightTotal / rawLeftTotal;
-        let leftFactor = 1;
-        let rightFactor = 1;
-        
-        if (k > 1) {
-            leftFactor = 1 / k;
-        } else if (k < 1) {
-            rightFactor = k;
-        }
-        
-        // Рассчитываем normalizedVolume для каждой частоты
-        pair.forEach(f => {
-            const rawVol = (f.volume !== null && !isNaN(f.volume)) ? f.volume : 100;
-            
-            if (f.pan <= 0) {
-                f.normalizedVolume = (rawVol / rawLeftTotal) * 100 * leftFactor;
-            }
-            if (f.pan >= 0) {
-                f.normalizedVolume = (rawVol / rawRightTotal) * 100 * rightFactor;
-            }
-        });
-        
-        console.log('Перебор: Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, rightFactor });
+        normalizeVolumes(pair);
         
         // Создаем осцилляторы с нормализованными громкостями
         currentPairOscillators = [];
@@ -2100,21 +2236,83 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         
         // Функции для сохранения в WAV
         function openWavModal() {
-        if (!currentPresetName) {
+        if (!currentPresetName && !biOn) {
         alert('Сначала загрузите пресет');
         return;
         }
         
         // Обновляем заголовок с именем пресета
-        document.querySelector('.wav-modal-content h3').textContent = 
-        `Сохранить пресет "${currentPresetName}" в WAV файл`;
+        document.querySelector('.wav-modal-content h3').textContent = biOn
+        ? `Записать Bi-звук в WAV: разность каналов F/2^${biN}`
+        : `Сохранить пресет "${currentPresetName}" в WAV файл`;
+        document.getElementById('wavProgress').style.width = '0%';
+        document.getElementById('wavStatus').textContent = 'Готов к генерации...';
         
         // Синхронизируем FM настройки с основными
         document.getElementById('wavFmEnabled').checked = document.getElementById('fmEnabled').checked;
         document.getElementById('wavModal').style.display = 'block';
         }
         
+        // Запись Bi: частоты из полей, тот же граф и те же громкости, что у живого звука, поэтому файл с ним совпадает
+        let biRendering = false;
+        async function recordBi() {
+        if (biRendering) return;
+        const status = document.getElementById('wavStatus');
+        const progress = document.getElementById('wavProgress');
+        const list = normalizeVolumes(readItems()).filter(f => isFinite(f.freq) && f.freq > 0);
+        if (!list.length) { alert('Добавьте частоты'); return; }
+        const sampleRate = parseInt(document.getElementById('wavSampleRate').value) || 48000;
+        const duration = Math.min(600, Math.max(1, parseFloat(document.getElementById('wavDuration').value) || 60));
+        const bitDepth = parseInt(document.getElementById('wavBitDepth').value);
+        const top = Math.max(...list.map(f => f.freq));
+        if (top > sampleRate / 2) {
+        alert(`Частота ${top.toFixed(3)} Гц выше ${sampleRate / 2} Гц: в файл с дискретизацией ${sampleRate} Гц она не запишется.`);
+        return;
+        }
+        const fileName = generateWavFilename();
+        biRendering = true;
+        let timer = 0;
+        try {
+        const ctx = new OfflineAudioContext(2, Math.floor(sampleRate * duration), sampleRate);
+        const master = ctx.createGain();
+        master.gain.value = 0.8;                                // как masterGain живого звука
+        master.connect(ctx.destination);
+        let fm = null;
+        if (document.getElementById('wavFmEnabled').checked) {
+        fm = ctx.createOscillator();
+        fm.frequency.value = fmFreq;
+        fm.start();
+        }
+        list.forEach(f => createOscillatorChain(f.freq, f.pan, f.phaseShift, f.normalizedVolume, { ctx, master, fm }).oscillator.start());
+        timer = setInterval(() => {
+        const pct = Math.min(100, ctx.currentTime / duration * 100);
+        progress.style.width = `${pct}%`;
+        status.textContent = `Запись Bi: ${Math.round(pct)}%`;
+        }, 200);
+        const rendered = await ctx.startRendering();
+        clearInterval(timer);
+        progress.style.width = '100%';
+        status.textContent = 'Сохраняю файл...';
+        const blob = await MW.wavBlob(rendered.getChannelData(0), rendered.getChannelData(1), sampleRate, bitDepth);
+        await MW.saveFile(fileName, blob);
+        status.textContent = 'Готово! Файл сохранён';
+        document.getElementById('wavModal').style.display = 'none';
+        if (await MW.confirm(`Файл «${fileName}» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
+        if (isPlaying) togglePlayback();
+        if (isFrequencyCycling) stopFrequencyCycle();
+        MW.openSpectrum(blob, fileName, top);
+        }
+        } catch (err) {
+        console.error(err);
+        status.textContent = 'Ошибка: ' + (err && err.message || err);
+        } finally {
+        clearInterval(timer);
+        biRendering = false;
+        }
+        }
+        
         async function startWavGeneration() {
+        if (biOn) return recordBi();
         console.log('=== DEBUG WAV GENERATION ===');
         console.log('currentPresetName:', currentPresetName);
         console.log('waveType:', currentWaveType);
@@ -2198,6 +2396,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
         const waveChar = waveType === 'sine' ? 's' : 'm';
         const fmChar = fmEnabled ? 'f' : '';
         
+        if (biOn) return `gen_${currentPresetName ? currentPresetName + '_' : ''}${waveChar}${fmChar}_bi${biN}.wav`;
         return `gen_${presetName}_${waveChar}${fmChar}.wav`;
         }
         
@@ -2506,6 +2705,18 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
 
         document.getElementById('addFrequency').addEventListener('click', () => {
             createFrequencyControl();
+            if (biOn) biSplit();
+        });
+        
+        document.getElementById('biN').innerHTML = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(n => `<option value="${n}">n=${n}</option>`).join('');
+        document.getElementById('biN').value = biN;
+        document.getElementById('biN').addEventListener('change', e => setBiN(e.target.value));
+        document.getElementById('biBtn').addEventListener('click', () => setBi(!biOn));
+        
+        // Ушли со страницы — звук остановлен, следующая страница открывается готовой к работе
+        window.addEventListener('pagehide', () => {
+            if (isPlaying) togglePlayback();
+            if (isFrequencyCycling) stopFrequencyCycle();
         });
 
         document.getElementById('toggleBtn').addEventListener('click', togglePlayback);
@@ -2562,7 +2773,7 @@ console.log('Баланс:', { rawLeftTotal, rawRightTotal, k, leftFactor, right
                 channels.forEach((chain, id) => {
                     const item = document.querySelector(`.frequency-item[data-id="${id}"]`);
                     if (item) {
-                        const freq = parseFloat(item.querySelector('.freq-range').value);
+                        const freq = itemFreq(item);
                         
                         if (chain.native) {
                             chain.setFmDev(fmEnabled ? freq * (fmDepth / 100) : 0);

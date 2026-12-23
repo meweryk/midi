@@ -22,6 +22,11 @@
         .pair-btn { background: #111; color: var(--accent); border: 1px solid var(--accent); font-weight: bold; text-transform: uppercase; transition: 0.2s; display: flex; justify-content: center; align-items: center; font-size: 11px; padding: 6px 0; }
         .pair-btn.active { background: var(--accent); color: #000; }
 
+        .bi-group { display: flex; gap: 4px; align-items: stretch; }
+        .bi-group button { flex: 1; background: #111; color: var(--accent); border: 1px solid var(--accent); text-transform: none; font-size: 14px; }
+        .bi-group button.active { background: var(--accent); color: #000; }
+        .bi-group select { flex: 1; min-width: 0; background: #000; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; }
+
         /* Уменьшен шрифт надписей */
         .phase-controls { display: flex; gap: 15px; margin-top: 15px; align-items: center; width: 100%; background: #1a1a1a; padding: 12px; border-radius: 4px; border: 1px solid #333; box-sizing: border-box; }
         .phase-input-group { flex: 1; display: flex; flex-direction: column; }
@@ -236,6 +241,10 @@
             <button class="btn-stop" onclick="stopVortex()">STOP</button>
             <button class="btn-wav" onclick="exportWav()">SAVE .WAV</button>
             
+            <div class="bi-group">
+                <button type="button" id="biBtn" title="Бинаурально: каждая частота F → левый F + F/2ⁿ/2, правый F − F/2ⁿ/2">Bi</button>
+                <select id="biN" title="n: разность между каналами F / 2ⁿ"></select>
+            </div>
             <!-- Перенос кнопок 2 и 24 вправо от Save Preset -->
             <div style="display:flex; gap: 4px; align-items: stretch;">
                 <button onclick="savePreset()" style="background:#444; color:#fff; flex: 2; font-size: 10px; padding: 6px 0;">SAVE PRESET</button>
@@ -423,6 +432,10 @@
         При вводе гармоник поля ШАГ, ОБЕРТОНЫ и PHI блокируются.<br>
         Всегда добавляется гармоника 1 по умолчанию.</p>
 
+        <h4>🎧 КНОПКА Bi (БИНАУРАЛЬНО)</h4>
+        <p>Каждая частота F проигрываемой последовательности, включая обертоны и гармоники, разводится по каналам с разностью <strong>F / 2ⁿ</strong> и одинаковой громкостью: левый F + F/2ⁿ/2, правый F − F/2ⁿ/2. Число n от 5 до 14, по умолчанию 9. Пример: 800 Гц → 800,78125 Гц слева и 799,21875 Гц справа.<br>
+        Строка последовательности показывает исходные частоты. Кривая на экране и запись WAV считаются по реальным частотам каналов. После записи файл можно сразу открыть в «Спектрах биений». На звук из файла Bi не действует.</p>
+
         <h4>🌪️ 3D РЕЖИМЫ (2 и 24)</h4>
         <p>Переключатель рядом с SAVE PRESET меняет способ отрисовки 3D-траектории:<br>
         • <strong>2</strong> — два кольцевых соленоида, скрещённых под 90° с общим центром: кольцо L (ось X) и кольцо R (ось Y). Вектор магнитной индукции B выходит из точки наблюдения, его длина — сила поля в этой точке. В центре B = (L, R, 0): вектор лежит в плоскости XY, и вид сверху — это фигура Лиссажу. Над центром и под центром у поля каждого кольца есть составляющая по Z (по Био–Савару), поэтому там петли наклоняются: выше центра в одну сторону, ниже — в другую. «Петли в точках вокруг» показывают то же в кольце точек на трёх высотах.<br>
@@ -468,6 +481,13 @@ let MAX_F = 24000;
 let SYSTEM_SAMPLE_RATE = 48000;
 let MIN_F = 1
 
+// ---------- Bi: бинауральный режим ----------
+// Каждая частота F последовательности: левый F + F/2^n/2, правый F − F/2^n/2, громкость та же на каждый канал
+const BI = { on: false, n: 9 };
+const biHalf = () => BI.on ? 1 / Math.pow(2, BI.n + 1) : 0;      // половина разности в долях F
+const topF = () => MAX_F / (1 + biHalf());                       // чтобы и левый (верхний) канал уместился в MAX_F
+const fmtTop = () => parseFloat(topF().toFixed(2));
+
 // ---------- 3D / Физическая модель ----------
 let is3DMode = false;
 let pairMode = 2; 
@@ -502,8 +522,8 @@ function detectSystemCapabilities() {
 
 function checkFrequenciesAgainstMaxFreq(sources) {
     for (const src of sources) {
-        if (src.f > MAX_F) {
-            say(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${MAX_F} Гц.\nИсправьте значения.`);
+        if (src.f > topF()) {
+            say(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${fmtTop()} Гц.\nИсправьте значения.`);
             return false;
         }
     }
@@ -625,8 +645,8 @@ function getParams() {
         sources = expandedSources;
         
         let maxFreq = Math.max(...sources.map(s => s.f));
-        if (maxFreq > MAX_F) {
-            say(`⚠️ Максимальная частота ${maxFreq.toFixed(2)}Гц превышает границу ${MAX_F}Гц.\nИзмените гармоники.`);
+        if (maxFreq > topF()) {
+            say(`⚠️ Максимальная частота ${maxFreq.toFixed(2)}Гц превышает границу ${fmtTop()}Гц.\nИзмените гармоники.`);
             return null;
         }
         
@@ -664,29 +684,29 @@ function getParams() {
     }
     
     let maxFreqForK = Fmax * Math.pow(PHI, finalK);
-    if (maxFreqForK > MAX_F) {
+    if (maxFreqForK > topF()) {
         let safeK = finalK;
-        while (safeK > 1 && Fmax * Math.pow(PHI, safeK) > MAX_F) {
+        while (safeK > 1 && Fmax * Math.pow(PHI, safeK) > topF()) {
             safeK--;
         }
         
         if (safeK !== finalK) {
-            say(`⚠️ Шаг k = ${finalK} выводит максимальную частоту ${maxFreqForK.toFixed(2)}Гц за границу ${MAX_F}Гц.\nРекомендуемый шаг ${safeK}.`);
+            say(`⚠️ Шаг k = ${finalK} выводит максимальную частоту ${maxFreqForK.toFixed(2)}Гц за границу ${fmtTop()}Гц.\nРекомендуемый шаг ${safeK}.`);
             finalK = safeK;
-            warnings.push(`Шаг скорректирован на ${finalK} из-за превышения MAX_F`);
+            warnings.push(`Шаг скорректирован на ${finalK} из-за превышения верхней границы`);
             needsCorrection = true;
         }
     }
     
     let maxFreqForN = Fmax * Math.pow(PHI, finalK * finalN);
-    if (maxFreqForN > MAX_F && finalN > 0) {
+    if (maxFreqForN > topF() && finalN > 0) {
         let safeN = finalN;
-        while (safeN > 0 && Fmax * Math.pow(PHI, finalK * safeN) > MAX_F) {
+        while (safeN > 0 && Fmax * Math.pow(PHI, finalK * safeN) > topF()) {
             safeN--;
         }
         
         if (safeN !== finalN) {
-            say(`⚠️ Превышен допустимый аппаратный частотный диапазон ${MAX_F}Гц.\nУстановлено максимально возможное количество обертонов ${safeN} для шага k = ${finalK}.`);
+            say(`⚠️ Превышен допустимый аппаратный частотный диапазон ${fmtTop()}Гц.\nУстановлено максимально возможное количество обертонов ${safeN} для шага k = ${finalK}.`);
             finalN = safeN;
             warnings.push(`Обертоны скорректированы с ${userN} на ${finalN}`);
             needsCorrection = true;
@@ -703,7 +723,7 @@ function getParams() {
     sources.forEach(src => {
         for(let i=0; i<=finalN; i++) {
             const freq = src.f * Math.pow(PHI, i * finalK);
-            if(freq <= MAX_F) totalMass += src.a / Math.pow(PHI, i * finalK);
+            if(freq <= topF()) totalMass += src.a / Math.pow(PHI, i * finalK);
         }
     });
     
@@ -722,7 +742,7 @@ function setupVortex(ctx, destination, params, isLive) {
         if (!params.hasHarmonics) {
             for(let i=0; i<=params.n; i++) {
                 const freq = src.f * Math.pow(PHI, i * params.stepVal);
-                if(freq > MAX_F) break;
+                if(freq > topF()) break;
                 const rawAmp = src.a / Math.pow(PHI, i * params.stepVal);
                 const amp = rawAmp / params.totalMass;
 
@@ -735,7 +755,7 @@ function setupVortex(ctx, destination, params, isLive) {
             }
         } else {
             const freq = src.f;
-            if(freq > MAX_F) return;
+            if(freq > topF()) return;
             const amp = src.a / params.totalMass;
             
             if (isLive) {
@@ -762,40 +782,40 @@ function setupVortex(ctx, destination, params, isLive) {
 }
 
 function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, phaseShift = 90, phaseMod = 0, phaseModRange = 0) {
+    const fL = freq * (1 + biHalf()), fR = freq * (1 - biHalf());    // без Bi обе равны freq
+    // фаза L = 180°, фаза R = 180° + сдвиг; громкость выровнена и на высоких частотах (см. MW.phaseDelay)
+    const pL = MW.phaseDelay(ctx, fL, 180), pR = MW.phaseDelay(ctx, fR, 180 + phaseShift);
     const oscL = ctx.createOscillator();
     const gainL = ctx.createGain();
-    const delayL = ctx.createDelay(1.0);
+    const delayL = ctx.createDelay(pL.max);
     
-    oscL.frequency.setValueAtTime(freq, startTime);
-    gainL.gain.setValueAtTime(amp, startTime);
+    oscL.frequency.setValueAtTime(fL, startTime);
+    gainL.gain.setValueAtTime(amp * pL.gain, startTime);
     
-    const period = 1 / freq;
-    const delayOffset = period * 0.5;
-    
-    delayL.delayTime.setValueAtTime(delayOffset, startTime);
+    delayL.delayTime.setValueAtTime(pL.time, startTime);
     oscL.connect(delayL).connect(gainL).connect(busL);
     oscL.start(startTime);
 
     const oscR = ctx.createOscillator();
     const gainR = ctx.createGain();
-    const delayR = ctx.createDelay(1.0);
+    const delayR = ctx.createDelay(pR.max);
     
-    oscR.frequency.setValueAtTime(freq, startTime);
-    gainR.gain.setValueAtTime(amp, startTime);
+    oscR.frequency.setValueAtTime(fR, startTime);
+    gainR.gain.setValueAtTime(amp * pR.gain, startTime);
     
-    const baseDelayR = delayOffset + (phaseShift / 360) * period;
-    delayR.delayTime.setValueAtTime(baseDelayR, startTime);
+    delayR.delayTime.setValueAtTime(pR.time, startTime);
 
     if (phaseMod > 0 && phaseModRange > 0) {
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
         lfo.type = 'sine';
         lfo.frequency.setValueAtTime(phaseMod, startTime);
-        lfoGain.gain.setValueAtTime((phaseModRange / 360) * period, startTime);
+        // глубина фазы задаётся отклонением частоты: качание задержки меняло бы громкость высоких частот
+        lfoGain.gain.setValueAtTime((phaseModRange / 360) * 2 * Math.PI * phaseMod, startTime);
         
         lfo.connect(lfoGain);
-        lfoGain.connect(delayL.delayTime);
-        lfoGain.connect(delayR.delayTime);
+        lfoGain.connect(oscL.frequency);
+        lfoGain.connect(oscR.frequency);
         lfo.start(startTime);
         
         if (isLive) oscillators.push(lfo);
@@ -808,7 +828,8 @@ function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, pha
 }
 
 let LIVE_BUS = null;              // выходы L и R генератора: для плавной смены пресетов
-function runVortex() {
+let LAST_PARAMS = null;           // что звучит сейчас: Bi перезапускает эту же последовательность без новых вопросов
+function runVortex(reuse) {
     stopVortex();
     
     const harmonicsStr = document.getElementById('harmonics').value;
@@ -821,12 +842,14 @@ function runVortex() {
     
     document.getElementById('status').innerHTML = "🟢 RUNNING...";
     aCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const params = getParams();
+    const params = reuse || getParams();
     
     if (!params) {
         document.getElementById('status').innerHTML = "❌ Ошибка: проверьте параметры";
         return false;
     }
+    if (reuse) PHI = reuse.phi;
+    params.phi = PHI;
     
     if (!checkFrequenciesAgainstMaxFreq(params.sources)) {
         document.getElementById('status').innerHTML = "❌ Ошибка: превышение частотного порога";
@@ -842,6 +865,8 @@ function runVortex() {
     const anaR = aCtx.createAnalyser();
     
     GEN.comps = []; GEN.ps = params.phaseShift; GEN.pm = params.phaseMod; GEN.pmr = params.phaseModRange; GEN.t0 = performance.now();
+    GEN.h = biHalf();
+    LAST_PARAMS = params;
     const nodes = setupVortex(aCtx, aCtx.destination, params, true);
     LIVE_BUS = [nodes.busL, nodes.busR];
     if (PL.on) for (const b of LIVE_BUS) {               // в списке пресеты входят плавно
@@ -853,6 +878,31 @@ function runVortex() {
     
     visualize(anaL, anaR, true);
     return true;
+}
+
+// Переключение Bi на ходу: перезапуск, чтобы фазы L и R снова начались от нуля (иначе сдвиг 90° потерялся бы).
+// Список пресетов при этом продолжает идти.
+function biApply(on, n) {
+    const live = LIVE_BUS && !FILE.playing;
+    BI.on = on; BI.n = Math.min(14, Math.max(5, Math.round(n) || 9));
+    const b = document.getElementById('biBtn');
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+    if (!live) return;
+    const p = LAST_PARAMS;
+    const fits = p.sources.every(s => s.f * Math.pow(p.phi, p.hasHarmonics ? 0 : p.n * p.stepVal) <= topF());
+    const wasOn = PL.on, before = PL.switching;
+    let ok = false;
+    PL.switching = wasOn || before;
+    try { ok = runVortex(fits ? p : undefined); } finally { PL.switching = before; }
+    if (!ok && wasOn) stopVortex();
+}
+function biBindUI() {
+    const sel = document.getElementById('biN');
+    for (let n = 5; n <= 14; n++) sel.add(new Option('n = ' + n, n));
+    sel.value = BI.n;
+    sel.addEventListener('change', () => { if (BI.on) biApply(true, sel.value); else BI.n = Number(sel.value); });
+    document.getElementById('biBtn').addEventListener('click', () => biApply(!BI.on, sel.value));
 }
 
 function bufferToWav(abuf, bitDepth = '32') {
@@ -2180,7 +2230,7 @@ function setup3DControls() {
 // Генератор знает свои частоты: L = Σ a·sin(2πf·t), R — то же со сдвигом фазы (как в createOscillatorPair:
 // задержка L = T/2, задержка R = T/2 + сдвиг/360·T). Время t идёт в TB.slow раз медленнее реального,
 // поэтому фигура не мелькает. Окно = TB.trail периодов самой низкой частоты.
-const GEN = { comps: [], ps: 90, pm: 0, pmr: 0, t0: 0 };
+const GEN = { comps: [], h: 0, ps: 90, pm: 0, pmr: 0, t0: 0 };
 const TB = { mode: 'live', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
 const SYN_N = 1024;
 function tbSmooth() { return TB.mode === 'smooth' && GEN.comps.length > 0 && !FILE.playing; }
@@ -2198,14 +2248,14 @@ function synthWindow(datL, datR) {
     const T0 = 1 / fmin;
     const tEnd = Math.floor(tR / T0) * T0 + ((tR / TB.slow) % T0);
     const sh = GEN.ps / 360;
-    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * Math.sin(2 * Math.PI * GEN.pm * tR) : 0;
+    const pm = GEN.pm > 0 && GEN.pmr > 0 ? 2 * Math.PI * (GEN.pmr / 360) * (Math.cos(2 * Math.PI * GEN.pm * tR) - 1) : 0;
     for (let i = 0; i < N; i++) {
         const t = tEnd - W + W * i / (N - 1);
         let l = 0, r = 0;
         for (const c of GEN.comps) {
-            const ph = 2 * Math.PI * c.f * t - pm;
-            l += c.a * Math.sin(ph - Math.PI);
-            r += c.a * Math.sin(ph - Math.PI - 2 * Math.PI * sh);
+            const w = 2 * Math.PI * c.f * t;
+            l += c.a * Math.sin(w * (1 + GEN.h) - pm - Math.PI);
+            r += c.a * Math.sin(w * (1 - GEN.h) - pm - Math.PI - 2 * Math.PI * sh);
         }
         datL[i] = l; datR[i] = r;
     }
@@ -2776,7 +2826,7 @@ async function exportWav() {
     const settings = await showWavSettingsModal();
     if (!settings) return;
     
-    const name = await MW.prompt("Название файла:", "vortex_session");
+    let name = await MW.prompt("Название файла:", "vortex_session");
     if(!name) return;
     
     const harmonicsStr = document.getElementById('harmonics').value;
@@ -2807,6 +2857,11 @@ async function exportWav() {
         return;
     }
     
+    // метка _biN: по ней анализатор спектра узнаёт запись, где выше левый канал
+    const bi = BI.on;
+    const top = Math.max(...params.sources.map(s => s.f)) * Math.pow(PHI, params.hasHarmonics ? 0 : params.n * params.stepVal);
+    if (bi) name = name.replace(/\.wav$/i, '').replace(/_bi\d+$/i, '') + '_bi' + BI.n;
+    
     const sr = settings.sampleRate;
     const dur = settings.duration;
     const offCtx = new OfflineAudioContext(2, sr * dur, sr);
@@ -2827,6 +2882,11 @@ async function exportWav() {
             document.getElementById('status').innerHTML = oldStatus;
         }
     }, 3000);
+    
+    if (bi && await MW.confirm(`Файл «${name}.wav» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
+        stopVortex();
+        MW.openSpectrum(blob, name + '.wav', top);
+    }
 }
 
 window.load = (i) => {
@@ -2874,6 +2934,7 @@ window.onload = () => {
     setup3DControls();
     rodBindUI();
     pairBindUI();
+    biBindUI();
     fileBindUI();
     tbBindUI();
     rodPanelVisibility();
