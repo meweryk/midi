@@ -1752,6 +1752,10 @@ self.onmessage = (e) => {
         };
 
         const processDecoded = (left, right, sampleRate) => {
+            // Карта считает биения как fR − fL > 0. В записях Bi (имя с «_bi5» … «_bi10») выше левый канал,
+            // поэтому для анализа каналы меняются местами; звук при проигрывании не меняется.
+            const biFile = /_bi(5|6|7|8|9|10)(?!\d)/i.test(currentFile.name);
+            if (biFile) [left, right] = [right, left];
             let cfg;
             try {
                 cfg = makeAnalysisConfig(sampleRate, winSec, stepSec, left.length);
@@ -1839,7 +1843,7 @@ self.onmessage = (e) => {
                     const effWin = (cfg.analysisLenFull / sampleRate).toFixed(2);
                     statusText.innerText = (stopped ? '⏹ Остановлено: ' + data.readyCount + ' из ' + N + ' снимков'
                                                     : '✅ ' + N + ' снимков за ' + secs + 'с') +
-                        ' · окно ' + effWin + 'с · шаг ' + cfg.stepSec.toFixed(2) + 'с · разреш. ' + cfg.stepHz.toFixed(3) + 'Гц';
+                        ' · окно ' + effWin + 'с · шаг ' + cfg.stepSec.toFixed(2) + 'с · разреш. ' + cfg.stepHz.toFixed(3) + 'Гц' + (biFile ? ' · запись Bi: биения = L − R' : '');
                     if (stopped) showToast('Анализ остановлен', ['Готовые кадры (' + data.readyCount + ' из ' + N + ') остаются доступны.'], 'info', 3500);
                 },
                 onError: (err) => {
@@ -2242,13 +2246,13 @@ self.onmessage = (e) => {
         const fileUrl = urlParams.get('file');
         const fromPlayer = urlParams.get('from') === 'player';
         if (!fileUrl && !fromPlayer) return;
-        statusText.innerText = fromPlayer ? '📡 Получаю файл из плеера...' : '📡 Загрузка файла по ссылке...';
+        statusText.innerText = fromPlayer ? '📡 Получаю файл...' : '📡 Загрузка файла по ссылке...';
         progressBar.style.display = 'block';
         try {
             let arrayBuffer, fileName;
             if (fromPlayer) {
                 const f = takeParentFile();
-                if (!f) throw new Error('файл из плеера не получен');
+                if (!f) throw new Error('файл не получен');
                 arrayBuffer = await f.arrayBuffer();
                 fileName = f.name || 'audio.wav';
             } else {

@@ -349,6 +349,43 @@
     });
   };
 
+  // Два канала Float32Array -> WAV (Blob). bitDepth: 32 (float) или 24 (PCM). Кусками, чтобы страница не замирала
+  MW.wavBlob = async function (left, right, sampleRate, bitDepth) {
+    var isFloat = bitDepth !== 24, bytes = isFloat ? 4 : 3, n = left.length, data = n * 2 * bytes;
+    var buf = new ArrayBuffer(44 + data), v = new DataView(buf), p = 44;
+    function str(at, t) { for (var i = 0; i < t.length; i++) v.setUint8(at + i, t.charCodeAt(i)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + data, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, isFloat ? 3 : 1, true); v.setUint16(22, 2, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2 * bytes, true);
+    v.setUint16(32, 2 * bytes, true); v.setUint16(34, bytes * 8, true);
+    str(36, 'data'); v.setUint32(40, data, true);
+    for (var i = 0; i < n; i++) {
+      for (var c = 0; c < 2; c++) {
+        var s = Math.max(-1, Math.min(1, (c ? right : left)[i]));
+        if (isFloat) v.setFloat32(p, s, true);
+        else { var q = Math.round(s * 8388607); v.setUint16(p, q & 0xFFFF, true); v.setInt8(p + 2, q >> 16); }
+        p += bytes;
+      }
+      if (i % 1000000 === 999999) await new Promise(function (r) { setTimeout(r); });
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  };
+
+  // Открыть запись в «Спектрах биений» поверх страницы. Файл передаётся объектом, поэтому работает и в приложении.
+  // Кнопка закрытия — в самом анализаторе: он убирает фрейм #spectorIframe.
+  var spectorUrl = document.currentScript && document.currentScript.src
+    ? new URL('container/Spector_bin.html', document.currentScript.src).href : 'container/Spector_bin.html';
+  MW.openSpectrum = function (blob, name) {
+    var old = document.getElementById('spectorIframe');
+    if (old) old.remove();
+    window.__mwSpectorFile = new File([blob], name, { type: 'audio/wav' });
+    var f = document.createElement('iframe');
+    f.id = 'spectorIframe';
+    f.src = spectorUrl + '?from=player&v=' + Date.now();
+    f.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;border:none;z-index:99999';
+    document.body.appendChild(f);
+  };
+
   if (StoreP) {
     // Страницы скачивают файлы через <a download> — в приложении перехватываем и сохраняем нативно
     var origClick = HTMLAnchorElement.prototype.click;
