@@ -47,6 +47,10 @@
   .cv .tbl { overflow-x: auto; margin-top: 8px; }
   .cv .tbl td, .cv .tbl th { padding: 4px 6px; font-size: 12px; white-space: nowrap; }
   .cv .tbl td { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .cv .lineout { margin-top: 10px; }
+  .cv .lineout .row { align-items: stretch; }
+  .cv .lineout textarea { min-height: 52px; resize: vertical; user-select: text; -webkit-user-select: text; }
+  .cv .lineout button { min-width: 116px; }
   .cv .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(255,255,255,.25); }
   .cv .bar { height: 6px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; margin-top: 8px; }
   .cv .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8547bd, #7fffd4); }
@@ -199,6 +203,13 @@
           <tbody id="compBody"></tbody>
         </table>
       </div>
+      <div class="lineout">
+        <label for="lineOut">Частоты кадра строкой: частота, громкость (для Vortex и генератора)</label>
+        <div class="row" style="margin-top:0">
+          <textarea id="lineOut" readonly rows="2" spellcheck="false" placeholder="В кадре нет частот"></textarea>
+          <button type="button" class="fit" id="lineCopyBtn" disabled>Копировать</button>
+        </div>
+      </div>
       <div class="hint" id="fieldNote"></div>
       <div class="row">
         <button type="button" class="sm" id="pngBtn">Картинка PNG</button>
@@ -263,6 +274,8 @@
           <dd>Отношение частоты к частоте первой строки. Для файла строки идут по возрастанию, и f₁ — самый низкий пик; для текста f₁ — первая введённая частота. Рядом через «≈» стоит простая дробь, если отношение совпадает с ней точнее 0,5% (знаменатель до 16): 2/1 — октава, 3/2 — квинта, 4/3 — кварта, 5/4 — большая терция, 11/9 — нейтральная терция (как 528/432). Нет дроби — интервал «негармоничный». Отношения не зависят ни от C, ни от φ: это свойство самого звука.</dd>
           <dt>свет</dt>
           <dd>Частота, поднятая на целое число октав (число «окт») до видимого света 380–780 нм, и её цвет. Это условное соответствие для наглядности, физически звук светом не становится.</dd>
+          <dt>Строка под таблицей</dt>
+          <dd>Те же частоты в одну строку: «частота,громкость; частота,громкость». Кнопка «Копировать» берёт её целиком, дальше вставьте строку в поле частот Vortex или в быстрый пресет генератора. Громкость от 0 до 100: у самой громкой частоты 100, у остальных доля от неё (вес × 100). Для введённых вручную частот и при снятой галочке «Учитывать громкость пиков» у всех 100.</dd>
         </dl>
       </details>
 
@@ -899,6 +912,11 @@ self.onmessage = function (e) {
     }
   }
   function fmtCents(c) { return (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(0) + '¢'; }
+  /* «частота,громкость; частота,громкость»: так читают Vortex-gen и быстрый пресет генератора.
+     Громкость 0–100 от самой громкой частоты; у введённых вручную частот веса равны, у всех 100. */
+  function compsLine(comps, measured) {
+    return comps.map(function (c) { return +c.f.toFixed(measured ? 2 : 4) + ',' + +(c.w * 100).toFixed(1); }).join('; ');
+  }
   function showStats(m) {
     var st = m.stats;
     $('sVort').textContent = m.comps.length ? st.plus + ' / ' + st.minus : '—';
@@ -921,6 +939,10 @@ self.onmessage = function (e) {
       tr.appendChild(td);
       body.appendChild(tr);
     });
+    // строка меняется только вместе с частотами, чтобы не сбрасывать выделение
+    var line = compsLine(m.comps, m.t != null);
+    if ($('lineOut').value !== line) $('lineOut').value = line;
+    $('lineCopyBtn').disabled = !line;
     var note = [];
     if (!m.comps.length) note.push(mode === 'file' ? 'В этом месте нет заметных пиков (тишина или шум).' : 'Пустой кадр (пауза).');
     if (st.flat) note.push('При φ = 0° или 180° каналы сливаются в один, вихрей нет.');
@@ -1373,6 +1395,20 @@ self.onmessage = function (e) {
       saveCsv('uzlovye-linii.csv', out);
     });
   });
+  var copyTimer = 0;
+  $('lineCopyBtn').addEventListener('click', async function () {
+    var btn = this, out = $('lineOut'), text = out.value, ok = false;
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+    if (!ok) {
+      out.focus(); out.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch (e) {}
+    }
+    if (!ok) { MW.alert('Не удалось скопировать. Выделите строку вручную.'); return; }
+    btn.textContent = 'Готово ✓';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { btn.textContent = 'Копировать'; }, 1500);
+  });
   $('pngBtn').addEventListener('click', function () {
     view.toBlob(function (b) { if (b) MW.saveFile('vihri-hladni.png', b, { share: true }); }, 'image/png');
   });
@@ -1387,7 +1423,8 @@ self.onmessage = function (e) {
   $('plate').value = S.plate; $('plateVal').textContent = plateC().toFixed(plateC() < 1 ? 2 : 1);
   updateLegend();
   window.addEventListener('resize', function () { fitCanvas(); drawTimeline(); });
-  window.addEventListener('pagehide', function () { if (objUrl) URL.revokeObjectURL(objUrl); });
+  // адрес файла не отзываем: браузер освобождает его вместе со страницей, а при возврате «Назад» он ещё нужен
+  window.addEventListener('pagehide', function () { pauseFile(); stopSeq(); });
   fitCanvas(); drawTimeline();
   if (applyText()) refresh();
 })();

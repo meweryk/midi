@@ -42,13 +42,26 @@
         .library[open] > summary::after { transform: rotate(180deg); }
         .library #lib { max-height: 220px; overflow-y: auto; }
         .preset-item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #111; font-size: 12px; align-items: center; }
+        .preset-item { gap: 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .preset-item.sel { background: rgba(255,255,255,.06); }
+        .preset-item.playing { background: rgba(223,160,255,.2); box-shadow: 3px 0 0 var(--accent) inset; }
+        .preset-item.drag { background: var(--line-2, #5b3a8c); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+        .preset-grip { color: var(--muted, #b399d4); font-size: 18px; line-height: 1; padding: 4px 6px; cursor: grab; touch-action: none; }
+        .preset-name { flex: 1; min-width: 0; color: #0f0; cursor: pointer; overflow-wrap: anywhere; padding: 4px 0; }
+        .preset-del { color: red; cursor: pointer; padding: 4px; }
+        .pl-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+        .pl-bar button, .pl-bar select { height: 34px; box-sizing: border-box; }
+        .pl-bar button { min-width: 92px; }
+        .pl-bar select { background: #000; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+        .pl-bar label { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 11px !important; white-space: nowrap; cursor: pointer; }
+        .pl-bar #plLeft { margin-left: auto; font-size: 12px; color: #0cf; }
         .status { font-size: 11px; color: #0cf; margin-top: 10px; word-break: break-all; border: 1px dotted #333; padding: 5px; border-radius: 4px; }
         .param-group { display: flex; gap: 5px; align-items: center; }
         .param-group input, .param-group select { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 8px; border-radius: 4px; font-size: 12px; }
         .param-group input { width: 60px; }
         .param-group select { width: 70px; cursor: pointer; }
         .harmonics-group { display: flex; gap: 5px; align-items: center; margin-top: 10px; width: 100%; }
-        .harmonics-group input { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 8px; border-radius: 4px; font-size: 12px; flex: 1; }
+        .harmonics-group input { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 8px; border-radius: 4px; font-size: 12px; flex: 1; min-width: 0; }
         .harmonics-group label { font-size: 9px; margin-bottom: 0; white-space: nowrap; }
         label { font-size: 9px; margin-bottom: 2px; display: block; }
         .disabled-input { opacity: 0.5; pointer-events: none; background: #1a1a1a !important; }
@@ -255,7 +268,7 @@
         <div class="file-row">
             <label>ЗВУК ИЗ ФАЙЛА (стерео: L и R — два канала катушки):</label>
             <div class="file-ctl">
-                <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden>
+                <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.mp4,.ogg,.oga,.flac,.aac" hidden>
                 <button type="button" id="fileBtn" class="btn-mode">ФАЙЛ…</button>
                 <button type="button" id="filePlay" disabled>▶</button>
                 <input type="range" id="fileSeek" min="0" max="1000" value="0" step="1" disabled>
@@ -264,7 +277,15 @@
             <div class="file-info" id="fileInfo" hidden></div>
         </div>
         <div class="status" id="status">READY</div>
-        <details class="library" id="libBox"><summary id="libHead">БИБЛИОТЕКА</summary><div id="lib"></div></details>
+        <details class="library" id="libBox"><summary id="libHead">БИБЛИОТЕКА</summary>
+            <div class="pl-bar">
+                <button type="button" id="plPlay" title="Играть пресеты один за другим, начиная с выделенного">▶ ИГРАТЬ</button>
+                <select id="plMin" title="Сколько играет каждый пресет"><option value="1">по 1 мин</option><option value="3">по 3 мин</option><option value="5">по 5 мин</option></select>
+                <label><input type="checkbox" id="plLoop" checked> по кругу</label>
+                <span id="plLeft"></span>
+            </div>
+            <div id="lib"></div>
+        </details>
     </div>
 
 
@@ -413,7 +434,10 @@
         <p><strong>АУРА (СИЛА ПОЛЯ ПО ОБЪЁМУ)</strong> — в режимах 2 и 24. В каждой точке объёма считается действующая (RMS) сила поля за окно звука. Цвет меняется на каждом удвоении силы: тёмно-синий — в 8 раз слабее опорной, белый — в 8 раз сильнее (у самих проводов). Рисуются только границы слоёв, поэтому видны вложенные оболочки, как кокон. Опора: в режиме 2 — поле в центре, в режиме 24 — медиана по объёму. Когда звук меняется (биения, модуляция фазы, музыка), оболочки «дышат».</p>
 
         <h4>🎧 ЗВУК ИЗ ФАЙЛА</h4>
-        <p>Кнопка ФАЙЛ… загружает стереофайл (WAV, MP3, M4A, OGG, до 10 минут). Левый канал — ток кольца/провода L, правый — R; поле и аура строятся так же, как от генератора. Каждые 0,2 с окно 8192 отсчёта (окно Блэкмана) даёт до 4 основных частот, их уровень в L и R и сдвиг фаз R−L на каждой частоте (✓ — если он в пределах 90° ± 10°). Ниже — сила поля в центре и её размах за 5 секунд: это и есть пульсация. Моно-файл даёт одинаковый ток в обоих кольцах — вектор качается по линии без вращения.</p>
+        <p>Кнопка ФАЙЛ… загружает стереофайл (WAV, MP3, M4A, OGG) любой длины: он читается по частям и начинает играть сразу. Если телефон не умеет играть этот формат, файл декодируется в память, и тогда звучат первые 10 минут. Левый канал — ток кольца/провода L, правый — R; поле и аура строятся так же, как от генератора. Каждые 0,2 с окно 8192 отсчёта (окно Блэкмана) даёт до 4 основных частот, их уровень в L и R и сдвиг фаз R−L на каждой частоте (✓ — если он в пределах 90° ± 10°). Ниже — сила поля в центре и её размах за 5 секунд: это и есть пульсация. Моно-файл даёт одинаковый ток в обоих кольцах — вектор качается по линии без вращения.</p>
+
+        <h4>▶ ПРЕСЕТЫ ПОДРЯД</h4>
+        <p>Кнопка ИГРАТЬ в библиотеке запускает пресеты один за другим, начиная с выделенного. Рядом выбирается время на каждый пресет (1, 3 или 5 минут) и повтор по кругу. Нажатие на другой пресет во время игры сразу переходит к нему, STOP останавливает список. Порядок меняется перетаскиванием: за ручку ≡ или долгим нажатием на строку.</p>
 
         <h4>🌪️ СДВИГ И МОДУЛЯЦИЯ ФАЗ</h4>
         <p><strong>СДВИГ ФАЗ (0-360°)</strong> — статическая задержка между L и R каналами.<br>
@@ -479,7 +503,7 @@ function detectSystemCapabilities() {
 function checkFrequenciesAgainstMaxFreq(sources) {
     for (const src of sources) {
         if (src.f > MAX_F) {
-            alert(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${MAX_F} Гц.\nИсправьте значения.`);
+            say(`⚠️ Одна или несколько введённых частот превышают аппаратный порог ${MAX_F} Гц.\nИсправьте значения.`);
             return false;
         }
     }
@@ -573,8 +597,9 @@ function setupFieldClickWarning() {
 
 function getParams() {
     const input = document.getElementById('freqInput').value;
-    let userN = parseInt(document.getElementById('overtones').value) || 0;
-    let userK = parseInt(document.getElementById('step').value) || 3;
+    // пределы нужны для пресетов из чужих файлов: огромное число повесило бы страницу
+    let userN = Math.min(100, Math.max(0, parseInt(document.getElementById('overtones').value) || 0));
+    let userK = Math.min(100, Math.max(1, parseInt(document.getElementById('step').value) || 3));
     const phiSelector = document.getElementById('phiSelector').value;
     const harmonicsStr = document.getElementById('harmonics').value;
     const harmonics = parseHarmonics(harmonicsStr);
@@ -601,7 +626,7 @@ function getParams() {
         
         let maxFreq = Math.max(...sources.map(s => s.f));
         if (maxFreq > MAX_F) {
-            alert(`⚠️ Максимальная частота ${maxFreq.toFixed(2)}Гц превышает границу ${MAX_F}Гц.\nИзмените гармоники.`);
+            say(`⚠️ Максимальная частота ${maxFreq.toFixed(2)}Гц превышает границу ${MAX_F}Гц.\nИзмените гармоники.`);
             return null;
         }
         
@@ -646,7 +671,7 @@ function getParams() {
         }
         
         if (safeK !== finalK) {
-            alert(`⚠️ Шаг k = ${finalK} выводит максимальную частоту ${maxFreqForK.toFixed(2)}Гц за границу ${MAX_F}Гц.\nРекомендуемый шаг ${safeK}.`);
+            say(`⚠️ Шаг k = ${finalK} выводит максимальную частоту ${maxFreqForK.toFixed(2)}Гц за границу ${MAX_F}Гц.\nРекомендуемый шаг ${safeK}.`);
             finalK = safeK;
             warnings.push(`Шаг скорректирован на ${finalK} из-за превышения MAX_F`);
             needsCorrection = true;
@@ -661,7 +686,7 @@ function getParams() {
         }
         
         if (safeN !== finalN) {
-            alert(`⚠️ Превышен допустимый аппаратный частотный диапазон ${MAX_F}Гц.\nУстановлено максимально возможное количество обертонов ${safeN} для шага k = ${finalK}.`);
+            say(`⚠️ Превышен допустимый аппаратный частотный диапазон ${MAX_F}Гц.\nУстановлено максимально возможное количество обертонов ${safeN} для шага k = ${finalK}.`);
             finalN = safeN;
             warnings.push(`Обертоны скорректированы с ${userN} на ${finalN}`);
             needsCorrection = true;
@@ -782,14 +807,16 @@ function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, pha
     if(isLive) oscillators.push(oscL, oscR);
 }
 
+let LIVE_BUS = null;              // выходы L и R генератора: для плавной смены пресетов
 function runVortex() {
     stopVortex();
     
     const harmonicsStr = document.getElementById('harmonics').value;
     const validation = validateHarmonicsInput(harmonicsStr);
     if (!validation.valid) {
-        alert(validation.message);
-        return;
+        document.getElementById('status').textContent = '❌ Ошибка: проверьте гармоники';
+        say(validation.message);
+        return false;
     }
     
     document.getElementById('status').innerHTML = "🟢 RUNNING...";
@@ -798,17 +825,17 @@ function runVortex() {
     
     if (!params) {
         document.getElementById('status').innerHTML = "❌ Ошибка: проверьте параметры";
-        return;
+        return false;
     }
     
     if (!checkFrequenciesAgainstMaxFreq(params.sources)) {
         document.getElementById('status').innerHTML = "❌ Ошибка: превышение частотного порога";
-        return;
+        return false;
     }
     
     if (params.sources.length === 0) {
         document.getElementById('status').innerHTML = "❌ Ошибка: нет корректных частот!";
-        return;
+        return false;
     }
     
     const anaL = aCtx.createAnalyser();
@@ -816,10 +843,16 @@ function runVortex() {
     
     GEN.comps = []; GEN.ps = params.phaseShift; GEN.pm = params.phaseMod; GEN.pmr = params.phaseModRange; GEN.t0 = performance.now();
     const nodes = setupVortex(aCtx, aCtx.destination, params, true);
+    LIVE_BUS = [nodes.busL, nodes.busR];
+    if (PL.on) for (const b of LIVE_BUS) {               // в списке пресеты входят плавно
+        b.gain.setValueAtTime(0, aCtx.currentTime);
+        b.gain.linearRampToValueAtTime(1, aCtx.currentTime + 0.35);
+    }
     nodes.busL.connect(anaL);
     nodes.busR.connect(anaR);
     
     visualize(anaL, anaR, true);
+    return true;
 }
 
 function bufferToWav(abuf, bitDepth = '32') {
@@ -1506,7 +1539,7 @@ function rodBindUI() {
     on('rodFit', 'click', rodFit);
     on('phaseShift', 'change', () => { if (rodModel) rodComputeStats(); });
     // уходим со страницы — фоновый расчёт не нужен
-    window.addEventListener('pagehide', () => { if (rodWorker) { rodWorker.terminate(); rodWorker = null; } });
+    window.addEventListener('pagehide', () => { stopVortex(); if (rodWorker) { rodWorker.terminate(); rodWorker = null; } });
 }
 
 // ---------- Режим «2»: два скрещенных канала, ось Z = время ----------
@@ -2221,6 +2254,8 @@ function visualize(anaL, anaR, synth) {
 }
 
 function stopVortex() {
+    plStop();
+    LIVE_BUS = null;
     fileStop(false);
     oscillators.forEach(o => { try { o.stop(); } catch(e) {} }); 
     oscillators = [];
@@ -2289,79 +2324,295 @@ function renderLib() {
     lib.forEach((it, idx) => {
         const item = document.createElement('div');
         item.className = 'preset-item';
+        item.dataset.i = idx;
+        const grip = document.createElement('span');
+        grip.className = 'preset-grip'; grip.textContent = '≡'; grip.title = 'Перетащите, чтобы изменить порядок';
         const name = document.createElement('span');
-        name.style.cssText = 'cursor:pointer; color:#0f0';
+        name.className = 'preset-name';
         name.textContent = String(it.name == null ? '' : it.name).slice(0, 200);
-        name.addEventListener('click', () => load(idx));
+        name.addEventListener('click', () => {
+            if (PL.on) { plGo(idx); return; }                 // список играет: сразу перейти к этому пресету
+            PL.idx = idx; load(idx); plShow();
+        });
         const x = document.createElement('span');
-        x.style.cssText = 'color:red; cursor:pointer;';
+        x.className = 'preset-del';
         x.textContent = '[X]';
         x.addEventListener('click', () => del(idx));
-        item.append(name, x);
+        item.append(grip, name, x);
         list.appendChild(item);
+    });
+    plShow();
+}
+
+
+// ========== ПРЕСЕТЫ ПОДРЯД ==========
+// Каждый пресет звучит заданное время, затем следующий; порядок — как в списке.
+const PL = { on: false, idx: -1, min: 1, loop: true, t0: 0, timer: 0, fade: 0, switching: false };
+const PL_KEY = 'vortex_playlist_v1';
+// Пока пресеты сменяются сами, окна с предупреждениями остановили бы список: их текст остаётся в строке статуса
+function say(msg) { if (!PL.switching) alert(msg); }
+function plGo(idx) {
+    const n = readLib().length;
+    clearTimeout(PL.fade); PL.fade = 0;
+    for (let tries = 0; tries < n; tries++, idx++) {          // пресет с ошибкой пропускаем
+        if (idx >= n) { if (!PL.loop) break; idx = 0; }
+        PL.on = true; PL.idx = idx;
+        PL.switching = true;
+        let ok = false;
+        try { load(idx); ok = runVortex(); } finally { PL.switching = false; }
+        if (!ok) continue;
+        PL.t0 = performance.now();
+        clearInterval(PL.timer);
+        PL.timer = setInterval(plTick, 250);
+        plShow();
+        return;
+    }
+    stopVortex();
+}
+function plTick() {
+    if (!PL.on || PL.fade) return;
+    if (performance.now() - PL.t0 < PL.min * 60000) { plShowLeft(); return; }
+    const last = PL.idx + 1 >= readLib().length;
+    if (aCtx && LIVE_BUS) for (const b of LIVE_BUS) b.gain.setTargetAtTime(0, aCtx.currentTime, 0.05);
+    PL.fade = setTimeout(() => {                              // короткое затухание, чтобы смена не щёлкала
+        PL.fade = 0;
+        if (last && !PL.loop) stopVortex(); else plGo(PL.idx + 1);
+    }, 300);
+}
+function plStop() {
+    if (PL.switching || !PL.on) return;
+    PL.on = false;
+    clearInterval(PL.timer); clearTimeout(PL.fade);
+    PL.timer = PL.fade = 0;
+    plShow();
+}
+function plShowLeft() {
+    const left = PL.on ? Math.max(0, PL.min * 60 - (performance.now() - PL.t0) / 1000) : 0;
+    document.getElementById('plLeft').textContent = PL.on ? fmtTime(Math.ceil(left)) : '';
+}
+function plShow() {
+    document.getElementById('plPlay').textContent = PL.on ? '■ СТОП' : '▶ ИГРАТЬ';
+    Array.prototype.forEach.call(document.getElementById('lib').children, (el, i) => {
+        el.classList.toggle('sel', i === PL.idx);
+        el.classList.toggle('playing', PL.on && i === PL.idx);
+    });
+    plShowLeft();
+}
+function plBindUI() {
+    const min = document.getElementById('plMin'), loop = document.getElementById('plLoop');
+    try {
+        const s = JSON.parse(localStorage.getItem(PL_KEY) || '{}') || {};
+        if ([1, 3, 5].includes(s.min)) PL.min = s.min;
+        PL.loop = s.loop !== false;
+    } catch (e) {}
+    min.value = String(PL.min); loop.checked = PL.loop;
+    const save = () => {
+        PL.min = Number(min.value) || 1; PL.loop = loop.checked;
+        try { localStorage.setItem(PL_KEY, JSON.stringify({ min: PL.min, loop: PL.loop })); } catch (e) {}
+        plShowLeft();
+    };
+    min.addEventListener('change', save);
+    loop.addEventListener('change', save);
+    document.getElementById('plPlay').addEventListener('click', () => {
+        if (PL.on) { stopVortex(); return; }
+        if (!readLib().length) { alert('В библиотеке пока нет пресетов.'); return; }
+        plGo(Math.max(0, PL.idx));
     });
 }
 
+// Порядок пресетов: долгое нажатие на строку (или сразу за ручку ≡) и перетаскивание.
+// Сама строка остаётся на месте в DOM, переставляются соседи: так касание не теряется.
+function libDragBind() {
+    const list = document.getElementById('lib');
+    let row = null, hold = 0, dragging = false, x0 = 0, y0 = 0, y = 0, raf = 0, moved = false;
+    const begin = () => {
+        dragging = true; moved = false;
+        row.classList.add('drag');
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+        raf = requestAnimationFrame(step);
+    };
+    const step = () => {
+        if (!dragging) return;
+        const box = list.getBoundingClientRect();
+        if (y < box.top + 24) list.scrollTop -= 5; else if (y > box.bottom - 24) list.scrollTop += 5;
+        for (;;) {
+            const prev = row.previousElementSibling, next = row.nextElementSibling;
+            const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+            if (prev && y < mid(prev)) { list.insertBefore(prev, row.nextSibling); moved = true; continue; }
+            if (next && y > mid(next)) { list.insertBefore(next, row); moved = true; continue; }
+            break;
+        }
+        raf = requestAnimationFrame(step);
+    };
+    const end = (commit) => {
+        clearTimeout(hold); hold = 0;
+        if (!row) return;
+        const was = dragging;
+        dragging = false; cancelAnimationFrame(raf);
+        row.classList.remove('drag'); row = null;
+        if (!was) return;
+        if (commit && moved) {
+            const lib = readLib(), order = Array.from(list.children, el => Number(el.dataset.i));
+            if (order.length === lib.length) {
+                localStorage.setItem('vortex_lib', JSON.stringify(order.map(i => lib[i])));
+                PL.idx = order.indexOf(PL.idx);
+            }
+        }
+        // после перетаскивания отпускание пальца не должно открыть или удалить пресет
+        const eat = e => { e.stopPropagation(); e.preventDefault(); };
+        list.addEventListener('click', eat, { capture: true, once: true });
+        setTimeout(() => { list.removeEventListener('click', eat, { capture: true }); renderLib(); }, 50);
+    };
+    list.addEventListener('pointerdown', e => {
+        if (row || !e.isPrimary || e.button) return;
+        const el = e.target.closest('.preset-item');
+        if (!el || e.target.closest('.preset-del')) return;
+        row = el; x0 = e.clientX; y0 = y = e.clientY;
+        if (e.target.closest('.preset-grip')) begin(); else hold = setTimeout(begin, 400);
+    });
+    document.addEventListener('pointermove', e => {
+        if (!row || !e.isPrimary) return;
+        y = e.clientY;
+        if (!dragging && Math.hypot(e.clientX - x0, y - y0) > 8) end(false);   // это прокрутка, а не удержание
+    });
+    document.addEventListener('pointerup', e => { if (e.isPrimary) end(true); });
+    document.addEventListener('pointercancel', e => { if (e.isPrimary) end(false); });
+    list.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
+    list.addEventListener('contextmenu', e => { if (row) e.preventDefault(); });
+}
 
 // ========== ЗВУК ИЗ ФАЙЛА ==========
 // Стереофайл играет через тот же анализатор, что и генератор: L — ток первого кольца (канала),
 // R — второго. Окно анализатора 8192 отсчёта (~0,17 с), окно Блэкмана встроено в AnalyserNode.
-const FILE = { buf: null, name: '', src: null, t0: 0, off: 0, playing: false, timer: 0, hist: [] };
-const FILE_MAX_S = 600;           // до 10 минут: в приложении звук копируется в нативный движок
+const FILE = { ready: false, dur: 0, buf: null, url: '', el: null, file: null, token: 0, name: '', mono: false, src: null, t0: 0, off: 0, playing: false, timer: 0, hist: [] };
+const FILE_MAX_S = 600;           // только для запасного пути (декодирование в память): играют первые 10 минут
 const FILE_RATE = 32000;          // хватает до 16 кГц и вдвое меньше памяти, чем 48 кГц
 function fmtNum(v, d) { return v.toFixed(d).replace('.', ','); }
 function fmtTime(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); }
+// Длительность по заголовку, без декодирования; 0 — плеер такой файл не читает
+function fileProbe(url) {
+    return new Promise(res => {
+        const a = new Audio();
+        const done = () => {
+            clearTimeout(timer);
+            a.onloadedmetadata = a.onerror = null;
+            const d = !a.error && a.readyState > 0 && isFinite(a.duration) ? a.duration : 0;
+            a.removeAttribute('src'); a.load();
+            res(d);
+        };
+        const timer = setTimeout(done, 10000);
+        a.onloadedmetadata = a.onerror = done;
+        a.preload = 'metadata';
+        a.src = url;
+    });
+}
 async function fileLoad(f) {
     const info = document.getElementById('fileInfo');
     info.hidden = false;
-    if (f.size > 300 * 1024 * 1024) { info.textContent = 'Файл больше 300 МБ — слишком большой.'; return; }
-    info.textContent = 'Читаю файл…';
+    stopVortex();
     fileStop(true);
+    const token = FILE.token;
+    if (!f.size) { info.textContent = 'Файл пустой (0 байт). Если он лежит в облаке, сначала скачайте его на телефон.'; return; }
+    info.textContent = 'Читаю файл…';
+    const url = URL.createObjectURL(f);
+    const dur = await fileProbe(url);
+    if (token !== FILE.token) { URL.revokeObjectURL(url); return; }
+    FILE.file = f; FILE.name = f.name;
+    if (dur) { FILE.url = url; fileReady(dur, ''); return; }
+    URL.revokeObjectURL(url);
+    await fileDecode(token);
+}
+// Запасной путь: плеер формат не берёт, декодируем в память
+async function fileDecode(token) {
+    const info = document.getElementById('fileInfo'), f = FILE.file;
+    if (f.size > 300 * 1024 * 1024) { info.textContent = 'Плеер этот файл не читает, а для декодирования он слишком большой (больше 300 МБ).'; return; }
+    info.textContent = 'Декодирую звук…';
     let buf;
     try {
-        const ab = await f.arrayBuffer();
-        info.textContent = 'Декодирую звук…';
         const off = new OfflineAudioContext(2, FILE_RATE, FILE_RATE);
-        buf = await off.decodeAudioData(ab);
+        buf = await off.decodeAudioData(await f.arrayBuffer());
     } catch (e) {
-        info.textContent = 'Не удалось декодировать файл: ' + (e && e.message ? e.message : e) + '. Попробуйте WAV или MP3.';
+        if (token === FILE.token) info.textContent = 'Не удалось прочитать файл: формат не поддерживается, файл повреждён или не хватило памяти. Попробуйте WAV или MP3.';
         return;
     }
-    if (buf.duration > FILE_MAX_S) { info.textContent = `Файл длиннее ${FILE_MAX_S / 60} минут (${fmtTime(buf.duration)}). Обрежьте его.`; return; }
-    FILE.buf = buf; FILE.name = f.name; FILE.off = 0; FILE.hist = [];
+    if (token !== FILE.token) return;
+    let note = '';
+    if (buf.duration > FILE_MAX_S) {
+        note = `Играют первые ${FILE_MAX_S / 60} минут из ${fmtTime(buf.duration)}. `;
+        const cut = new AudioBuffer({ length: FILE_MAX_S * buf.sampleRate, numberOfChannels: Math.min(2, buf.numberOfChannels), sampleRate: buf.sampleRate });
+        for (let c = 0; c < cut.numberOfChannels; c++) cut.copyToChannel(buf.getChannelData(c).subarray(0, cut.length), c);
+        buf = cut;
+    }
+    FILE.buf = buf;
+    fileReady(buf.duration, note);
+}
+function fileReady(dur, note) {
+    FILE.ready = true; FILE.dur = dur; FILE.off = 0; FILE.hist = []; FILE.mono = false;
     document.getElementById('filePlay').disabled = false;
     document.getElementById('fileSeek').disabled = false;
     document.getElementById('fileSeek').value = 0;
-    document.getElementById('fileTime').textContent = '0:00 / ' + fmtTime(buf.duration);
-    const mono = buf.numberOfChannels < 2;
+    document.getElementById('fileTime').textContent = '0:00 / ' + fmtTime(dur);
+    const info = document.getElementById('fileInfo');
     info.textContent = '';
-    const b = document.createElement('b'); b.textContent = f.name.slice(0, 120);
-    info.append(b, ` — ${fmtTime(buf.duration)}, ${mono ? 'МОНО: оба кольца получат один и тот же ток, вращения не будет' : 'стерео'}. Нажмите ▶.`);
+    const b = document.createElement('b'); b.textContent = FILE.name.slice(0, 120);
+    info.append(b, ` — ${fmtTime(dur)}. ${note}Нажмите ▶.`);
 }
 function filePos() {
-    if (!FILE.buf) return 0;
+    if (!FILE.ready) return 0;
     if (!FILE.playing || !aCtx) return FILE.off;
-    return Math.min(FILE.buf.duration, FILE.off + (aCtx.currentTime - FILE.t0));
+    const t = FILE.el ? FILE.el.currentTime : FILE.off + (aCtx.currentTime - FILE.t0);
+    return Math.min(FILE.dur, t);
 }
 function filePlay() {
-    if (!FILE.buf) return;
+    if (!FILE.ready) return;
     if (FILE.playing) { stopVortex(); return; }
-    const off = FILE.off >= FILE.buf.duration - 0.05 ? 0 : FILE.off;
+    const off = FILE.off >= FILE.dur - 0.05 ? 0 : FILE.off;
     stopVortex();
-    aCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = aCtx.createBufferSource();
-    src.buffer = FILE.buf;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    // плеер <audio> подключается только к контексту браузера (в приложении обычный контекст — нативный)
+    aCtx = FILE.url ? new AC({ mwBrowser: true }) : new AC();
+    let src;
+    const ended = () => { if (FILE.src === src && FILE.playing) { stopVortex(); FILE.off = 0; } };
+    if (FILE.url) {
+        const el = FILE.el = new Audio();
+        el.src = FILE.url;
+        el.currentTime = off;
+        el.onended = ended;
+        el.onerror = () => {                              // заголовок прочитан, а сам звук плеер не осилил
+            if (FILE.el !== el) return;
+            stopVortex();
+            URL.revokeObjectURL(FILE.url);
+            FILE.url = ''; FILE.ready = false;
+            document.getElementById('filePlay').disabled = document.getElementById('fileSeek').disabled = true;
+            fileDecode(FILE.token);
+        };
+        src = aCtx.createMediaElementSource(el);
+    } else {
+        src = aCtx.createBufferSource();
+        src.buffer = FILE.buf;
+        src.onended = ended;
+    }
+    // моно разводится на оба канала: иначе правое кольцо осталось бы без тока
+    const stereo = aCtx.createGain();
+    stereo.channelCount = 2; stereo.channelCountMode = 'explicit';
     const split = aCtx.createChannelSplitter(2);
     const anaL = aCtx.createAnalyser(), anaR = aCtx.createAnalyser();
     anaL.fftSize = anaR.fftSize = 8192;
     anaL.smoothingTimeConstant = anaR.smoothingTimeConstant = 0.5;
-    src.connect(split);
+    src.connect(stereo);
+    stereo.connect(split);
     split.connect(anaL, 0);
-    split.connect(anaR, FILE.buf.numberOfChannels > 1 ? 1 : 0);
+    split.connect(anaR, 1);
     src.connect(aCtx.destination);
     FILE.src = src; FILE.off = off; FILE.t0 = aCtx.currentTime; FILE.playing = true;
-    src.onended = () => { if (FILE.src === src && FILE.playing) stopVortex(); };
-    src.start(0, off);
+    if (FILE.el) {
+        const el = FILE.el;
+        el.play().catch(e => {
+            if (FILE.el !== el || el.error || e.name === 'AbortError') return;
+            stopVortex();
+            document.getElementById('status').textContent = 'Не удалось запустить файл: ' + (e.message || e);
+        });
+    } else src.start(0, off);
     document.getElementById('filePlay').textContent = '❚❚';
     document.getElementById('status').textContent = '🎧 ' + FILE.name.slice(0, 80);
     visualize(anaL, anaR);
@@ -2371,8 +2622,8 @@ function filePlay() {
     FILE.timer = setInterval(() => {
         if (!FILE.playing || !aCtx) return;
         const t = filePos();
-        document.getElementById('fileSeek').value = Math.round(t / FILE.buf.duration * 1000);
-        document.getElementById('fileTime').textContent = fmtTime(t) + ' / ' + fmtTime(FILE.buf.duration);
+        document.getElementById('fileSeek').value = Math.round(t / FILE.dur * 1000);
+        document.getElementById('fileTime').textContent = fmtTime(t) + ' / ' + fmtTime(FILE.dur);
         anaL.getFloatFrequencyData(fL); anaR.getFloatFrequencyData(fR);
         anaL.getFloatTimeDomainData(tL); anaR.getFloatTimeDomainData(tR);
         fileAnalyse(fL, fR, tL, tR, aCtx.sampleRate);
@@ -2382,10 +2633,16 @@ function filePlay() {
 function fileStop(forget) {
     if (FILE.playing) { FILE.off = filePos(); FILE.playing = false; }
     clearInterval(FILE.timer); FILE.timer = 0;
+    if (FILE.el) { const a = FILE.el; FILE.el = null; a.onended = a.onerror = null; a.pause(); a.removeAttribute('src'); a.load(); }
     if (FILE.src) { const s = FILE.src; FILE.src = null; try { s.onended = null; s.stop(); } catch (e) {} }
     const b = document.getElementById('filePlay'); if (b) b.textContent = '▶';
-    if (FILE.buf && !forget) document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.buf.duration);
-    if (forget) { FILE.buf = null; FILE.off = 0; }
+    if (FILE.ready && !forget) document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.dur);
+    if (forget) {
+        if (FILE.url) URL.revokeObjectURL(FILE.url);
+        FILE.ready = false; FILE.buf = null; FILE.url = ''; FILE.off = 0; FILE.token++;
+        document.getElementById('fileTime').textContent = '—';
+        document.getElementById('filePlay').disabled = document.getElementById('fileSeek').disabled = true;
+    }
 }
 // Пики спектра (окно Блэкмана в анализаторе) + фаза R относительно L на частоте пика.
 // Фазу считаем сами по отсчётам с тем же окном: X = Σ w·x·e^(−iωt).
@@ -2433,6 +2690,8 @@ function fileAnalyse(fL, fR, tL, tR, rate) {
     info.hidden = false; info.textContent = '';
     const head = document.createElement('b'); head.textContent = 'Основные частоты (окно Блэкмана 8192):';
     info.append(head);
+    if (!FILE.mono && b > 1e-3 && tL.every((v, k) => v === tR[k])) FILE.mono = true;
+    if (FILE.mono) info.append(document.createElement('br'), 'L и R одинаковые (моно): вектор качается по линии, без вращения');
     if (!out.length) info.append(document.createElement('br'), 'тишина');
     for (const o of out) {
         info.append(document.createElement('br'),
@@ -2449,11 +2708,11 @@ function fileBindUI() {
     document.getElementById('filePlay').addEventListener('click', filePlay);
     const seek = document.getElementById('fileSeek');
     seek.addEventListener('change', () => {
-        if (!FILE.buf) return;
+        if (!FILE.ready) return;
         const was = FILE.playing;
         if (was) stopVortex();
-        FILE.off = seek.value / 1000 * FILE.buf.duration;
-        document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.buf.duration);
+        FILE.off = seek.value / 1000 * FILE.dur;
+        document.getElementById('fileTime').textContent = fmtTime(FILE.off) + ' / ' + fmtTime(FILE.dur);
         if (was) filePlay();
     });
 }
@@ -2562,7 +2821,7 @@ async function exportWav() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     
-    statusDiv.innerHTML = `✅ Файл "${name}.wav" сгенерирован`;
+    statusDiv.textContent = `✅ Файл "${name}.wav" сгенерирован`;
     setTimeout(() => {
         if (document.getElementById('status').innerHTML.includes('сгенерирован')) {
             document.getElementById('status').innerHTML = oldStatus;
@@ -2600,11 +2859,17 @@ window.del = (i) => {
     let lib = readLib();
     lib.splice(i,1);
     localStorage.setItem('vortex_lib', JSON.stringify(lib));
+    if (PL.idx === i) {
+        PL.idx = -1;
+        if (PL.on) { if (lib.length) { renderLib(); plGo(i); return; } stopVortex(); }
+    } else if (PL.idx > i) PL.idx--;
     renderLib();
 };
 
 window.onload = () => {
     detectSystemCapabilities();
+    plBindUI();
+    libDragBind();
     renderLib();
     setup3DControls();
     rodBindUI();
