@@ -464,11 +464,13 @@
         
         #scrollToTopBtn {
             position: fixed;
-            bottom: 25px;
-            right: 25px;
+            bottom: 54px;                /* выше подвала (40px) */
+            right: 14px;
             display: none;
             z-index: 99;
-            padding: 12px 16px;
+            width: 40px;
+            height: 40px;
+            padding: 0;
             background-color: var(--secondary-color);
             color: white;
             border: none;
@@ -686,6 +688,39 @@
             color: var(--accent-color) !important;
             font-weight: 500;
         }
+
+        /* Телефон: плотная вёрстка, страница не растягивается в длину */
+        @media (max-width: 600px) {
+            .main-content { padding: 2px 10px 10px; }
+            .control, .control-block { margin: 6px 0; padding: 8px; }
+            .accordion-container, .info-container, .save-list-container { margin: 6px 0; }
+            .wave-controls, .fm-controls { margin-top: 6px; }
+            button, .main-btn { padding: 6px 10px; }
+            .wave-controls .wave-btn, .bi-group button { padding: 6px 7px; }
+            .info-button { width: 30px; height: 30px; padding: 0; }
+            .fm-controls { gap: 4px; padding: 6px 7px; font-size: 0.88em; }
+            .fm-long { display: none; }
+            #fmFreq { width: 56px !important; }
+            #fmDepth { width: 42px !important; }
+            input[type="number"], .pan-selector { padding: 3px 5px; }
+            .control h6 { margin: 0 0 4px; }
+            .visualizer-container { gap: 6px; margin: 4px 0 0; }
+            .accordion-btn, .saved-lists-header, .info-header { padding: 7px 12px; font-size: 0.9em; }
+            .accordion-content { padding: 8px; }
+            .accordion-content > .control { margin: 0; }
+            .frequency-item { margin: 4px 0; gap: 6px 10px; }
+            .divider { margin: 6px 0; height: 1px; }
+            table { margin-top: 0; }
+            th, td { padding: 3px 6px; line-height: 1.3; font-size: 0.95em; }
+            .color-box { width: 18px; height: 18px; margin: 0 auto; }
+            #saveListBtn, #exportBtn, #importBtn { margin-top: 0; padding: 7px 12px; }
+            .quick-preset-container { margin: 0; }
+            #quickPresetInput { padding: 6px 10px; min-width: 0; }
+            #quickSaveBtn { padding: 6px 12px; }
+            .saved-lists-content { margin-top: 6px; padding: 6px 8px; }
+            .saved-item-container { margin-bottom: 4px; }
+            .saved-list-btn { margin: 0; padding: 5px 8px; }
+        }
     </style>
     <script src="./splash.js"></script>
     <script src="./native.js"></script>
@@ -717,7 +752,7 @@
         <div class="fm-controls">
             <!-- autocomplete="off": иначе браузер при «Назад» и восстановлении вкладки ставит старую галочку, а FM в звуке выключена -->
             <input type="checkbox" id="fmEnabled" autocomplete="off">
-            <span class="fm-label">FM модуляция:</span>
+            <span class="fm-label">FM<span class="fm-long"> модуляция:</span></span>
             
             <span class="fm-label">Частота (Гц):</span>
             <input type="number" id="fmFreq" autocomplete="off" min="0" max="100" value="33.3" step="0.001" style="width: 80px;">
