@@ -149,7 +149,7 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
                 <button class="mode-btn" data-mode="3">K ↘</button>
                 <button class="mode-btn" data-mode="4">L ↙</button>
             </div>
-            <button id="rangeBtn" class="range-btn" title="1К: несущие до 1000 Гц, биения до 50 Гц. 10К: несущие до 10000 Гц, биения до 100 Гц">1К</button>
+            <button id="rangeBtn" class="range-btn" title="Масштаб. 2.5К: несущие до 2500 Гц. 10К: несущие до 10000 Гц, биения до 100 Гц. Расчёт один и тот же">2.5К</button>
             <div class="time-control">
                 <button id="timePrev" title="Предыдущий снимок">◀</button>
                 <span id="timeDisplay">0/0</span>
@@ -242,7 +242,7 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
         <li><span style="color:#ffffff;">⚪ 80-100%</span> – белый (68% длины луча)</li>
         </ul>
         <p><strong>Спектрограмма</strong> показывает реальные пики. Длина луча нелинейно сжимается в зависимости от амплитуды, но цвета остаются привязанными к абсолютной шкале.</p>
-        <p><strong>Кнопка 1К / 10К</strong> переключает окно: несущие до 1000 Гц и биения до 50 Гц или несущие до 10000 Гц и биения до 100 Гц. Проценты считаются от самого сильного тона внутри окна. Точность та же, но в виде 10К расчёт дольше и памяти на снимок нужно в 10 раз больше, поэтому для длинных файлов увеличьте шаг.</p>
+        <p><strong>Кнопка 2.5К / 10К</strong> меняет только масштаб. Частоты, биения и проценты линий из окна 2.5К в окне 10К те же, к ним добавляются несущие до 10000 Гц и биения до 100 Гц. 100 % в обоих окнах — самый сильный тон до 2500 Гц, поэтому более сильные линии выше 2500 Гц показывают больше 100 %. В виде 10К расчёт дольше и памяти на снимок нужно больше, поэтому для длинных файлов увеличьте шаг.</p>
         <p><strong>Сброс</strong> масштаба и значений порога по нажатию кнопки ⟳ "сброс"</p>
         <p><strong>Наклон (G,H,J,K,L):</strong> помогает визуально выделить пики. J – вид сверху (точные измерения). Луч выходит из каждой вершины карты (один луч на резонанс), сильные лучи рисуются поверх слабых.</p>
         <p><strong>📏 Длина луча:</strong> длина луча при 100% в сантиметрах экрана (по умолчанию 4 см). Размер экрана браузер точно не сообщает, поэтому подстройте значение под свой телефон или монитор.</p>
@@ -260,7 +260,7 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
         <p style="color:#ffaa44; margin-top:15px;"><strong>⏳ Время анализа, память и прогноз:</strong></p>
         <p>Кол-во снимков = (Длительность − Окно) / Шаг + 1. Уменьшение шага в 2 раза удваивает и время анализа, и потребление памяти. Спектры хранятся в памяти воркеров, чтобы можно было мгновенно переключаться между кадрами.</p>
         <p><b>Потоковый анализ:</b> файл считается кусками сразу в нескольких потоках (по числу ядер), начиная с начала. Первый кадр появляется почти сразу; готовые кадры можно листать и слушать, пока остальные досчитываются. Ещё не готовый кадр показан надписью «считается». СТОП оставляет готовые кадры.</p>
-        <p><b>Ускорение:</b> в виде 1К всё нужное лежит ниже 1.03 кГц, поэтому сигнал сначала прореживается до ~3 кГц (фильтр с подавлением 90 дБ). Частотное разрешение не меняется, а преобразование Фурье в 16 раз короче; оба канала считаются одним комплексным преобразованием. Шаг округляется до кратного 16 отсчётам (доли миллисекунды).</p>
+        <p><b>Ускорение:</b> для вида 2.5К всё нужное лежит ниже 2.53 кГц, поэтому сигнал сначала прореживается до ~5.5 кГц (фильтр с подавлением 90 дБ). Частотное разрешение не меняется, а преобразование Фурье в 8 раз короче; оба канала считаются одним комплексным преобразованием. Шаг округляется до кратного 8 отсчётам (доли миллисекунды).</p>
         <p><b>Прогноз времени:</b> после первых кадров показывается всплывающее окно с ожидаемым временем, статусная строка ведёт обратный отсчёт.</p>
         <p><b>Мягкое предупреждение (> 3000 снимков):</b> появляется жёлтый Toast при загрузке файла. Анализ продолжается, но на слабых устройствах возможны подвисания.</p>
         <p><b>Жёсткий лимит (50 000 снимков):</b> при превышении анализ останавливается с сообщением в статусной строке. Это защита от падения браузера. Программа не «падает» — она корректно прерывается.</p>
@@ -369,19 +369,19 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
 
 <script>
     const MIN_CARRIER = 0;
-    // Два вида: несущие до 1000 Гц с биениями до 50 Гц и несущие до 10000 Гц с биениями до 100 Гц.
-    // Карта для экрана — с шагом 0,5 Гц (в виде 10К сжата: максимум по 8 соседним несущим); частоты и силы
-    // резонансов берутся не с неё, а из самих спектров.
+    // Основной расчёт всегда один: несущие до 2500 Гц, биения до 55 Гц, 100 % — самый сильный тон до 2500 Гц.
+    // Вид 10К его не меняет, а дополняет: теми же формулами и от той же точки 100 % ищутся линии за его
+    // пределами, до 10000 Гц и биений 100 Гц. Карта вида 10К для экрана сжата: максимум по 8 соседним несущим.
     const RANGE = { wide: false };
+    const BASE = { maxCarrier: 2500, maxBeat: 55 }, WIDE = { maxCarrier: 10000, maxBeat: 100 };
     let MAX_CARRIER, MAX_BEAT, BEAT_BINS, MAP_POOL, MAP_STEP;
     const MIN_BEAT = 0;
     const CARRIER_STEP = 0.5;
     const BEAT_STEP = 0.1;
     function setRange(wide) {
         RANGE.wide = wide;
-        MAX_CARRIER = wide ? 10000 : 1000;
-        MAX_BEAT = wide ? 100 : 50;
-        BEAT_BINS = Math.round((MAX_BEAT - MIN_BEAT) / BEAT_STEP) + 1;
+        ({ maxCarrier: MAX_CARRIER, maxBeat: MAX_BEAT } = wide ? WIDE : BASE);
+        BEAT_BINS = Math.floor((MAX_BEAT - MIN_BEAT) / BEAT_STEP) + 1;
         MAP_POOL = wide ? 8 : 1;
         MAP_STEP = CARRIER_STEP * MAP_POOL;
     }
@@ -459,15 +459,16 @@ body.mw-has-bar #closeAnalyzerBtn { display: none !important; }
     const WORKER_SOURCE = `
 'use strict';
 const MIN_CARRIER = ${MIN_CARRIER};
-let MAX_CARRIER, MAX_BEAT, BEAT_BINS, MAP_POOL;   // вид 1К или 10К: приходит в setup
 const MIN_BEAT = ${MIN_BEAT};
 const CARRIER_STEP = ${CARRIER_STEP};
 const BEAT_STEP = ${BEAT_STEP};
-let CARRIER_BINS, MAP_BINS;                // строк расчёта и строк карты для экрана
+// Размеры карты текущего диапазона (основной 2.5К или дополнительный 10К), меняются в useBand
+let CARRIER_BINS, BEAT_BINS, MAP_POOL;
+let CHUNK;                                 // столько строк карты считается за раз (память не растёт с диапазоном)
 // ===== Ядро анализа (работает в каждом Web Worker) =====
-// Идея ускорения: в виде 1К всё нужное лежит ниже ~1.03 кГц, поэтому сигнал сначала прореживается
-// (фильтр + каждый 2-й отсчёт, несколько раз) до ~3 кГц. Разрешение по частоте то же
-// (окно и шаг по Гц не меняются), а БПФ в 16 раз короче. Оба канала считаются одним
+// Идея ускорения: для вида 2.5К всё нужное лежит ниже ~2.53 кГц, поэтому сигнал сначала прореживается
+// (фильтр + каждый 2-й отсчёт, несколько раз) до ~5.5 кГц. Разрешение по частоте то же
+// (окно и шаг по Гц не меняются), а БПФ в 8 раз короче. Оба канала считаются одним
 // комплексным БПФ (L — действительная часть, R — мнимая).
 
 class FFT {
@@ -583,57 +584,17 @@ function wrapPi(x) {
   return x - Math.PI;
 }
 
-// Тоны одного канала: вершины спектра. Частота и сила уточняются параболой по логарифму соседних отсчётов,
-// частота ещё и по набегу фазы с прошлого кадра. Поэтому сила не зависит от того, как частота легла на сетку.
-function findTones(mag, ph, phPrev, freqStart, stepHz, dt, floor) {
-  const out = [];
-  for (let b = 1; b < mag.length - 1; b++) {
-    const m = mag[b];
-    if (m < floor || m <= mag[b - 1] || m < mag[b + 1]) continue;
-    const l0 = Math.log(mag[b - 1] + 1e-12), l1 = Math.log(m), l2 = Math.log(mag[b + 1] + 1e-12);
-    const den = l0 - 2 * l1 + l2;
-    const d = den < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (l0 - l2) / den)) : 0;
-    let f = freqStart + (b + d) * stepHz;
-    if (phPrev) {
-      const shift = wrapPi(ph[b] - phPrev[b] - 2 * Math.PI * f * dt) / (2 * Math.PI * dt);
-      if (Math.abs(shift) < stepHz) f += shift;
-    }
-    out.push({ f, a: Math.exp(l1 - 0.25 * (l0 - l2) * d) });
-  }
-  return out;
-}
-
-// Резонансы кадра: каждая пара «тон левого — тон правого», где правый выше не больше чем на MAX_BEAT.
-// Сила пары — sqrt(L·R). Возвращает тройки carrier, beat, amp.
-const MIN_PAIR_BEAT = 0.02;      // одинаковые частоты в каналах — не биение
-const MAX_PEAKS = 20000;         // на снимок; при избытке (плотная музыка, шум) остаются самые сильные
-function pairTones(tl, tr, max) {
-  const inv = 1 / max;
-  const each = (fn) => {
-    for (let i = 0, j0 = 0; i < tl.length; i++) {
-      const f = tl[i].f, a = tl[i].a * inv * inv;
-      while (j0 < tr.length && tr[j0].f < f + MIN_PAIR_BEAT) j0++;
-      for (let j = j0; j < tr.length; j++) {
-        const g = tr[j].f;
-        if (g > f + MAX_BEAT || f + g > 2 * MAX_CARRIER) break;
-        const p = a * tr[j].a;
-        if (p >= 1e-4) fn((f + g) / 2, g - f, Math.min(1, Math.sqrt(p)));
-      }
-    }
-  };
-  // сначала считаем пары по силе (ступени 0,1 %), чтобы не держать в памяти миллионы слабых
-  const hist = new Uint32Array(1001);
-  each((c, b, amp) => { hist[(amp * 1000) | 0]++; });
-  let cut = 1000, n = hist[1000];
-  while (cut > 0 && n + hist[cut - 1] <= MAX_PEAKS) n += hist[--cut];
-  if (cut === 1000) n = Math.min(n, MAX_PEAKS);
-  const out = new Float32Array(n * 3);
-  let k = 0;
-  each((c, b, amp) => {
-    if (((amp * 1000) | 0) < cut || k >= out.length) return;
-    out[k++] = c; out[k++] = b; out[k++] = amp;
-  });
-  return out;
+function refineFreqByPhase(fTarget, phaseCur, phasePrev, freqStartHz, stepHz, freqCount, dt) {
+  if (!phasePrev) return null;
+  const binIdx = Math.round((fTarget - freqStartHz) / stepHz);
+  if (binIdx < 0 || binIdx >= freqCount) return null;
+  const fBin = freqStartHz + binIdx * stepHz;
+  const dphi = wrapPi(phaseCur[binIdx] - phasePrev[binIdx]);
+  const expected = wrapPi(2 * Math.PI * fBin * dt);
+  const residual = wrapPi(dphi - expected);
+  const refined = fBin + residual / (2 * Math.PI * dt);
+  if (Math.abs(refined - fTarget) > 5 * stepHz) return null;
+  return refined;
 }
 
 // Карта «несущая × биения»: sqrt(L(c − b/2) · R(c + b/2)).
@@ -673,7 +634,7 @@ function fillGrids(nL, nR, freqStart, stepHz, freqCount) {
   blockMax(gL, mL); blockMax(gR, mR);
 }
 // Строки несущих start … start+rows−1. pool > 1: в одну строку out складывается максимум pool соседних.
-// floor — уровень 0,1 %: ниже него карта не показывается
+// floor — уровень 0,1 %: ниже него карта не показывается и пики не ищутся
 function fillMap(out, start, rows, pool, floor) {
   out.fill(0);
   const end = Math.min(CARRIER_BINS, start + rows);
@@ -689,92 +650,217 @@ function fillMap(out, start, rows, pool, floor) {
   }
 }
 
+// Пики куска карты (первая строка — несущая start), добавляются в peaks: carrier, beat, amp, …
+// Куски перекрываются на 4 строки: у каждого пика есть по две соседние строки с обеих сторон.
+function extractPeaks(peaks, map, start, phaseL, phaseR, phasePrevL, phasePrevR, freqStartHz, stepHz, freqCount, dt) {
+  const B = BEAT_BINS;
+  const from = start === 0 ? 1 : 2, to = start + CHUNK >= CARRIER_BINS ? Math.min(CHUNK, CARRIER_BINS - start) - 1 : CHUNK - 2;
+  for (let ci = from; ci < to; ci++) {
+    const row = ci * B;
+    for (let bi = 1; bi < B - 1; bi++) {
+      const val = map[row + bi];
+      if (val < 0.01) continue;
+      if (map[row + bi - 1] > val || map[row + bi + 1] > val ||
+          map[row - B + bi - 1] > val || map[row - B + bi] > val || map[row - B + bi + 1] > val ||
+          map[row + B + bi - 1] > val || map[row + B + bi] > val || map[row + B + bi + 1] > val) continue;
+
+      let sumA = 0, sumF = 0;
+      for (let dc = -2; dc <= 2; dc++) {
+        const ic = ci + dc;
+        if (ic >= 0 && ic < CHUNK) { const a = map[ic * B + bi]; sumA += a; sumF += a * dc; }
+      }
+      let xOff = sumA > 1e-9 ? sumF / sumA : 0;
+      xOff = Math.max(-0.8, Math.min(0.8, xOff));
+      sumA = 0; sumF = 0;
+      for (let db = -2; db <= 2; db++) {
+        const ib = bi + db;
+        if (ib >= 0 && ib < B) { const a = map[row + ib]; sumA += a; sumF += a * db; }
+      }
+      let yOff = sumA > 1e-9 ? sumF / sumA : 0;
+      yOff = Math.max(-0.8, Math.min(0.8, yOff));
+
+      let exactCarrier = MIN_CARRIER + (start + ci + xOff) * CARRIER_STEP;
+      let exactBeat = MIN_BEAT + (bi + yOff) * BEAT_STEP;
+
+      if (phasePrevL && phasePrevR) {
+        const fL = exactCarrier - exactBeat / 2, fR = exactCarrier + exactBeat / 2;
+        const refL = refineFreqByPhase(fL, phaseL, phasePrevL, freqStartHz, stepHz, freqCount, dt);
+        const refR = refineFreqByPhase(fR, phaseR, phasePrevR, freqStartHz, stepHz, freqCount, dt);
+        if (refL !== null && refR !== null && refR > refL) {
+          const nb = refR - refL, nc = (refL + refR) / 2;
+          if (Math.abs(nb - exactBeat) < 2.0 && Math.abs(nc - exactCarrier) < 10.0) { exactBeat = nb; exactCarrier = nc; }
+        }
+      }
+
+      let amp = val;
+      for (let dc = -2; dc <= 2; dc++) {
+        const ic = ci + dc;
+        if (ic < 0 || ic >= CHUNK) continue;
+        for (let db = -2; db <= 2; db++) {
+          const ib = bi + db;
+          if (ib >= 0 && ib < B && map[ic * B + ib] > amp) amp = map[ic * B + ib];
+        }
+      }
+      peaks.push(exactCarrier, exactBeat, Math.max(0, amp));
+    }
+  }
+}
+
 // ---- Состояние воркера ----
 let CFG = null;          // параметры анализа (одинаковые у всех воркеров)
-let PLAN = null;
-const SPEC = new Map();  // кадр → { L: Uint16Array, R: Uint16Array } (нормированные спектры для карты)
-let work = null;         // буферы БПФ и карты
+let base = null;         // основной расчёт: до 2500 Гц
+let wide = null;         // дополнение для вида 10К или null
+const SPEC = new Map();  // кадр → спектры для карты, основные и дополнительные
 
-function setup(cfg) {
-  CFG = cfg;
-  MAX_CARRIER = cfg.maxCarrier; MAX_BEAT = cfg.maxBeat; BEAT_BINS = cfg.beatBins; MAP_POOL = cfg.mapPool;
-  CARRIER_BINS = Math.floor((MAX_CARRIER - MIN_CARRIER) / CARRIER_STEP) + 1;
-  MAP_BINS = Math.ceil(CARRIER_BINS / MAP_POOL);
-  GRID_N = Math.round((MAX_CARRIER + MAX_BEAT / 2) / GRID) + 1;
-  gL = new Float32Array(GRID_N); gR = new Float32Array(GRID_N);
-  mL = new Float32Array((GRID_N >> 9) + 1); mR = new Float32Array((GRID_N >> 9) + 1);
-  PLAN = decimationPlan(cfg.sampleRate, MAX_CARRIER + MAX_BEAT / 2);
+// Диапазон: план прореживания, буферы БПФ и карты
+function makeBand(cfg, pool, chunk) {
   const n = cfg.fftSize;
-  work = {
+  const carrierBins = Math.floor((cfg.maxCarrier - MIN_CARRIER) / CARRIER_STEP) + 1;
+  const beatBins = Math.floor((cfg.maxBeat - MIN_BEAT) / BEAT_STEP) + 1;
+  const gridN = Math.round((cfg.maxCarrier + cfg.gridExtra) / GRID) + 1;
+  return {
+    cfg, pool, chunk, carrierBins, beatBins, gridN,
+    mapBins: Math.ceil(carrierBins / pool),
+    plan: decimationPlan(cfg.sampleRate, cfg.maxCarrier + cfg.maxBeat / 2),
+    gL: new Float32Array(gridN), gR: new Float32Array(gridN),
+    mL: new Float32Array((gridN >> 9) + 1), mR: new Float32Array((gridN >> 9) + 1),
     fft: new FFT(n),
     xr: new Float64Array(n), xi: new Float64Array(n),
     re: new Float64Array(n), im: new Float64Array(n),
-    win: blackmanWindow(cfg.analysisLen)
+    win: blackmanWindow(cfg.analysisLen),
+    map: new Float32Array(chunk * beatBins),
+    nL: new Float32Array(cfg.freqCount), nR: new Float32Array(cfg.freqCount)
   };
+}
+function useBand(w) {
+  CARRIER_BINS = w.carrierBins; BEAT_BINS = w.beatBins; MAP_POOL = w.pool; CHUNK = w.chunk;
+  GRID_N = w.gridN; gL = w.gL; gR = w.gR; mL = w.mL; mR = w.mR;
+}
+
+function setup(cfg) {
+  CFG = cfg;
+  base = makeBand(cfg, 1, 5001);
+  wide = cfg.wide ? makeBand(cfg.wide, cfg.wide.mapPool, 1501) : null;
   SPEC.clear();
 }
+
+// Спектры обоих каналов одного кадра и самый сильный отсчёт
+function spectrum(w, L, R, off) {
+  const { analysisLen, fftSize, minBin, freqCount } = w.cfg, D = w.plan.factor;
+  w.xr.fill(0); w.xi.fill(0);
+  for (let j = 0; j < analysisLen; j++) {
+    const idx = off + j, wj = w.win[j];
+    w.xr[j] = (idx < L.length ? L[idx] : 0) * wj;
+    w.xi[j] = (idx < R.length ? R[idx] : 0) * wj;
+  }
+  w.fft.forward(w.xr, w.xi, w.re, w.im);
+  const magL = new Float32Array(freqCount), magR = new Float32Array(freqCount);
+  const phL = new Float32Array(freqCount), phR = new Float32Array(freqCount);
+  let maxAmp = 0;
+  for (let b = 0; b < freqCount; b++) {
+    const k = minBin + b, kn = k === 0 ? 0 : fftSize - k;
+    const zr = w.re[k], zi = w.im[k], nr = w.re[kn], ni = w.im[kn];
+    const lr = (zr + nr) * 0.5, li = (zi - ni) * 0.5;
+    const rr = (zi + ni) * 0.5, ri = (nr - zr) * 0.5;
+    const ml = Math.sqrt(lr * lr + li * li) * D, mr = Math.sqrt(rr * rr + ri * ri) * D;
+    magL[b] = ml; magR[b] = mr;
+    phL[b] = Math.atan2(li, lr); phR[b] = Math.atan2(ri, rr);
+    if (ml > maxAmp) maxAmp = ml;
+    if (mr > maxAmp) maxAmp = mr;
+  }
+  return { magL, magR, phL, phR, maxAmp };
+}
+
+// Пики кадра. ref — отсчёт, принятый за 100 %
+function findPeaks(w, s, prev, ref) {
+  const { freqCount, freqStart, stepHz, dt } = w.cfg;
+  const inv = ref > 1e-12 ? 1 / ref : 0;
+  useBand(w);
+  for (let b = 0; b < freqCount; b++) { w.nL[b] = s.magL[b] * inv; w.nR[b] = s.magR[b] * inv; }
+  fillGrids(w.nL, w.nR, freqStart, stepHz, freqCount);
+  const found = [];
+  for (let c = 0; c < CARRIER_BINS - 4; c += CHUNK - 4) {
+    fillMap(w.map, c, CHUNK, 1, 0.001);
+    extractPeaks(found, w.map, c, s.phL, s.phR, prev && prev.phL, prev && prev.phR, freqStart, stepHz, freqCount, dt);
+  }
+  return found;
+}
+
+// Спектр для карты в 16 битах; scale возвращает его к шкале «100 % = 65535»
+function packSpectrum(s, ref, own) {
+  const top = own ? Math.max(s.maxAmp, ref) : ref, inv = top > 1e-12 ? 1 / top : 0;
+  const n = s.magL.length, L = new Uint16Array(n), R = new Uint16Array(n);
+  for (let b = 0; b < n; b++) { L[b] = (s.magL[b] * inv * 65535 + 0.5) | 0; R[b] = (s.magR[b] * inv * 65535 + 0.5) | 0; }
+  return { L, R, scale: ref > 1e-12 ? top / ref : 0 };
+}
+
+const MAX_EXTRA = 20000;       // дополнительных линий на снимок; при избытке (шум, плотная музыка) остаются сильные
+// Из линий вида 10К оставляем только те, которых основной расчёт не видит: выше 2500 Гц или с биениями от 55 Гц
+function onlyExtra(all, main) {
+  const near = new Map();
+  for (let i = 0; i < main.length; i += 3) {
+    if (main[i] + main[i + 1] / 2 < CFG.maxCarrier - 2 && main[i + 1] < CFG.maxBeat - 1) continue;   // не у границы
+    const k = Math.round(main[i]);
+    if (!near.has(k)) near.set(k, []);
+    near.get(k).push(main[i + 1]);
+  }
+  let idx = [];
+  for (let i = 0; i < all.length; i += 3) {
+    const c = all[i], b = all[i + 1], k = Math.round(c);
+    if (c + b / 2 <= CFG.maxCarrier && b < CFG.maxBeat - BEAT_STEP) continue;
+    let dup = false;
+    for (let j = k - 1; j <= k + 1 && !dup; j++) dup = (near.get(j) || []).some(x => Math.abs(x - b) < 0.5);
+    if (!dup) idx.push(i);
+  }
+  if (idx.length > MAX_EXTRA) { idx.sort((x, y) => all[y + 2] - all[x + 2]); idx.length = MAX_EXTRA; }
+  const out = new Float32Array(idx.length * 3);
+  idx.forEach((i, k) => { out[3 * k] = all[i]; out[3 * k + 1] = all[i + 1]; out[3 * k + 2] = all[i + 2]; });
+  return out;
+}
+
+function decimateAll(x, plan) { for (const h of plan.stages) x = decimate2(x, h); return x; }
 
 // Блок кадров: аудио-кусок на исходной частоте → прореживание → кадры
 // job: { frames: [first..last], leadIn: bool, sliceStart, left, right }
 async function runBlock(job, post, yieldFn) {
-  const { analysisLen, fftSize, stepD, minBin, freqCount, freqStart, stepHz, dt } = CFG;
-  let L = job.left, R = job.right;
-  for (const h of PLAN.stages) { L = decimate2(L, h); R = decimate2(R, h); }
-  const D = PLAN.factor;
-  const w = work;
-  let prevL = null, prevR = null;
+  const bands = wide ? [base, wide] : [base];
+  const audio = bands.map(w => [decimateAll(job.left, w.plan), decimateAll(job.right, w.plan)]);
+  let prev = [null, null];
   const first = job.leadIn ? job.first - 1 : job.first;
   for (let f = first; f <= job.last; f++) {
-    const off = (f * CFG.stepSamples - job.sliceStart) / D;   // целое: всё кратно D
-    w.xr.fill(0); w.xi.fill(0);
-    for (let j = 0; j < analysisLen; j++) {
-      const idx = off + j, wj = w.win[j];
-      w.xr[j] = (idx < L.length ? L[idx] : 0) * wj;
-      w.xi[j] = (idx < R.length ? R[idx] : 0) * wj;
-    }
-    w.fft.forward(w.xr, w.xi, w.re, w.im);
-    const magL = new Float32Array(freqCount), magR = new Float32Array(freqCount);
-    const phL = new Float32Array(freqCount), phR = new Float32Array(freqCount);
-    let maxAmp = 0;
-    for (let b = 0; b < freqCount; b++) {
-      const k = minBin + b, kn = k === 0 ? 0 : fftSize - k;
-      const zr = w.re[k], zi = w.im[k], nr = w.re[kn], ni = w.im[kn];
-      const lr = (zr + nr) * 0.5, li = (zi - ni) * 0.5;
-      const rr = (zi + ni) * 0.5, ri = (nr - zr) * 0.5;
-      const ml = Math.sqrt(lr * lr + li * li) * D, mr = Math.sqrt(rr * rr + ri * ri) * D;
-      magL[b] = ml; magR[b] = mr;
-      phL[b] = Math.atan2(li, lr); phR[b] = Math.atan2(ri, rr);
-      if (ml > maxAmp) maxAmp = ml;
-      if (mr > maxAmp) maxAmp = mr;
-    }
+    const at = f * CFG.stepSamples - job.sliceStart;          // кратно множителю прореживания обоих диапазонов
+    const cur = bands.map((w, i) => spectrum(w, audio[i][0], audio[i][1], at / w.plan.factor));
     if (f >= job.first) {
-      const inv = maxAmp > 1e-12 ? 1 / maxAmp : 0;
-      const sL = new Uint16Array(freqCount), sR = new Uint16Array(freqCount);
-      for (let b = 0; b < freqCount; b++) {
-        sL[b] = (magL[b] * inv * 65535 + 0.5) | 0; sR[b] = (magR[b] * inv * 65535 + 0.5) | 0;
+      const ref = cur[0].maxAmp;                              // 100 % задаёт основной диапазон, в обоих видах
+      const peaks = new Float32Array(findPeaks(base, cur[0], prev[0], ref));
+      for (let i = 2; i < peaks.length; i += 3) if (peaks[i] > 1) peaks[i] = 1;
+      const spec = { base: packSpectrum(cur[0], ref, false) }, buffers = [peaks.buffer];
+      let extra = null;
+      if (wide) {
+        extra = onlyExtra(findPeaks(wide, cur[1], prev[1], ref), peaks);
+        spec.wide = packSpectrum(cur[1], ref, true);
+        buffers.push(extra.buffer);
       }
-      const floor = Math.max(1e-12, maxAmp * 0.003);          // −50 дБ: боковые лепестки окна сюда не попадают
-      const tl = findTones(magL, phL, prevL, freqStart, stepHz, dt, floor);
-      const tr = findTones(magR, phR, prevR, freqStart, stepHz, dt, floor);
-      let top = maxAmp;
-      for (const t of tl) if (t.a > top) top = t.a;
-      for (const t of tr) if (t.a > top) top = t.a;
-      const peaks = pairTones(tl, tr, top);
-      SPEC.set(f, { L: sL, R: sR });
-      post({ type: 'frame', frame: f, peaks }, [peaks.buffer]);
+      SPEC.set(f, spec);
+      post({ type: 'frame', frame: f, peaks, extra }, buffers);
       if (yieldFn) await yieldFn();
     }
-    prevL = phL; prevR = phR;
+    prev = cur;
   }
 }
 
-function mapForFrame(frame) {
-  const s = SPEC.get(frame);
-  if (!s) return null;
-  const flat = new Uint16Array(MAP_BINS * BEAT_BINS);
+function mapForFrame(frame, isWide) {
+  const s = SPEC.get(frame), w = isWide ? wide : base;
+  if (!s || !w) return null;
+  const spec = isWide ? s.wide : s.base;
+  useBand(w);
+  const flat = new Uint16Array(w.mapBins * BEAT_BINS);
   // Спектры в 0…65535: sqrt(aL·aR) сразу в той же шкале
-  fillGrids(s.L, s.R, CFG.freqStart, CFG.stepHz, CFG.freqCount);
-  fillMap(flat, 0, CARRIER_BINS, MAP_POOL, 65);
+  fillGrids(spec.L, spec.R, w.cfg.freqStart, w.cfg.stepHz, w.cfg.freqCount);
+  if (!isWide) { fillMap(flat, 0, CARRIER_BINS, MAP_POOL, 65); return flat; }
+  const map = new Float32Array(flat.length);
+  fillMap(map, 0, CARRIER_BINS, MAP_POOL, 65 / spec.scale);
+  for (let i = 0; i < map.length; i++) flat[i] = Math.min(65535, map[i] * spec.scale);   // сильнее 100 % — как 100 %
   return flat;
 }
 
@@ -812,10 +898,10 @@ self.onmessage = (e) => {
     queue.length = 0;
     for (let i = 0; i < n; i++) self.postMessage({ type: 'block-done', dropped: true });
   } else if (m.action === 'getMap') {
-    const flat = mapForFrame(m.frame);
+    const flat = mapForFrame(m.frame, m.wide);
     if (!flat) self.postMessage({ type: 'map-error', requestId: m.requestId, message: 'frame not ready' });
     else self.postMessage({ type: 'map', requestId: m.requestId, frame: m.frame, data: flat,
-                            carrierBins: MAP_BINS, beatBins: BEAT_BINS }, [flat.buffer]);
+                            carrierBins: flat.length / BEAT_BINS, beatBins: BEAT_BINS }, [flat.buffer]);
   }
 };
 `;
@@ -846,9 +932,9 @@ self.onmessage = (e) => {
         _pendingMapRequests.clear();
     }
 
-    // Те же правила, что и в воркере: прореживание в 2^k раз (в виде 1К до ~3 кГц), шаг кратен этому множителю
+    // Те же правила, что и в воркере: прореживание в 2^k раз до ~5.5 кГц, шаг кратен этому множителю
     function makeAnalysisConfig(sampleRate, winSec, stepSec, totalSamples) {
-        const fMax = MAX_CARRIER + MAX_BEAT / 2;
+        const fMax = BASE.maxCarrier + BASE.maxBeat / 2;
         let D = 1, fs = sampleRate;
         while (fs / 2 >= 2 * fMax + 150) { fs /= 2; D *= 2; }
         const stepD = Math.max(1, Math.round(stepSec * sampleRate / D));
@@ -863,19 +949,29 @@ self.onmessage = (e) => {
             throw new Error('Файл слишком короткий: нужно >= ' + (analysisLenFull / sampleRate).toFixed(2) + ' с, у вас ' + (totalSamples / sampleRate).toFixed(2) + ' с');
         }
         const numWindows = Math.max(1, Math.floor((totalSamples - analysisLenFull) / stepSamples) + 1);
-        // в виде 10К спектр кадра в 10 раз больше, поэтому и предел снимков меньше
+        // в виде 10К на снимок хранится гораздо больше, поэтому и предел снимков меньше
         const maxWindows = 50000 / MAP_POOL;
         if (numWindows > maxWindows) {
             const minStep = (totalSamples - analysisLenFull) / (maxWindows - 1) / sampleRate;
             throw new Error('Слишком много окон (' + numWindows + '). Увеличьте шаг до >= ' + minStep.toFixed(2) + ' с');
         }
         const stepHz = fs / fftSize;
-        const maxBin = Math.min(Math.floor(fMax / stepHz), fftSize / 2 - 1);
+        const maxBin = Math.min(Math.floor(BASE.maxCarrier / stepHz), fftSize / 2 - 1);
         const minBin = Math.max(0, Math.floor(MIN_CARRIER / stepHz));
-        return { sampleRate, D, rate: fs, stepD, stepSamples, analysisLen, analysisLenFull, fftSize, numWindows,
+        const cfg = { sampleRate, D, rate: fs, stepD, stepSamples, analysisLen, analysisLenFull, fftSize, numWindows,
                  stepHz, minBin, freqCount: maxBin - minBin + 1, freqStart: minBin * stepHz,
-                 maxCarrier: MAX_CARRIER, maxBeat: MAX_BEAT, beatBins: BEAT_BINS, mapPool: MAP_POOL,
+                 ...BASE, gridExtra: 0, wide: null,
                  dt: stepSamples / sampleRate, winSec, stepSec: stepSamples / sampleRate };
+        if (RANGE.wide) {
+            // Те же снимки, то же окно и та же сетка частот, только полоса до 10 кГц
+            const top = WIDE.maxCarrier + WIDE.maxBeat / 2;
+            let Dw = 1;
+            while (sampleRate / Dw / 2 >= 2 * top + 150) Dw *= 2;
+            const k = D / Dw, size = fftSize * k;
+            cfg.wide = { ...cfg, ...WIDE, gridExtra: WIDE.maxBeat / 2, wide: null, D: Dw, analysisLen: analysisLen * k, fftSize: size, mapPool: MAP_POOL,
+                         freqCount: Math.min(Math.floor(top / stepHz), size / 2 - 1) - minBin + 1 };
+        }
+        return cfg;
     }
 
     function dispatchBlock(k) {
@@ -932,7 +1028,7 @@ self.onmessage = (e) => {
         }
         if (job !== POOL.job) return;
         const cb = POOL.cb;
-        if (msg.type === 'frame') { if (cb.onFrame) cb.onFrame(msg.frame, msg.peaks); }
+        if (msg.type === 'frame') { if (cb.onFrame) cb.onFrame(msg.frame, msg.peaks, msg.extra); }
         else if (msg.type === 'block-done') {
             POOL.inflight--;
             dispatchBlock(k);
@@ -959,7 +1055,7 @@ self.onmessage = (e) => {
         return new Promise((resolve, reject) => {
             const requestId = ++_mapRequestId;
             _pendingMapRequests.set(requestId, { resolve, reject });
-            w.postMessage({ action: 'getMap', frame, requestId });
+            w.postMessage({ action: 'getMap', frame, requestId, wide: RANGE.wide });
         });
     }
 
@@ -976,7 +1072,7 @@ self.onmessage = (e) => {
     let displayLimit = DISPLAY_INCREMENT;
 
     let viewState = {
-        cx: MAX_CARRIER / 2, cy: MAX_BEAT / 2, scale: 1.0,
+        cx: 750, cy: 25, scale: 1.0,
         brightness: 2.1, mode: 1,
         contrastPower: 0.9, lineMargin: 0
     };
@@ -1094,7 +1190,9 @@ self.onmessage = (e) => {
             return cached;
         }
         try {
+            const isWide = RANGE.wide;
             const msg = await requestMapFromWorker(idx);
+            if (isWide !== RANGE.wide) { pendingRender = true; return null; }   // вид переключили, пока карта считалась
             const obj = {
                 data: msg.data,
                 carrierBins: msg.carrierBins,
@@ -1119,8 +1217,9 @@ self.onmessage = (e) => {
             const f = idx + k;
             if (f >= currentData.timeStamps.length) break;
             if (mapLRU.has(f) || (currentData.ready && !currentData.ready[f])) continue;
+            const isWide = RANGE.wide;
             requestMapFromWorker(f).then(msg => {
-                if (!mapLRU.has(f)) {
+                if (isWide === RANGE.wide && !mapLRU.has(f)) {
                     mapLRU.set(f, { data: msg.data, carrierBins: msg.carrierBins, beatBins: msg.beatBins, frame: f });
                     if (mapLRU.size > MAP_CACHE_SIZE) {
                         const firstKey = mapLRU.keys().next().value;
@@ -1224,15 +1323,7 @@ self.onmessage = (e) => {
         if (!gridBuf || gridBuf.length !== gw * gh) gridBuf = new Uint16Array(gw * gh);
         const grid = gridBuf;
         grid.fill(0);
-        // Резонансы ставим по точным частоте и силе из списка; карта (шаг 0,5 Гц) нужна только виду сверху
-        const peaks = currentData.peaksPerFrame[mapData.frame] || [];
-        for (let i = 0; i < peaks.length; i += 3) {
-            const px = Math.floor(offX + (peaks[i] - MIN_CARRIER) / hzX), py = Math.floor(offY + (peaks[i + 1] - MIN_BEAT) / hzY);
-            if (px < 0 || px >= gw || py < 0 || py >= gh) continue;
-            const v = Math.round(peaks[i + 2] * 65535);
-            if (v > grid[py * gw + px]) grid[py * gw + px] = v;
-        }
-        for (let py = 0; mode === 0 && py < gh; py++) {
+        for (let py = 0; py < gh; py++) {
             const bc = MIN_BEAT + (py - offY) * hzY;
             if (bc < MIN_BEAT || bc > MAX_BEAT) continue;
             let b0 = Math.max(0, Math.floor((bc - hzY / 2 - MIN_BEAT) / BEAT_STEP));
@@ -1245,7 +1336,7 @@ self.onmessage = (e) => {
                 const c0 = colC0[px];
                 if (c0 < 0) continue;
                 const c1 = colC1[px];
-                let m = grid[rowG + px];
+                let m = 0;
                 for (let ci = c0; ci <= c1; ci++) {
                     const off = ci * beatBins;
                     for (let bi = b0; bi <= b1; bi++) { const v = data[off + bi]; if (v > m) m = v; }
@@ -1384,31 +1475,30 @@ self.onmessage = (e) => {
 
             const startCarrier = MIN_CARRIER - offsetXPx * hzPerPixelX;
             const endCarrier = startCarrier + plotWidth * hzPerPixelX;
-            // подписи не ближе ~60 пикселей друг к другу
-            const major = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(m => m / hzPerPixelX >= 60) || 5000;
-            const majorB = [1, 2, 5, 10, 20].find(m => m / hzPerPixelY >= 22) || 20;
+            // подписи не ближе ~70 пикселей друг к другу (вид 2.5К — как прежде, через 500 Гц)
+            const major = RANGE.wide ? ([500, 1000, 2000, 5000].find(m => m / hzPerPixelX >= 60) || 5000) : 500;
             const minor = major / 5;
             for (let f = Math.ceil(startCarrier / minor) * minor; f <= endCarrier; f += minor) {
                 if (f < MIN_CARRIER || f > MAX_CARRIER) continue;
                 const x = (f - MIN_CARRIER) / hzPerPixelX + offsetXPx;
-                if (x >= 0 && x <= plotWidth + 0.5) {
+                if (x >= 0 && x < plotWidth + (RANGE.wide ? 0.5 : 0)) {
                     octx.strokeStyle = (f % major === 0) ? '#3c3c3c' : '#262626';
                     octx.lineWidth = 1;
                     octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, plotHeight); octx.stroke();
                     if (f % major === 0) {
                         octx.fillStyle = '#ffaa66';
-                        const label = f + 'Hz', half = octx.measureText(label).width / 2;
-                        octx.fillText(label, Math.min(x - half, plotWidth + 9 - 2 * half), -6);
+                        const label = f + 'Hz';
+                        octx.fillText(label, RANGE.wide ? Math.min(x - 15, plotWidth + 9 - octx.measureText(label).width) : x - 15, -6);
                     }
                 }
             }
 
             octx.lineWidth = 1;
             octx.strokeStyle = '#262626';
-            for (let b = 0; b <= MAX_BEAT; b += majorB) {
+            for (let b = 0; b <= (RANGE.wide ? MAX_BEAT : 50); b += RANGE.wide && viewState.scale < 2 ? 10 : 5) {
                 if (b < MIN_BEAT || b > MAX_BEAT) continue;
                 const y = (b - MIN_BEAT) / hzPerPixelY + offsetYPx;
-                if (y >= 0 && y <= plotHeight + 0.5) {
+                if (y >= 0 && y < plotHeight + (RANGE.wide ? 0.5 : 0)) {
                     octx.beginPath(); octx.moveTo(0, y); octx.lineTo(plotWidth, y); octx.stroke();
                     octx.fillStyle = '#ffaa66';
                     octx.fillText(b + 'Hz', -32, y + 4);
@@ -1434,24 +1524,23 @@ self.onmessage = (e) => {
         ctx.drawImage(axesCache.canvas, 0, 0);
     }
 
+    // Линии снимка для текущего вида: основные, а в виде 10К ещё и дополнительные
+    function eachPeak(snap, fn) {
+        for (const list of [currentData.peaksPerFrame[snap], RANGE.wide ? currentData.extraPerFrame[snap] : null]) {
+            if (list) for (let i = 0; i < list.length; i += 3) fn(list[i], list[i + 1], list[i + 2]);
+        }
+    }
+
     function updatePeaksForSnapshot(snap) {
         if (!currentData) return;
-        const key = snap + '|' + MIN_PEAK_AMP;
+        const key = snap + '|' + MIN_PEAK_AMP + '|' + RANGE.wide;
         if (key === cachedPeaksKey && cachedPeaks !== null) return;
         cachedPeaksKey = key;
 
-        const framePeaks = currentData.peaksPerFrame[snap]; // Float32Array
         const filtered = [];
-        if (framePeaks) {
-            for (let i = 0; i < framePeaks.length; i += 3) {
-                const carrier = framePeaks[i];
-                const beat = framePeaks[i + 1];
-                const amp = framePeaks[i + 2];
-                if (amp >= MIN_PEAK_AMP) {
-                    filtered.push({ carrier, beat, amp });
-                }
-            }
-        }
+        eachPeak(snap, (carrier, beat, amp) => {
+            if (amp >= MIN_PEAK_AMP) filtered.push({ carrier, beat, amp });
+        });
         cachedPeaks = filtered;
         renderPeaksList();
     }
@@ -1661,20 +1750,27 @@ self.onmessage = (e) => {
         scheduleRender();
     });
 
-    // Вид 1К / 10К: другой диапазон несущих и биений — новый расчёт того же файла
+    // Вид 2.5К / 10К: меняется масштаб, снимок остаётся тем же. Дополнительные линии вида 10К считаются
+    // при первом переключении, основные при этом получаются теми же
     const rangeBtn = document.getElementById('rangeBtn');
     function showRange() {
-        rangeBtn.textContent = RANGE.wide ? '10К' : '1К';
+        rangeBtn.textContent = RANGE.wide ? '10К' : '2.5К';
         rangeBtn.classList.toggle('active', RANGE.wide);
     }
     rangeBtn.addEventListener('click', () => {
         setRange(!RANGE.wide);
         showRange();
+        resetView();
+        if (currentData ? !RANGE.wide || currentData.wide : isAnalysisRunning) {
+            invalidateCaches();
+            displayLimit = DISPLAY_INCREMENT;
+            scheduleRender();
+            return;
+        }
         POOL.job++;                                    // ответы прежнего расчёта больше не нужны
         killPool();
         isAnalysisRunning = false;
-        resetView();
-        if (currentBuffer) runAnalysis(currentWinSec, currentStepSec);
+        if (currentBuffer) runAnalysis(currentWinSec, currentStepSec, currentSnapshot);
     });
 
     brightnessSlider.addEventListener('input', (e) => {
@@ -1781,7 +1877,7 @@ self.onmessage = (e) => {
         }
     });
 
-    function runAnalysis(winSec, stepSec) {
+    function runAnalysis(winSec, stepSec, snapshot = 0) {
         if (!currentBuffer || isAnalysisRunning) return;
         invalidateCaches();
         currentData = null;
@@ -1840,7 +1936,7 @@ self.onmessage = (e) => {
             const timeStamps = new Array(N);
             for (let f = 0; f < N; f++) timeStamps[f] = (f * cfg.stepSamples + cfg.analysisLenFull / 2) / sampleRate;
             currentData = {
-                timeStamps, peaksPerFrame: new Array(N), ready: new Uint8Array(N), readyCount: 0,
+                timeStamps, peaksPerFrame: new Array(N), extraPerFrame: new Array(N), wide: !!cfg.wide, ready: new Uint8Array(N), readyCount: 0,
                 stepHz: cfg.stepHz, freqStart: cfg.freqStart, freqCount: cfg.freqCount, sampleRate,
                 analysisLen: cfg.analysisLenFull, fftSize: cfg.fftSize * cfg.D,
                 winSec, stepSec: cfg.stepSec, carrierStep: CARRIER_STEP, beatStep: BEAT_STEP,
@@ -1851,7 +1947,7 @@ self.onmessage = (e) => {
             invalidateCaches();
             resetView();
             setCanvasSize();
-            gotoSnapshot(0, false);
+            gotoSnapshot(Math.min(snapshot, N - 1), false);
             playPauseBtn.disabled = false;
 
             const t0 = performance.now();
@@ -1881,9 +1977,10 @@ self.onmessage = (e) => {
             statusText.innerText = '📊 Анализ: ' + (sampleRate / 1000).toFixed(1) + ' кГц, ' + N + ' снимков…';
 
             startPool(left, right, cfg, {
-                onFrame: (f, peaks) => {
+                onFrame: (f, peaks, extra) => {
                     if (currentData !== data) return;
                     data.peaksPerFrame[f] = peaks;
+                    if (extra) data.extraPerFrame[f] = extra;
                     if (!data.ready[f]) { data.ready[f] = 1; data.readyCount++; }
                     if (data.readyCount === 1) summaryBtn.disabled = false;
                     if (f === currentSnapshot) { cachedPeaksKey = ''; scheduleRender(); }
@@ -1962,15 +2059,11 @@ self.onmessage = (e) => {
         if (totalFrames === 0) return;
 
         const allPeaks = [];
-        currentData.peaksPerFrame.forEach((framePeaks, frameIdx) => {
-            if (!framePeaks) return;
-            for (let i = 0; i < framePeaks.length; i += 3) {
-                const amp = framePeaks[i + 2];
-                if (amp > 0.5) {
-                    allPeaks.push({ carrier: framePeaks[i], beat: framePeaks[i + 1], amp, frameIdx });
-                }
-            }
-        });
+        for (let frameIdx = 0; frameIdx < currentData.peaksPerFrame.length; frameIdx++) {
+            eachPeak(frameIdx, (carrier, beat, amp) => {
+                if (amp > 0.5) allPeaks.push({ carrier, beat, amp, frameIdx });
+            });
+        }
 
         if (allPeaks.length === 0) {
             document.getElementById('summaryBody').innerHTML = '<p class="summary-empty">Значимых резонансов (мощностью >50%) не обнаружено.</p>';
@@ -2076,7 +2169,7 @@ self.onmessage = (e) => {
                 const carrierStr = Math.round(r.minCarrier) === Math.round(r.maxCarrier)
                     ? `${Math.round(r.minCarrier)} Гц`
                     : `${Math.round(r.minCarrier)}-${Math.round(r.maxCarrier)} Гц`;
-                const ampPct = Math.min(100, r.avgAmp * 100).toFixed(0);
+                const ampPct = (r.avgAmp * 100).toFixed(0);
                 let itemColor = band.color;
                 if (ampPct >= 80) itemColor = '#ffffff';
                 else if (ampPct >= 59) itemColor = '#00ffff';
