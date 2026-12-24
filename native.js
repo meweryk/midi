@@ -418,7 +418,7 @@
     window.__mwSpectorFile = new File([blob], name, { type: 'audio/wav' });
     var f = document.createElement('iframe');
     f.id = 'spectorIframe';
-    f.src = spectorUrl + '?from=player' + (maxFreq > 1000 ? '&range=10k' : '') + '&v=' + Date.now();
+    f.src = spectorUrl + '?from=player' + (maxFreq > 2500 ? '&range=10k' : '') + '&v=' + Date.now();
     f.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;border:none;z-index:99999';
     document.body.appendChild(f);
   };
