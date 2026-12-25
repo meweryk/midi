@@ -358,6 +358,7 @@
 
   /* Раздел «Настройки и данные»: буфер звука, нативный движок (APK), экспорт/импорт, обновления */
   var RELEASES = 'https://github.com/meweryk/midi/releases/latest';
+  var WEB_URL = 'https://meweryk.github.io/midi/';
   function buildSettings(drawer, h) {
     var MW = self.MW || {};
     drawer.appendChild(h('div', 'mw-group', 'Настройки и данные'));
@@ -439,6 +440,19 @@
     if (MW.isApp && self.Capacitor && self.Capacitor.Plugins && self.Capacitor.Plugins.MwStore) {
       var ver = h('div', 'mw-set-hint', '');
       box.appendChild(ver);
+      // Веб-версия: Android открывает адрес в браузере, приложение остаётся на своей странице
+      var web = h('div', 'mw-set-btns');
+      var open = h('a', 'mw-btn', 'Открыть веб\u2011версию');
+      open.href = WEB_URL;
+      open.rel = 'noopener';
+      var share = h('button', 'mw-btn mw-share', 'Поделиться');
+      share.type = 'button';
+      share.addEventListener('click', function () {
+        self.Capacitor.Plugins.MwStore.shareWebApp().catch(function () { MW.alert('Адрес веб-версии: ' + WEB_URL); });
+      });
+      web.appendChild(open);
+      web.appendChild(share);
+      box.insertBefore(web, ver);
       self.Capacitor.Plugins.MwStore.appInfo().then(function (a) {
         ver.textContent = 'Приложение ' + a.versionName + ' (сборка ' + a.versionCode + ')';
       }).catch(function () {});

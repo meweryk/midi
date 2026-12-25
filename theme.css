@@ -276,6 +276,7 @@ html.mw-open .mw-drawer { transform: none; visibility: visible; transition: tran
 .mw-set-hint { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mw-set-btns { display: flex; gap: 8px; margin: 6px 0 4px; }
 .mw-set-btns .mw-btn { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; }
+.mw-set-btns a.mw-btn { flex: 1.6; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .mw-link-sm { min-height: 40px; padding: 9px 12px; font-size: 14px; color: var(--accent); }
 
 /* ===== Всплывающее сообщение (MW.toast) ===== */

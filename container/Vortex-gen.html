@@ -243,7 +243,7 @@
             
             <div class="bi-group">
                 <button type="button" id="biBtn" title="Бинаурально: каждая частота F → левый F + F/2ⁿ/2, правый F − F/2ⁿ/2">Bi</button>
-                <select id="biN" title="n: разность между каналами F / 2ⁿ"></select>
+                <select id="biN" autocomplete="off" title="n: разность между каналами F / 2ⁿ (для частот от 100 Гц)"></select>
             </div>
             <!-- Перенос кнопок 2 и 24 вправо от Save Preset -->
             <div style="display:flex; gap: 4px; align-items: stretch;">
@@ -482,10 +482,12 @@ let SYSTEM_SAMPLE_RATE = 48000;
 let MIN_F = 1
 
 // ---------- Bi: бинауральный режим ----------
-// Каждая частота F последовательности: левый F + F/2^n/2, правый F − F/2^n/2, громкость та же на каждый канал
-const BI = { on: false, n: 9 };
-const biHalf = () => BI.on ? 1 / Math.pow(2, BI.n + 1) : 0;      // половина разности в долях F
-const topF = () => MAX_F / (1 + biHalf());                       // чтобы и левый (верхний) канал уместился в MAX_F
+// Каждая частота F последовательности: левый F + F/2^n/2, правый F − F/2^n/2, громкость та же на каждый канал.
+// Частоты ниже BI_MIN биений не получают: в обоих каналах звучит сама F
+const BI = { on: false, n: MW.biN.get() };
+const BI_MIN = 100;
+const biHalf = f => BI.on && f >= BI_MIN ? 1 / Math.pow(2, BI.n + 1) : 0;   // половина разности в долях F
+const topF = () => MAX_F / (1 + biHalf(MAX_F));                       // чтобы и левый (верхний) канал уместился в MAX_F
 const fmtTop = () => parseFloat(topF().toFixed(2));
 
 // ---------- 3D / Физическая модель ----------
@@ -749,7 +751,7 @@ function setupVortex(ctx, destination, params, isLive) {
 
                 if (isLive) {
                     fullSequence.push(`${freq.toFixed(4)},${(amp * 100).toFixed(2)}`);
-                    GEN.comps.push({ f: freq, a: amp });
+                    GEN.comps.push({ f: freq, a: amp, h: biHalf(freq) });
                 }
 
                 createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, params.phaseShift, params.phaseMod, params.phaseModRange);
@@ -761,7 +763,7 @@ function setupVortex(ctx, destination, params, isLive) {
             
             if (isLive) {
                 fullSequence.push(`${freq.toFixed(2)},${(amp * 100).toFixed(2)}`);
-                GEN.comps.push({ f: freq, a: amp });
+                GEN.comps.push({ f: freq, a: amp, h: biHalf(freq) });
             }
             
             createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, params.phaseShift, params.phaseMod, params.phaseModRange);
@@ -783,7 +785,7 @@ function setupVortex(ctx, destination, params, isLive) {
 }
 
 function createOscillatorPair(ctx, freq, amp, startTime, busL, busR, isLive, phaseShift = 90, phaseMod = 0, phaseModRange = 0) {
-    const fL = freq * (1 + biHalf()), fR = freq * (1 - biHalf());    // без Bi обе равны freq
+    const h = biHalf(freq), fL = freq * (1 + h), fR = freq * (1 - h);    // без Bi и ниже BI_MIN обе равны freq
     // фаза L = 180°, фаза R = 180° + сдвиг; громкость выровнена и на высоких частотах (см. MW.phaseDelay)
     const pL = MW.phaseDelay(ctx, fL, 180), pR = MW.phaseDelay(ctx, fR, 180 + phaseShift);
     const oscL = ctx.createOscillator();
@@ -866,7 +868,6 @@ function runVortex(reuse) {
     const anaR = aCtx.createAnalyser();
     
     GEN.comps = []; GEN.ps = params.phaseShift; GEN.pm = params.phaseMod; GEN.pmr = params.phaseModRange; GEN.t0 = performance.now();
-    GEN.h = biHalf();
     LAST_PARAMS = params;
     const nodes = setupVortex(aCtx, aCtx.destination, params, true);
     LIVE_BUS = [nodes.busL, nodes.busR];
@@ -885,7 +886,7 @@ function runVortex(reuse) {
 // Список пресетов при этом продолжает идти.
 function biApply(on, n) {
     const live = LIVE_BUS && !FILE.playing;
-    BI.on = on; BI.n = Math.min(14, Math.max(5, Math.round(n) || 9));
+    BI.on = on; BI.n = MW.biN.set(n);
     const b = document.getElementById('biBtn');
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);
@@ -902,7 +903,7 @@ function biBindUI() {
     const sel = document.getElementById('biN');
     for (let n = 5; n <= 14; n++) sel.add(new Option('n = ' + n, n));
     sel.value = BI.n;
-    sel.addEventListener('change', () => { if (BI.on) biApply(true, sel.value); else BI.n = Number(sel.value); });
+    sel.addEventListener('change', () => { if (BI.on) biApply(true, sel.value); else BI.n = MW.biN.set(sel.value); });
     document.getElementById('biBtn').addEventListener('click', () => biApply(!BI.on, sel.value));
 }
 
@@ -2231,7 +2232,7 @@ function setup3DControls() {
 // Генератор знает свои частоты: L = Σ a·sin(2πf·t), R — то же со сдвигом фазы (как в createOscillatorPair:
 // задержка L = T/2, задержка R = T/2 + сдвиг/360·T). Время t идёт в TB.slow раз медленнее реального,
 // поэтому фигура не мелькает. Окно = TB.trail периодов самой низкой частоты.
-const GEN = { comps: [], h: 0, ps: 90, pm: 0, pmr: 0, t0: 0 };
+const GEN = { comps: [], ps: 90, pm: 0, pmr: 0, t0: 0 };
 const TB = { mode: 'live', slow: 1000, trail: 0 };   // trail 0 = окно 1024 отсчёта, как у анализатора
 const SYN_N = 1024;
 function tbSmooth() { return TB.mode === 'smooth' && GEN.comps.length > 0 && !FILE.playing; }
@@ -2255,8 +2256,8 @@ function synthWindow(datL, datR) {
         let l = 0, r = 0;
         for (const c of GEN.comps) {
             const w = 2 * Math.PI * c.f * t;
-            l += c.a * Math.sin(w * (1 + GEN.h) - pm - Math.PI);
-            r += c.a * Math.sin(w * (1 - GEN.h) - pm - Math.PI - 2 * Math.PI * sh);
+            l += c.a * Math.sin(w * (1 + c.h) - pm - Math.PI);
+            r += c.a * Math.sin(w * (1 - c.h) - pm - Math.PI - 2 * Math.PI * sh);
         }
         datL[i] = l; datR[i] = r;
     }

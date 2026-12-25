@@ -744,7 +744,7 @@
             <button id="squareBtn" class="wave-btn">Меандр</button>
             <span class="bi-group">
                 <button id="biBtn" type="button" title="Бинаурально: каждая частота F → левый F + F/2ⁿ/2, правый F − F/2ⁿ/2">Bi</button>
-                <select id="biN" title="n: разность между каналами F / 2ⁿ"></select>
+                <select id="biN" autocomplete="off" title="n: разность между каналами F / 2ⁿ (для частот от 100 Гц)"></select>
             </span>
             <button id="cycleFrequencies" class="wave-btn">перебор частот</button>
         </div>
@@ -1058,13 +1058,16 @@
         
         // ===== Bi: бинауральный режим =====
         // Частота F → левый F·(1 + 1/2^(n+1)), правый F·(1 − 1/2^(n+1)); разность каналов F/2^n.
+        // Частоты ниже BI_MIN биений не получают: в обоих каналах звучит сама F.
         // Пока Bi включён, каждая строка входит в пару L+R и помнит в dataset:
         //   base — исходная частота F, play — точная звучащая (ползунок округляет до 0,001),
         //   mate — id второй строки пары, pan0 — канал до включения, added — строка создана режимом Bi.
         let biOn = false;
-        let biN = 9;
+        let biN = MW.biN.get();
+        const BI_MIN = 100;
         let controlSeq = 0;
         const biRatio = pan => 1 - pan / Math.pow(2, biN + 1);
+        const biFreq = (base, pan) => base < BI_MIN ? base : base * biRatio(pan);
         const itemById = id => document.querySelector(`.frequency-item[data-id="${id}"]`);
         const itemFreq = item => parseFloat(item.dataset.play || item.querySelector('.freq-range').value);
         const itemPan = item => parseFloat(item.querySelector('.pan-selector').value);
@@ -1123,8 +1126,7 @@
             else if (chain.fmGain) chain.fmGain.gain.value = freq * (fmDepth / 100);
         }
         
-        function biSetBase(item, base) {
-            const freq = base * biRatio(itemPan(item));
+        function biSetBase(item, base, freq = biFreq(base, itemPan(item))) {
             item.dataset.base = base;
             item.dataset.play = freq;
             showItemFreq(item, freq);
@@ -1194,11 +1196,13 @@
         // Пользователь изменил частоту одной строки пары: введённое значение звучит как есть, вторая строка подстраивается
         function biEdited(item, freq) {
             if (!item.dataset.mate) return;
-            const base = freq / biRatio(itemPan(item));
+            let base = freq / biRatio(itemPan(item));
+            const split = base > BI_MIN - 0.001;                // допуск: поле показывает частоту с округлением
+            base = split ? Math.max(base, BI_MIN) : freq;
             item.dataset.base = base;
             item.dataset.play = freq;
             const mate = itemById(item.dataset.mate);
-            if (mate) biSetBase(mate, base);
+            if (mate) biSetBase(mate, base, split ? undefined : freq);
         }
         
         // Смена состава каналов — только через перезапуск, чтобы фазы L и R снова начались от нуля
@@ -1222,7 +1226,7 @@
         }
         
         function setBiN(n) {
-            biN = Math.min(14, Math.max(5, Math.round(n) || 9));
+            biN = MW.biN.set(n);
             if (!biOn) return;
             biRestart(() => document.querySelectorAll('.frequency-item[data-mate]')
                 .forEach(item => biSetBase(item, parseFloat(item.dataset.base))));
@@ -2291,7 +2295,7 @@
         
         // Обновляем заголовок с именем пресета
         document.querySelector('.wav-modal-content h3').textContent = biOn
-        ? `Записать Bi-звук в WAV: разность каналов F/2^${biN}`
+        ? `Записать Bi-звук в WAV: разность каналов F/2^${biN}, ниже ${BI_MIN} Гц без биений`
         : `Сохранить пресет "${currentPresetName}" в WAV файл`;
         document.getElementById('wavProgress').style.width = '0%';
         document.getElementById('wavStatus').textContent = 'Готов к генерации...';
