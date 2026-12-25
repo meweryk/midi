@@ -2867,7 +2867,6 @@ async function exportWav() {
     
     // метка _biN: по ней анализатор спектра узнаёт запись, где выше левый канал
     const bi = BI.on;
-    const top = Math.max(...params.sources.map(s => s.f)) * Math.pow(PHI, params.hasHarmonics ? 0 : params.n * params.stepVal);
     if (bi) name = name.replace(/\.wav$/i, '').replace(/_bi\d+$/i, '') + '_bi' + BI.n;
     
     const sr = settings.sampleRate;
