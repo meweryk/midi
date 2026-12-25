@@ -2204,6 +2204,8 @@ self.onmessage = (e) => {
 
     // ушли по меню или закрыли вкладку: звук не продолжается, даже если страница осталась в памяти для «Назад»
     window.addEventListener('pagehide', () => { audioPlayer.pause(); });
+    // Страница всегда открывается в масштабе 2.5К, и по кнопке «Назад» тоже
+    window.addEventListener('pageshow', e => { if (e.persisted && RANGE.wide) rangeBtn.click(); });
 
     fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
@@ -2396,7 +2398,6 @@ self.onmessage = (e) => {
         const urlParams = new URLSearchParams(window.location.search);
         const fileUrl = urlParams.get('file');
         const fromPlayer = urlParams.get('from') === 'player';
-        if (urlParams.get('range') === '10k') { setRange(true); showRange(); resetView(); }
         if (!fileUrl && !fromPlayer) return;
         statusText.innerText = fromPlayer ? '📡 Получаю файл...' : '📡 Загрузка файла по ссылке...';
         progressBar.style.display = 'block';

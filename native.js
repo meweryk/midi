@@ -423,13 +423,13 @@
   // Кнопка закрытия — в самом анализаторе: он убирает фрейм #spectorIframe.
   var spectorUrl = document.currentScript && document.currentScript.src
     ? new URL('container/Spector_bin.html', document.currentScript.src).href : 'container/Spector_bin.html';
-  MW.openSpectrum = function (blob, name, maxFreq) {
+  MW.openSpectrum = function (blob, name) {
     var old = document.getElementById('spectorIframe');
     if (old) old.remove();
     window.__mwSpectorFile = new File([blob], name, { type: 'audio/wav' });
     var f = document.createElement('iframe');
     f.id = 'spectorIframe';
-    f.src = spectorUrl + '?from=player' + (maxFreq > 2500 ? '&range=10k' : '') + '&v=' + Date.now();
+    f.src = spectorUrl + '?from=player&v=' + Date.now();
     f.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;border:none;z-index:99999';
     document.body.appendChild(f);
   };

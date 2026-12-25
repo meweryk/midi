@@ -1082,7 +1082,7 @@
             
             document.querySelectorAll('.letter-head').forEach(h => { h.style.display = searchTerm ? 'none' : ''; });
             substancePairs.forEach(pair => {
-                const substanceName = pair.querySelector('.substance-btn').textContent.toLowerCase();
+                const substanceName = pair.dataset.name.toLowerCase();
                 if (substanceName.includes(searchTerm)) {
                     pair.style.display = 'flex';
                 } else {
@@ -1122,11 +1122,14 @@
                 // Создаем контейнер для пары кнопок
                 const pairContainer = document.createElement('div');
                 pairContainer.className = 'substance-pair';
+                pairContainer.dataset.name = substance;
                 
                 // Кнопка вещества
                 const substanceBtn = document.createElement('button');
                 substanceBtn.className = 'substance-btn';
-                substanceBtn.textContent = substance;
+                // число частот (без гармоник) только показываем: в название и в CSV оно не попадает
+                const count = buildOscillators(database[substance] && database[substance].звук, database[substance] && database[substance].процентныеИнтенсивности, null).carriers;
+                substanceBtn.textContent = `${substance} -\u00a0${count}\u00a0част`;
                 substanceBtn.title = (database[substance] && database[substance].описание) || `Загрузить данные для ${substance}`;
                 substanceBtn.onclick = () => loadSubstanceData(database[substance]);
                 
