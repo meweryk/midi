@@ -367,6 +367,17 @@
 
   // Поправка громкости осциллятора браузера: в верхней трети октавы перед sampleRate/2 (на 48 кГц — выше 19 кГц)
   // он плавно теряет уровень до нуля, поэтому 20 кГц звучали бы тише. Нативный движок считает синус точно.
+  // Выбранное n режима Bi (разность каналов F/2^n): общее для генератора и вортекса, помнится до закрытия вкладки
+  MW.biN = {
+    get: function () { try { return clampBiN(sessionStorage.getItem('mwBiN')); } catch (e) { return 9; } },
+    set: function (n) {
+      n = clampBiN(n);
+      try { sessionStorage.setItem('mwBiN', n); } catch (e) {}
+      return n;
+    }
+  };
+  function clampBiN(n) { return Math.min(14, Math.max(5, Math.round(n) || 9)); }
+
   MW.oscLevel = function (ctx, freq) {
     if (MW.NativeAudioContext && ctx instanceof MW.NativeAudioContext) return 1;
     var level = -3 * Math.log2(freq / (ctx.sampleRate / 2));

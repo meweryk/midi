@@ -41,6 +41,7 @@ import java.nio.charset.StandardCharsets;
  */
 @CapacitorPlugin(name = "MwStore")
 public class MwStorePlugin extends Plugin {
+    private static final String WEB_URL = "https://meweryk.github.io/midi/";
     private static final int MAX_KEY = 256;
     private static final int MAX_VALUE = 2 * 1024 * 1024;          // символов в одном значении
     private static final int MAX_ITEMS_PER_CALL = 500;
@@ -162,6 +163,22 @@ public class MwStorePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("device", Build.MANUFACTURER + " " + Build.MODEL);
         call.resolve(r);
+    }
+
+    /** Меню «Поделиться» с адресом веб-версии. Адрес — константа: страница не может подставить свой текст. */
+    @PluginMethod
+    public void shareWebApp(PluginCall call) {
+        if (!rateOk()) { call.reject("Слишком частые запросы", "RATE_LIMIT"); return; }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "MIDI Колокола");
+        send.putExtra(Intent.EXTRA_TEXT, WEB_URL);
+        try {
+            getActivity().startActivity(Intent.createChooser(send, "MIDI Колокола"));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Не удалось открыть меню «Поделиться»");
+        }
     }
 
     @PluginMethod
