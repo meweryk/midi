@@ -442,7 +442,7 @@
       box.appendChild(ver);
       // Веб-версия: Android открывает адрес в браузере, приложение остаётся на своей странице
       var web = h('div', 'mw-set-btns');
-      var open = h('a', 'mw-btn', 'Открыть веб-версию');
+      var open = h('a', 'mw-btn', 'Открыть веб\u2011версию');
       open.href = WEB_URL;
       open.rel = 'noopener';
       var share = h('button', 'mw-btn mw-share', 'Поделиться');
