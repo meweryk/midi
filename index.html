@@ -1342,7 +1342,9 @@
                 
                 const btn = document.createElement('button');
                 btn.className = 'saved-list-btn saved-item-name';
-                btn.textContent = name;
+                // число частот только показываем: в имя пресета и в экспорт оно не попадает
+                const list = savedLists[name] && savedLists[name].frequencies;
+                btn.textContent = `${name} -\u00a0${Array.isArray(list) ? list.length : 0}\u00a0част`;
                 btn.onclick = () => applyFrequencyList(name, savedLists[name]);
                 
                 const deleteBtn = document.createElement('div');
@@ -2364,7 +2366,7 @@
         if (bi && await MW.confirm(`Файл «${fileName}» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
         if (isPlaying) togglePlayback();
         if (isFrequencyCycling) stopFrequencyCycle();
-        MW.openSpectrum(blob, fileName, top);
+        MW.openSpectrum(blob, fileName);
         }
         } catch (err) {
         console.error(err);

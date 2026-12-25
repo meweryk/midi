@@ -617,6 +617,14 @@ function setupFieldClickWarning() {
     phiWrapper.addEventListener('click', showWarning);
 }
 
+// "432,100; 528,50" -> [{ f, a }]
+function parseSources(text) {
+    return String(text || '').split(';').map(s => {
+        let [f, a] = s.trim().split(',');
+        return { f: parseFloat(f), a: a ? parseFloat(a) : 100 };
+    }).filter(s => !isNaN(s.f) && s.f > 0);
+}
+
 function getParams() {
     const input = document.getElementById('freqInput').value;
     // пределы нужны для пресетов из чужих файлов: огромное число повесило бы страницу
@@ -632,10 +640,7 @@ function getParams() {
     
     PHI = parseFloat(phiSelector);
     
-    let sources = input.split(';').map(s => {
-        let [f, a] = s.trim().split(',');
-        return { f: parseFloat(f), a: a ? parseFloat(a) : 100 };
-    }).filter(s => !isNaN(s.f) && s.f > 0);
+    let sources = parseSources(input);
     
     if (harmonics && harmonics.length > 0) {
         const expandedSources = [];
@@ -2381,7 +2386,8 @@ function renderLib() {
         grip.className = 'preset-grip'; grip.textContent = '≡'; grip.title = 'Перетащите, чтобы изменить порядок';
         const name = document.createElement('span');
         name.className = 'preset-name';
-        name.textContent = String(it.name == null ? '' : it.name).slice(0, 200);
+        // число частот только показываем: в имя пресета и в экспорт оно не попадает
+        name.textContent = String(it.name == null ? '' : it.name).slice(0, 200) + ` -\u00a0${parseSources(it.freq).length}\u00a0част`;
         name.addEventListener('click', () => {
             if (PL.on) { plGo(idx); return; }                 // список играет: сразу перейти к этому пресету
             PL.idx = idx; load(idx); plShow();
@@ -2861,7 +2867,6 @@ async function exportWav() {
     
     // метка _biN: по ней анализатор спектра узнаёт запись, где выше левый канал
     const bi = BI.on;
-    const top = Math.max(...params.sources.map(s => s.f)) * Math.pow(PHI, params.hasHarmonics ? 0 : params.n * params.stepVal);
     if (bi) name = name.replace(/\.wav$/i, '').replace(/_bi\d+$/i, '') + '_bi' + BI.n;
     
     const sr = settings.sampleRate;
@@ -2887,7 +2892,7 @@ async function exportWav() {
     
     if (bi && await MW.confirm(`Файл «${name}.wav» записан.\n\nОткрыть его сейчас в спектроанализаторе и проверить биения?`)) {
         stopVortex();
-        MW.openSpectrum(blob, name + '.wav', top);
+        MW.openSpectrum(blob, name + '.wav');
     }
 }
 

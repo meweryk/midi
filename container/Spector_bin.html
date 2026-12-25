@@ -2053,20 +2053,28 @@ self.onmessage = (e) => {
 
     reanalyzeBtn.addEventListener('click', triggerReanalysis);
 
+    // Биение — медленная пульсация двух близких тонов. Если разность больше 10 % несущей, тона слышны порознь
+    // и биения нет, поэтому в «Резюме» такая пара не попадает. Расчёт, карта и список резонансов её сохраняют.
+    const SUMMARY_MAX_RATIO = 0.1;
+    const FAR_PAIRS_NOTE = 'Строки, где разность больше 10 % несущей, скрыты: такие тона слышны порознь, а не как биение. На графике и в списке резонансов они остаются.';
+
     summaryBtn.addEventListener('click', () => {
         if (!currentData || !currentData.peaksPerFrame) return;
         const totalFrames = currentData.readyCount !== undefined ? currentData.readyCount : currentData.peaksPerFrame.length;
         if (totalFrames === 0) return;
 
         const allPeaks = [];
+        let farPairs = false;
         for (let frameIdx = 0; frameIdx < currentData.peaksPerFrame.length; frameIdx++) {
             eachPeak(frameIdx, (carrier, beat, amp) => {
-                if (amp > 0.5) allPeaks.push({ carrier, beat, amp, frameIdx });
+                if (!(amp > 0.5)) return;
+                if (beat > carrier * SUMMARY_MAX_RATIO) { farPairs = true; return; }
+                allPeaks.push({ carrier, beat, amp, frameIdx });
             });
         }
 
         if (allPeaks.length === 0) {
-            document.getElementById('summaryBody').innerHTML = '<p class="summary-empty">Значимых резонансов (мощностью >50%) не обнаружено.</p>';
+            document.getElementById('summaryBody').innerHTML = '<p class="summary-empty">Значимых резонансов (мощностью >50%) не обнаружено.</p>' + (farPairs ? `<p class="summary-note">${FAR_PAIRS_NOTE}</p>` : '');
             document.getElementById('summaryPagination').style.display = 'none';
             document.getElementById('summaryModal').style.display = 'flex';
             return;
@@ -2179,7 +2187,7 @@ self.onmessage = (e) => {
         }
 
         if (!hasAny) html = '<p class="summary-empty">Значимых резонансов не обнаружено.</p>';
-        else html += `<p class="summary-note">Близкие частоты биений (в пределах 0.6 Гц) с похожей несущей объединены в группы. Мощность — среднее значение по окнам, где встречалась группа. Длительность — доля окон, содержащих группу.</p>`;
+        else html += `<p class="summary-note">Близкие частоты биений (в пределах 0.6 Гц) с похожей несущей объединены в группы. Мощность — среднее значение по окнам, где встречалась группа. Длительность — доля окон, содержащих группу. ${FAR_PAIRS_NOTE}</p>`;
 
         body.innerHTML = html;
 
@@ -2204,6 +2212,8 @@ self.onmessage = (e) => {
 
     // ушли по меню или закрыли вкладку: звук не продолжается, даже если страница осталась в памяти для «Назад»
     window.addEventListener('pagehide', () => { audioPlayer.pause(); });
+    // Страница всегда открывается в масштабе 2.5К, и по кнопке «Назад» тоже
+    window.addEventListener('pageshow', e => { if (e.persisted && RANGE.wide) rangeBtn.click(); });
 
     fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
@@ -2396,7 +2406,6 @@ self.onmessage = (e) => {
         const urlParams = new URLSearchParams(window.location.search);
         const fileUrl = urlParams.get('file');
         const fromPlayer = urlParams.get('from') === 'player';
-        if (urlParams.get('range') === '10k') { setRange(true); showRange(); resetView(); }
         if (!fileUrl && !fromPlayer) return;
         statusText.innerText = fromPlayer ? '📡 Получаю файл...' : '📡 Загрузка файла по ссылке...';
         progressBar.style.display = 'block';
