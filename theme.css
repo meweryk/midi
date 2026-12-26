@@ -182,6 +182,34 @@ html.mw-open .mw-drawer { transform: none; visibility: visible; transition: tran
 .mw-btn.primary { background: var(--line-2); color: #fff; }
 .mw-btn.primary:hover { background: #7d3cb0; }
 
+/* ===== Окно «Частоты из файла» (csv-sound.js) ===== */
+.csvs { width: min(100%, 460px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.4; text-align: left; }
+.csvs [hidden] { display: none !important; }
+.csvs-head { display: flex; align-items: center; justify-content: space-between; margin: -8px 0 8px; font-size: 17px; color: var(--accent); }
+.csvs button.csvs-x { width: 44px; height: 44px; margin: 0 -10px 0 0; padding: 0; background: none; border: 0; color: var(--accent); font-size: 26px; line-height: 1; cursor: pointer; }
+.csvs .mw-btn { margin: 0; min-width: 0; padding: 0 10px; width: 100%; }
+.csvs .mw-btn:disabled { opacity: .45; cursor: default; }
+.csvs-help { margin: 10px 0; color: var(--muted); font-size: 13px; }
+.csvs-help summary { cursor: pointer; color: var(--accent); }
+.csvs-help ul { margin: 6px 0; padding-left: 18px; }
+.csvs-help li { font-size: 13px; margin-bottom: 4px; }
+.csvs-info { margin: 10px 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.csvs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.csvs-two { grid-column: 1 / -1; }
+.csvs label.csvs-f { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; margin: 0; font-size: 12px; color: var(--muted); }
+.csvs .csvs-f input, .csvs .csvs-f select {
+  width: 100%; height: 40px; box-sizing: border-box; margin: 0; padding: 0 8px; font-size: 16px;
+  background: var(--field); color: var(--accent); border: 1px solid var(--line-2); border-radius: 6px;
+}
+.csvs-note { margin: 8px 0; font-size: 13px; color: var(--muted); }
+.csvs-bar { height: 6px; margin: 10px 0; background: var(--field); border-radius: 3px; overflow: hidden; }
+.csvs-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.csvs-err { color: #ffb0b0; font-size: 13px; margin: 8px 0; }
+.csvs-err:empty { display: none; }
+.csvs audio { display: block; width: 100%; height: 40px; }
+.csvs-cap { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.csvs-end { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+
 /* ===== Bootstrap в тёмной теме (страницы с <html data-bs-theme="dark">) ===== */
 [data-bs-theme="dark"] {
   --bs-body-bg: var(--bg); --bs-body-color: var(--text);

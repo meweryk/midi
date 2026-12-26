@@ -25,6 +25,7 @@ const CORE_FILES = [
   '/midi/menu.js',
   '/midi/splash.js',
   '/midi/native.js',
+  '/midi/csv-sound.js',
   '/midi/sw-register.js',
   '/midi/icon-192.png',
   '/midi/icon-512.png',
