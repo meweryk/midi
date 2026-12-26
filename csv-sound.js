@@ -7,6 +7,8 @@
      { kind: 'list',   f, a, p | null }          все частоты звучат одновременно (p — фаза в долях оборота)
      { kind: 'frames', t, start, f, a }          частоты по времени: кадр k = элементы start[k] … start[k+1]-1
    Таблицу кадров можно озвучить двумя способами: все частоты всех кадров сразу (как список) или по времени.
+   Если в таблице полный спектр с фазами (STFT, строка META с sr, n_fft, hop), у кадров есть ещё поле stft:
+   тогда по времени звук восстанавливается точно, обратным преобразованием, а не похожими тонами.
 
    Расчёт идёт в Web Worker блоками, поэтому страница не замирает и память не зависит от длины записи. */
 (function () {
@@ -57,6 +59,7 @@
     function findSeparator(lines, comma) {
       const s = lines.slice(0, 200).map(l => l.trim().replace(/;+$/, '')).filter(Boolean);
       const has = c => s.some(l => l.indexOf(c) >= 0);
+      if (has('|')) return { sep: '|' };
       if (has('\t')) return { sep: '\t' };
       if (has(';')) return { sep: ';' };
       const data = s.filter(l => /^[+-]?[\d.]/.test(l));
@@ -102,22 +105,28 @@
         }
       }
 
+      const meta = first ? readMeta(lines.slice(0, first)) : null;
       const rows = { length: lines.length - first, at: i => splitLine(lines[first + i], sep) };
       if (head) {
         const timeCol = head.findIndex(h => /^(время|time|сек|t$|t[ ,(\[])/i.test(h));
         const cols = [];
         head.forEach((h, i) => {
           const m = /^(?:f|freq|frequency|частота)\s*_?(\d+)\s*(?:$|[,(\[])/i.exec(h);
-          if (m) cols.push({ n: m[1], f: i, v: -1 });
+          if (m) cols.push({ n: m[1], f: i, v: -1, p: -1 });
         });
+        const pCol = head.findIndex(h => /^(phase|фаз|φ|ph$|ph[ ,(\[])/i.test(h));
+        const rad = pCol >= 0 && /рад|rad/i.test(head[pCol]);
+        for (const c of cols) c.p = head.findIndex(h => new RegExp('^(?:phase|фаза|φ)\\s*_?' + c.n + '\\s*(?:$|[,(\\[])', 'i').test(h));
         for (const c of cols) c.v = head.findIndex(h => new RegExp('^(?:дб|db|громкость|уровень|амплитуда|vol|volume|amp|level|a|v)\\s*_?' + c.n + '\\s*(?:$|[,(\\[])', 'i').test(h));
         const fCol = head.findIndex(h => /^(f$|f[ ,(\[]|freq|част|hz|гц)/i.test(h));
         const vCol = head.findIndex(h => LEVEL.test(h));
+        if (timeCol >= 0 && meta && !cols.length && fCol >= 0 && vCol >= 0 && pCol >= 0)
+          return stftOf(rows, { t: timeCol, f: fCol, v: vCol, p: pCol }, meta, rad, isDb(head[vCol]));
         if (timeCol >= 0 && (cols.length || fCol >= 0))
-          return framesOf(rows, timeCol, cols.length ? cols : [{ f: fCol, v: vCol }], head);
+          return framesOf(rows, timeCol, cols.length ? cols : [{ f: fCol, v: vCol, p: pCol }], head, rad);
         if (fCol >= 0 || cols.length)
-          return listOf(rows, { f: fCol >= 0 ? fCol : cols[0].f, v: vCol, p: head.findIndex(h => /^(phase|фаз|φ|ph$|ph[ ,(\[])/i.test(h)) },
-            { db: vCol >= 0 && isDb(head[vCol]), rad: head.some(h => /^(phase|фаз|φ)/i.test(h) && /рад|rad/i.test(h)) });
+          return listOf(rows, { f: fCol >= 0 ? fCol : cols[0].f, v: vCol, p: pCol },
+            { db: vCol >= 0 && isDb(head[vCol]), rad });
         if (timeCol >= 0) throw new Error('В таблице есть время, но не нашёл столбцов частот (f1, f2 … или «Частота»).');
       }
       return listOf(rows, { f: 0, v: 1, p: 2 }, { ambiguous });
@@ -143,9 +152,9 @@
       return { kind: 'list', f: f.slice(0, k), a: a.slice(0, k), p: hasP ? p.slice(0, k) : null, bad, ambiguous: !!o.ambiguous, db: neg, levels };
     }
 
-    function framesOf(rows, timeCol, cols, head) {
+    function framesOf(rows, timeCol, cols, head, rad) {
       const n = rows.length, t = [], start = [];
-      let cap = Math.min(MAX_TONES, n * cols.length), f = new Float64Array(cap), a = new Float64Array(cap);
+      let cap = Math.min(MAX_TONES, n * cols.length), f = new Float64Array(cap), a = new Float64Array(cap), p = new Float64Array(cap), hasP = false;
       let k = 0, bad = 0, top = 0;
       if (n * cols.length > MAX_TONES * 4) throw new Error('Таблица слишком большая.');
       let neg = cols.some(c => c.v >= 0 && isDb(head[c.v]));
@@ -161,6 +170,8 @@
           if (k >= cap) throw new Error('В таблице больше 4 миллионов значений.');
           const v = c.v >= 0 ? num(r[c.v]) : NaN;
           if (v < 0) neg = true;
+          const ph = c.p >= 0 ? num(r[c.p]) : NaN;
+          if (isFinite(ph)) { hasP = true; p[k] = rad ? ph / TAU : ph / 360; }
           f[k] = y; a[k++] = v;
         }
         top = Math.max(top, k - start[start.length - 1]);
@@ -169,10 +180,112 @@
       if (!k) throw new Error('В таблице нет ни одной частоты.');
       if (t.length < 2) {                                              // один кадр — обычный список
         for (let i = 0; i < k; i++) a[i] = isFinite(a[i]) ? (neg ? Math.pow(10, a[i] / 20) : a[i]) : (neg ? 1 : 100);
-        return { kind: 'list', f: f.slice(0, k), a: a.slice(0, k), p: null, bad, db: neg };
+        return { kind: 'list', f: f.slice(0, k), a: a.slice(0, k), p: hasP ? p.slice(0, k) : null, bad, db: neg };
       }
       for (let i = 0; i < k; i++) a[i] = isFinite(a[i]) ? (neg ? Math.pow(10, a[i] / 20) : a[i]) : (neg ? 1 : 100);
-      return { kind: 'frames', t: Float64Array.from(t), start: Int32Array.from(start), f: f.slice(0, k), a: a.slice(0, k), bad, top };
+      return { kind: 'frames', t: Float64Array.from(t), start: Int32Array.from(start), f: f.slice(0, k), a: a.slice(0, k), p: hasP ? p.slice(0, k) : null, bad, top };
+    }
+
+    /* ---------- полный спектр по кадрам (STFT) ----------
+       META|sr=44100|n_fft=2048|hop=512|frames=36|bins=1025|length=18176
+       Кадр | Время(с) | Частота(Гц) | Индекс | Амплитуда | Фаза(рад)            порядок строк любой */
+    function readMeta(lines) {
+      for (const l of lines) {
+        const g = k => { const m = new RegExp('(?:^|[^a-z_])' + k + '\\s*[=:]\\s*(\\d+)', 'i').exec(l); return m ? +m[1] : 0; };
+        const sr = g('sr') || g('sample_rate'), N = g('n_fft'), H = g('hop') || g('hop_length');
+        // размер окна — степень двойки, шаг не больше половины окна: иначе остаётся обычная таблица кадров
+        if (sr >= 1000 && sr <= 768000 && N >= 64 && N <= 65536 && (N & (N - 1)) === 0 && H >= 1 && H <= N / 2)
+          return { sr, N, H, frames: g('frames'), length: g('length') };
+      }
+      return null;
+    }
+
+    function stftOf(rows, col, m, rad, db) {
+      const n = rows.length, bins = m.N / 2 + 1;
+      if (n > MAX_TONES) throw new Error('В файле больше 4 миллионов значений.');
+      const idx = new Int32Array(n), bin = new Int32Array(n), amp = new Float64Array(n), ph = new Float64Array(n);
+      let k = 0, bad = 0, last = 0;
+      for (let i = 0; i < n; i++) {
+        const r = rows.at(i), t = num(r[col.t]), f = num(r[col.f]), a = num(r[col.v]), p = num(r[col.p]);
+        const q = Math.round(t * m.sr / m.H), b = Math.round(f * m.N / m.sr);
+        if (!isFinite(t + f + a + p) || q < 0 || b < 0 || b >= bins || (!db && a < 0)) { bad++; continue; }
+        idx[k] = q; bin[k] = b; amp[k] = db ? Math.pow(10, a / 20) : a; ph[k++] = rad ? p : p * TAU / 360;
+        if (q > last) last = q;
+      }
+      if (!k) throw new Error('Не нашёл ни одной строки с временем, частотой, амплитудой и фазой.');
+      const count = last + 1;
+      if (count * bins > 2 * MAX_TONES) throw new Error('Время в файле не сходится со строкой META: слишком много кадров.');
+      const re = new Float32Array(count * bins), im = new Float32Array(count * bins), seen = new Uint8Array(count * bins), full = new Uint8Array(count);
+      let filled = 0;
+      for (let i = 0; i < k; i++) {
+        const j = idx[i] * bins + bin[i];
+        if (!seen[j]) { seen[j] = 1; filled++; }
+        full[idx[i]] = 1;
+        re[j] = amp[i] * Math.cos(ph[i]); im[j] = amp[i] * Math.sin(ph[i]);
+      }
+      // те же данные как обычные кадры: для режима «все частоты сразу»; фаза спектра отсчитана от косинуса, у нас синус
+      const t = [], start = [], F = [], A = [], P = [];
+      let top = 0;
+      for (let q = 0; q < count; q++) {
+        if (!full[q]) continue;
+        t.push(q * m.H / m.sr); start.push(F.length);
+        for (let b = 1; b < bins; b++) {
+          const j = q * bins + b, a = Math.hypot(re[j], im[j]);
+          if (a > 0) { F.push(b * m.sr / m.N); A.push(a); P.push(Math.atan2(im[j], re[j]) / TAU + 0.25); }
+        }
+        top = Math.max(top, F.length - start[start.length - 1]);
+      }
+      start.push(F.length);
+      if (!F.length) throw new Error('Все амплитуды в файле равны нулю.');
+      const d = { f: Float64Array.from(F), a: Float64Array.from(A), p: Float64Array.from(P), bad };
+      const want = Math.max(m.frames, count), part = { frames: t.length, of: want, bins, share: filled / (want * bins) };
+      if (t.length < 2) return Object.assign(d, { kind: 'list', part });
+      // librosa ставит центр кадра k на отсчёт k·hop; без центрирования кадр с него начинается
+      const center = !(m.length && m.frames === 1 + Math.floor((m.length - m.N) / m.H));
+      const natural = (count - 1) * m.H + (center ? 0 : m.N);
+      const length = m.length >= natural - m.N && m.length <= natural + m.N ? m.length : Math.max(natural, m.H);
+      const stft = { sr: m.sr, N: m.N, H: m.H, bins, count, center, length, re, im };
+      Object.assign(stft, findWindow(stft));
+      return Object.assign(d, { kind: 'frames', t: Float64Array.from(t), start: Int32Array.from(start), top, stft, part });
+    }
+
+    const WINDOWS = {
+      'Ханна': x => 0.5 - 0.5 * Math.cos(TAU * x), 'Хэмминга': x => 0.54 - 0.46 * Math.cos(TAU * x),
+      'Блэкмана': x => 0.42 - 0.5 * Math.cos(TAU * x) + 0.08 * Math.cos(2 * TAU * x), 'прямоугольное': () => 1
+    };
+    const windowOf = (name, N) => Float64Array.from({ length: N }, (_, i) => WINDOWS[name](i / N));
+
+    // Каким окном считали спектр, в файле не сказано. Берём то, при котором соседние кадры описывают один и тот же звук.
+    // error — доля энергии, на которую кадры расходятся: около 0, если восстановление точное
+    function findWindow(s) {
+      const { N, H, bins } = s, fft = makeFft(N);
+      let loud = 0, best = -1;
+      for (let q = 0; q < s.count; q++) {
+        let e = 0;
+        for (let j = q * bins; j < (q + 1) * bins; j++) e += s.re[j] * s.re[j] + s.im[j] * s.im[j];
+        if (e > best) { best = e; loud = q; }
+      }
+      const half = Math.ceil(N / H) + 8, a = Math.max(0, Math.min(loud - half, s.count - 2 * half)), b = Math.min(s.count, a + 2 * half);
+      const frames = [];
+      for (let q = a; q < b; q++) {
+        const re = new Float64Array(N), im = new Float64Array(N);
+        for (let k = 0; k < bins; k++) {
+          const j = q * bins + k;
+          re[k] = s.re[j];
+          if (k && k < N / 2) { im[k] = s.im[j]; re[N - k] = re[k]; im[N - k] = -im[k]; }
+        }
+        fft(re, im); frames.push(re);
+      }
+      let out = { window: 'Ханна', error: 1 };
+      for (const name in WINDOWS) {
+        const w = windowOf(name, N), len = (frames.length - 1) * H + N, x = new Float64Array(len), g = new Float64Array(len);
+        frames.forEach((y, i) => { for (let n = 0; n < N; n++) { x[i * H + n] += y[n] * w[n]; g[i * H + n] += w[n] * w[n]; } });
+        let e = 0, all = 0;
+        frames.forEach((y, i) => { for (let n = 0; n < N; n++) { const m = i * H + n, d = y[n] - w[n] * x[m] / Math.max(g[m], 1e-9); e += d * d; all += y[n] * y[n]; } });
+        if (all > 0 && e / all < out.error) out = { window: name, error: e / all };
+      }
+      if (out.error > 0.01) out.window = 'Ханна';                        // данные неполные: берём самое обычное
+      return out;
     }
 
     function describe(d) {
@@ -181,7 +294,9 @@
       const s = { kind: d.kind, count: d.f.length, lo, hi, bad: d.bad, ambiguous: !!d.ambiguous, hasPhase: !!d.p, db: !!d.db, levels: d.levels !== false, sample: [] };
       if (d.kind === 'frames') {
         s.frames = d.t.length; s.top = d.top; s.t0 = d.t[0]; s.t1 = d.t[d.t.length - 1]; s.hop = medianHop(d.t);
+        if (d.stft) s.stft = { sr: d.stft.sr, sec: d.stft.length / d.stft.sr, window: d.stft.window, error: d.stft.error };
       } else for (let i = 0; i < Math.min(4, d.f.length); i++) s.sample.push([d.f[i], d.a[i]]);
+      if (d.part) s.part = d.part;
       return s;
     }
     function medianHop(t) {
@@ -230,8 +345,9 @@
         const f = d.f[i], h = o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0;
         if (f * (1 + h) >= sr / 2) { cut++; continue; }
         if (!(d.a[i] > 0)) continue;
-        let p = d.p ? d.p[i] : 0;
-        if (!d.p && o.scatter) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; p = seed / 4294967296; }
+        const own = d.p && (d.kind === 'list' || o.phases);
+        let p = own ? d.p[i] : 0;
+        if (!own && o.scatter) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; p = seed / 4294967296; }
         if (h) { F.push(f * (1 + h), f * (1 - h)); A.push(d.a[i], d.a[i]); P.push(p, p); W.push(1, 2); }
         else { F.push(f); A.push(d.a[i]); P.push(p); W.push(0); }
       }
@@ -378,13 +494,133 @@
       return { cut };
     }
 
+    /* ---------- точное восстановление по спектру с фазами ----------
+       Каждый кадр обращается БПФ и складывается с соседними с тем же окном: без Bi и на скорости ×1 это исходный звук.
+       Bi и скорость меняют кадры так: спектр делится на пики, у каждого по разности фаз соседних кадров находится точная
+       частота f. Кадр растягивается вокруг своего центра в (1 ± 1/2^(n+1)) раз, а фаза пика доворачивается на то,
+       насколько новая частота и новый шаг кадров расходятся со старыми. Поэтому у L и R разность ровно f / 2^n. */
+    async function renderStft(d, o, sink) {
+      const { sr, N, H, bins, count, center, re: Sr, im: Si } = d.stft, speed = o.speed || 1, w = windowOf(d.stft.window, N);
+      const total = Math.max(1, Math.round(d.stft.length / speed)), skip = Math.round(o.from / speed * sr), shift = TAU * o.shift / 360;
+      const at = q => Math.round(q * H / speed) - (center ? N / 2 : 0);
+      const h = o.bi ? 1 / Math.pow(2, o.n + 1) : 0, plain = !h && speed === 1;
+      const out = [new Float64Array(total), new Float64Array(total)], norm = new Float64Array(total);
+      const fft = makeFft(N), re = new Float64Array(N), im = new Float64Array(N), re2 = new Float64Array(N), im2 = new Float64Array(N);
+      const mag = new Float64Array(bins), rot = [new Float64Array(bins), new Float64Array(bins)], was = [new Float64Array(bins), new Float64Array(bins)];
+      const own = new Int32Array(bins), freq = new Float64Array(bins);
+
+      // растяжение кадра вокруг центра: синк-интерполяция, веса одни на все кадры
+      const TAPS = 32, table = h ? [1 + h, 1 - h].map(k => {
+        const c = new Float32Array(N * TAPS), from = new Int32Array(N);
+        for (let n = 0; n < N; n++) {
+          const x = N / 2 + (n - N / 2) * k, b = Math.floor(x) - TAPS / 2 + 1;
+          from[n] = b;
+          for (let j = 0; j < TAPS; j++) {
+            const u = x - b - j, v = u / (TAPS / 2);
+            c[n * TAPS + j] = Math.abs(v) >= 1 ? 0 : (u ? Math.sin(Math.PI * u) / (Math.PI * u) : 1) * (0.42 + 0.5 * Math.cos(Math.PI * v) + 0.08 * Math.cos(TAU * v));
+          }
+        }
+        // растянутое окно чуть уже или шире исходного: поправка держит громкость L и R одинаковой
+        let was = 0, now = 0;
+        for (let n = 0; n < N; n++) {
+          let v = 0;
+          for (let j = 0; j < TAPS; j++) if (from[n] + j >= 0 && from[n] + j < N) v += w[from[n] + j] * c[n * TAPS + j];
+          was += w[n] * w[n]; now += w[n] * v;
+        }
+        for (let i = 0; i < c.length; i++) c[i] *= was / now;
+        return { c, from };
+      }) : null;
+
+      // бин b обоих каналов -> z = L + iR: оба получаются одним БПФ
+      const put = (R, I, b, lr, li, rr, ri) => {
+        if (b === 0 || b === N / 2) { R[b] += lr; I[b] += rr; return; }
+        R[b] += lr - ri; I[b] += li + rr; R[N - b] += lr + ri; I[N - b] += rr - li;
+      };
+
+      for (let q = 0; q < count; q++) {
+        const o0 = q * bins;
+        re.fill(0); im.fill(0);
+        if (h) { re2.fill(0); im2.fill(0); }
+        if (!plain) {
+          for (let b = 0; b < bins; b++) mag[b] = Math.hypot(Sr[o0 + b], Si[o0 + b]);
+          // каждый бин принадлежит пику, граница — самый слабый бин между соседними пиками
+          let peak = -1;
+          own.fill(0);
+          for (let b = 0; b < bins; b++) {
+            const m = mag[b];
+            if (!(m > 0 && m >= (mag[b - 1] || 0) && m > (mag[b + 1] || 0) && m >= (mag[b - 2] || 0) && m > (mag[b + 2] || 0))) continue;
+            let low = peak < 0 ? 0 : peak;
+            if (peak >= 0) for (let j = peak; j < b; j++) if (mag[j] < mag[low]) low = j;
+            own.fill(b, low);
+            peak = b;
+          }
+          const a = q ? o0 - bins : o0, z = q ? o0 : o0 + bins;          // кадров всегда хотя бы два
+          const step = q ? at(q) - at(q - 1) : 0;
+          for (let b = 0; b < bins; b++) {
+            if (own[b] !== b) continue;
+            const x = Sr[a + b] * Sr[z + b] + Si[a + b] * Si[z + b], y = Sr[a + b] * Si[z + b] - Si[a + b] * Sr[z + b];
+            let e = Math.atan2(y, x) / TAU - b * H / N;
+            e -= Math.round(e);
+            freq[b] = (b / N + e / H) * sr;
+            const bi = freq[b] >= BI_MIN ? h : 0;
+            // поворот пика продолжается с того же места прошлого кадра
+            for (let c = 0; c < 2; c++) rot[c][b] = q ? was[c][b] + TAU * freq[b] / sr * ((1 + (c ? -bi : bi)) * step - H) : 0;
+          }
+          for (let b = 0; b < bins; b++) if (own[b] !== b) { rot[0][b] = rot[0][own[b]]; rot[1][b] = rot[1][own[b]]; }
+          was[0].set(rot[0]); was[1].set(rot[1]);
+        }
+        let stretched = false;
+        for (let b = 0; b < bins; b++) {
+          const x = Sr[o0 + b], y = Si[o0 + b];
+          if (x === 0 && y === 0) continue;
+          const high = h > 0 && freq[own[b]] >= BI_MIN;
+          if (high && b * (1 + h) >= N / 2) continue;                    // верхний канал вышел бы за половину дискретизации
+          const pl = plain ? 0 : rot[0][b], pr = (plain ? 0 : rot[1][b]) - shift;
+          const cl = Math.cos(pl), sl = Math.sin(pl), cr = Math.cos(pr), sR = Math.sin(pr);
+          if (high) stretched = true;
+          put(high ? re2 : re, high ? im2 : im, b, x * cl - y * sl, x * sl + y * cl, x * cr - y * sR, x * sR + y * cr);
+        }
+        fft(re, im);
+        if (stretched) fft(re2, im2);
+        const p0 = at(q);
+        for (let n = Math.max(0, -p0), end = Math.min(N, total - p0); n < end; n++) {
+          let l = re[n], r = im[n];
+          if (stretched) for (let c = 0; c < 2; c++) {
+            const t = table[c], src = c ? im2 : re2, b = t.from[n], k = n * TAPS;
+            let v = 0;
+            for (let j = b < 0 ? -b : 0, m = Math.min(TAPS, N - b); j < m; j++) v += src[b + j] * t.c[k + j];
+            if (c) r += v; else l += v;
+          }
+          const g = w[n], m = p0 + n;
+          out[0][m] += l * g; out[1][m] += r * g; norm[m] += g * g;
+        }
+        if (q % 32 === 31) await sink.step(q / count);
+      }
+      let most = 0;
+      for (let i = 0; i < total; i++) if (norm[i] > most) most = norm[i];
+      for (let done = 0; done < sink.total;) {
+        const len = Math.min(1 << 18, sink.total - done), x = new Float32Array(2 * len);
+        for (let k = 0; k < len; k++) {
+          const i = skip + done + k;
+          if (i < total) { const g = 1 / Math.max(norm[i], most * 1e-3); x[2 * k] = out[0][i] * g; x[2 * k + 1] = out[1][i] * g; }
+        }
+        sink.push(x); done += len;
+      }
+      return { cut: 0 };
+    }
+
     /* ---------- сборка WAV ----------
        Первый проход складывает звук в Blob (браузер держит его вне памяти страницы) и ищет пик,
        второй делит оба канала на один и тот же пик: файл громкий, фазы и соотношения прежние. */
     let cancelled = false;
     const pause = () => new Promise(r => setTimeout(r));
     async function render(d, o) {
+      const exact = d.stft && !o.together;
+      if (exact) o.rate = d.stft.sr;
       const total = Math.round(o.dur * o.rate), fade = Math.min(Math.round(o.rate * 0.01), total >> 1);
+      // начало и конец восстановленной записи не трогаем: плавный вход нужен только у вырезанного отрезка
+      const whole = exact ? d.stft.length / o.rate / (o.speed || 1) : 0;
+      const fadeIn = exact && !(o.from > 0) ? 0 : fade, fadeOut = exact && o.from / (o.speed || 1) + o.dur > whole - 0.002 ? 0 : fade;
       if (!(total > 1)) throw new Error('Слишком короткий отрезок.');
       let parts = [], pend = [], pendLen = 0, pos = 0, peak = 0;
       const flush = () => { if (pendLen) { parts.push(new Blob(pend)); pend = []; pendLen = 0; } };
@@ -393,7 +629,7 @@
         push(x) {
           const n = x.length / 2;
           for (let i = 0; i < n; i++) {
-            const at = pos + i, e = Math.min(at, total - 1 - at);
+            const at = pos + i, e = Math.min(at < fadeIn ? at : fade, total - 1 - at < fadeOut ? total - 1 - at : fade);
             if (e < fade) { const g = 0.5 - 0.5 * Math.cos(Math.PI * e / fade); x[2 * i] *= g; x[2 * i + 1] *= g; }
             const l = Math.abs(x[2 * i]), r = Math.abs(x[2 * i + 1]);
             if (l > peak) peak = l; if (r > peak) peak = r;
@@ -407,7 +643,7 @@
           if (cancelled) throw new Error('cancel');
         }
       };
-      const info = d.kind === 'list' || o.together ? await renderList(d, o, sink) : await renderFrames(d, o, sink);
+      const info = d.kind === 'list' || o.together ? await renderList(d, o, sink) : exact ? await renderStft(d, o, sink) : await renderFrames(d, o, sink);
       flush();
       if (!(peak > 0)) throw new Error('В этом отрезке тишина: частот нет.');
       const bytes = o.bits / 8, size = total * 2 * bytes, h = new DataView(new ArrayBuffer(44));
@@ -465,7 +701,7 @@
   const comfort = () => MW.isApp ? APP_SAVE - MB : phone() ? 150 * MB : 400 * MB;        // отрезок по умолчанию
   const nf = (v, d = 3) => Number(v).toLocaleString('ru-RU', { maximumFractionDigits: d });
   const mb = b => b < MB ? Math.max(1, Math.round(b / 1024)) + ' КБ' : nf(b / MB, b < 10 * MB ? 1 : 0) + ' МБ';
-  const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+  const clock = s => { if (s < 10) return nf(s, 2) + ' с'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
   const HTML = `
     <div class="mw-dialog csvs" role="dialog" aria-modal="true" aria-labelledby="csvsTitle">
@@ -491,8 +727,18 @@
           <li><b>Заголовок, Время и f1</b> обязательны. Время в секундах, по возрастанию.</li>
           <li><b>дБ1, f2, дБ2, f3…</b> по желанию. Пустая ячейка: этой частоты сейчас нет. Лишние столбцы не мешают.</li>
         </ul>
-        <p><b>3. Строка из программы:</b> 528,100; 264,60; 1056,20.</p>
-        <p>Файл CSV или TXT. Столбцы делит точка с запятой или табуляция, дробная часть через запятую или точку.</p>
+        <p><b>3. Спектр с фазами (STFT), обычно TXT.</b> Одна строка, одна частота одного кадра, порядок любой. Из полного файла исходный звук восстанавливается точно.</p>
+        <pre>META|sr=44100|n_fft=2048|hop=512
+Кадр | Время(с) | Частота(Гц) | Индекс | Амплитуда | Фаза(рад)
+0 | 0.0000 | 21.53 | 1 | 0.120132 | 2.152631
+1 | 0.0116 | 21.53 | 1 | 0.118020 | 2.301455</pre>
+        <ul>
+          <li><b>Строка META</b> с sr, n_fft, hop и столбцы <b>Время, Частота, Амплитуда, Фаза</b> обязательны.</li>
+          <li><b>Кадр, Индекс</b>, а в META frames, bins и length по желанию.</li>
+          <li>n_fft: степень двойки, hop не больше половины n_fft. Нужны все частоты всех кадров.</li>
+        </ul>
+        <p><b>4. Строка из программы:</b> 528,100; 264,60; 1056,20.</p>
+        <p>Файл CSV или TXT. Столбцы делит точка с запятой, табуляция или черта |, дробная часть через запятую или точку.</p>
         <div class="csvs-grid">
           <button type="button" class="mw-btn" data-id="ex1">Скачать: список</button>
           <button type="button" class="mw-btn" data-id="ex2">Скачать: по времени</button>
@@ -508,9 +754,9 @@
           <label class="csvs-f" data-id="speedBox">Скорость смены кадров<select data-id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
           <label class="csvs-f">Длительность записи, с<input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
-          <label class="csvs-f">Дискретизация<select data-id="rate"><option value="24000">24 кГц</option><option value="48000" selected>48 кГц</option><option value="96000">96 кГц</option><option value="192000">192 кГц</option></select></label>
-          <label class="csvs-f csvs-two">Битность<select data-id="bits"><option value="16">16 бит</option><option value="24" selected>24 бит</option><option value="32">32 бит (float)</option></select></label>
-          <label class="csvs-f csvs-two" data-id="scatterBox">Начальные фазы<select data-id="scatter"><option value="0">все с нуля, как в генераторе</option><option value="1">вразброс: громче, когда частот много</option></select></label>
+          <label class="csvs-f" data-id="rateBox">Дискретизация<select data-id="rate"><option value="24000">24 кГц</option><option value="44100">44,1 кГц</option><option value="48000" selected>48 кГц</option><option value="96000">96 кГц</option><option value="192000">192 кГц</option></select></label>
+          <label class="csvs-f csvs-two" data-id="bitsBox">Битность<select data-id="bits"><option value="16">16 бит</option><option value="24" selected>24 бит</option><option value="32">32 бит (float)</option></select></label>
+          <label class="csvs-f csvs-two" data-id="scatterBox">Начальные фазы<select data-id="scatter"><option value="0">все с нуля, как в генераторе</option><option value="1">вразброс: громче, когда частот много</option><option value="2">из файла: совпавшие тоны разных кадров гасят друг друга</option></select></label>
         </div>
         <div class="csvs-note" data-id="est"></div>
         <button type="button" class="mw-btn primary csvs-wide" data-id="go">Рассчитать</button>
@@ -573,13 +819,14 @@
     const fail = t => { $('err').textContent = t || ''; };
     const val = (id, lo, hi, def) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
     const byTime = () => info.kind === 'frames' && $('mode').value === 'time';
-    const span = () => byTime() ? info.t1 - info.t0 + info.hop : 3600;
+    const exact = () => byTime() && !!info.stft;
+    const span = () => exact() ? info.stft.sec : byTime() ? info.t1 - info.t0 + info.hop : 3600;
     function options() {
       const from = byTime() ? val('from', 0, Math.max(0, span() - 0.1), 0) : 0;
       const bi = +$('bi').value, speed = byTime() ? +$('speed').value : 1, max = (span() - from) / speed;
       return {
-        from, speed, dur: val('dur', 0.1, max, Math.min(60, max)), rate: +$('rate').value, bits: +$('bits').value,
-        shift: val('shift', -360, 360, 0), bi: bi > 0, n: bi, together: !byTime(), scatter: $('scatter').value === '1'
+        from, speed, dur: val('dur', 0.1, max, Math.min(60, max)), rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value,
+        shift: val('shift', -360, 360, 0), bi: bi > 0, n: bi, together: !byTime(), scatter: $('scatter').value === '1', phases: $('scatter').value === '2'
       };
     }
     const bytesOf = o => o.dur * o.rate * o.bits / 4;
@@ -590,7 +837,8 @@
       notes.push('Запись ' + clock(o.dur) + ', файл ' + mb(size) + '.');
       if (byTime() && o.dur < (span() - o.from) / o.speed - 0.5) notes.push('Это отрезок: вся таблица ' + clock(span() / o.speed) + '.');
       if (byTime() && o.speed > 1) notes.push('Кадры идут быстрее в ' + o.speed + (o.speed === 8 ? ' раз' : ' раза') + ', частоты и биения те же.');
-      if (top >= o.rate / 2) notes.push('Частоты от ' + nf(o.rate / 2000) + ' кГц в файл не попадут: возьмите дискретизацию больше.');
+      if (exact()) notes.push(o.bi || o.speed > 1 ? 'Звук восстановлен по фазам, затем изменены ' + [o.bi && 'частоты каналов (Bi)', o.speed > 1 && 'темп'].filter(Boolean).join(' и ') + '.' : 'Исходный звук восстанавливается по фазам.');
+      else if (top >= o.rate / 2) notes.push('Частоты от ' + nf(o.rate / 2000) + ' кГц в файл не попадут: возьмите дискретизацию больше.');
       if (size > MAX_WAV) notes.push('Слишком большой файл: уменьшите длительность.');
       else if (MW.isApp && size > APP_SAVE) notes.push('Приложение сохраняет файлы до 64 МБ.');
       else if (size > comfort()) notes.push(phone() ? 'Телефону может не хватить памяти.' : 'Большой файл: другим страницам может не хватить памяти.');
@@ -651,10 +899,14 @@
       b.textContent = file.name.slice(0, 120);
       const range = i.lo === i.hi ? nf(i.lo) + ' Гц' : nf(i.lo) + ' … ' + nf(i.hi) + ' Гц';
       let t;
-      if (i.kind === 'frames') t = `Таблица по времени: кадров ${nf(i.frames)}, шаг ${nf(i.hop)} с, всего ${clock(i.t1 - i.t0)}. В кадре до ${i.top} частот, ${range}.`;
+      const p = i.part, lack = p && p.share < 0.999;
+      const gap = lack ? ` В файле ${nf(p.share * 100, 1)} % данных (кадров ${nf(p.frames)} из ${nf(p.of)}): весь звук из него не восстановить.` : '';
+      if (i.stft) t = `Спектр с фазами (STFT): кадров ${nf(i.frames)}, шаг ${nf(i.hop * 1000, 1)} мс, всего ${nf(i.stft.sec)} с, ${range}.` +
+        (gap || (i.stft.error < 1e-4 ? ' Кадры сходятся между собой: исходный звук восстановится точно.' : ' Кадры сходятся не полностью: звук восстановится приблизительно.'));
+      else if (i.kind === 'frames') t = `Таблица по времени: кадров ${nf(i.frames)}, шаг ${nf(i.hop)} с, всего ${clock(i.t1 - i.t0)}. В кадре до ${i.top} частот, ${range}.`;
       else {
         t = `Список: частот ${nf(i.count)}, ${range}. ` + (i.hasPhase ? 'Фазы взяты из файла. ' : '') + (i.db ? 'Громкость в дБ. ' : '') +
-          'Начало: ' + i.sample.map(s => nf(s[0]) + ' Гц' + (i.levels && !i.db ? ' (' + nf(s[1]) + ')' : '')).join(', ') + (i.count > 4 ? '…' : '.');
+          'Начало: ' + i.sample.map(s => nf(s[0]) + ' Гц' + (i.levels && !i.db ? ' (' + nf(s[1]) + ')' : '')).join(', ') + (i.count > 4 ? '…' : '.') + gap;
       }
       if (i.bad) t += ` Пропущено значений без частоты: ${nf(i.bad)}.`;
       box.append(b, document.createElement('br'), t);
@@ -663,15 +915,19 @@
       $('scatter').value = i.count > 64 ? '1' : '0';
       if (i.hi * 1.02 >= 24000) $('rate').value = i.hi * 1.02 < 48000 ? '96000' : '192000';
       else $('rate').value = '48000';
+      $('mode').options[1].text = i.stft ? '2. По времени: точный звук по фазам' : '2. По времени, кадр за кадром';
+      $('mode').value = i.stft ? 'time' : 'all';
+      $('scatter').options[2].hidden = $('scatter').options[2].disabled = !(i.kind === 'frames' && i.hasPhase);
       setMode();
       $('opts').hidden = false;
     }
 
     function setMode() {
       $('fromBox').hidden = $('speedBox').hidden = !byTime();
-      $('scatterBox').hidden = byTime() || info.hasPhase;
+      $('scatterBox').hidden = byTime() || (info.kind === 'list' && info.hasPhase);
+      $('rateBox').hidden = exact(); $('bitsBox').classList.toggle('csvs-two', !exact());                                   // точное восстановление идёт на дискретизации самого файла
       $('from').value = 0;
-      const perSec = bytesOf({ dur: 1, rate: +$('rate').value, bits: +$('bits').value });
+      const perSec = bytesOf({ dur: 1, rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value });
       $('dur').value = byTime() ? Math.min(Math.round(span() / $('speed').value * 1000) / 1000, Math.floor(comfort() / perSec)) : 60;
       estimate();
     }
@@ -724,7 +980,7 @@
 
     $('close').addEventListener('click', close);
     $('pick').addEventListener('click', async () => {
-      const f = await MW.csv.pick('.csv,.txt,.tsv,.dat,text/csv,text/plain,text/tab-separated-values');
+      const f = await MW.csv.pick('.csv,.txt,.tsv,.dat,text/*');
       if (!f || closed || busy) return;
       fail('');
       if (f.size > MAX_FILE) { fail('Файл больше 150 МБ.'); return; }
