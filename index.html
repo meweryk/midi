@@ -373,7 +373,7 @@
         	transform: scale(1.1);
         }
         
-        #saveListBtn, #exportBtn, #importBtn {
+        #saveListBtn, #exportBtn, #importBtn, #csvSoundBtn {
             margin-top: 20px;
             padding: 10px 16px;
             background: var(--success-color);
@@ -713,7 +713,8 @@
             table { margin-top: 0; }
             th, td { padding: 3px 6px; line-height: 1.3; font-size: 0.95em; }
             .color-box { width: 18px; height: 18px; margin: 0 auto; }
-            #saveListBtn, #exportBtn, #importBtn { margin-top: 0; padding: 7px 12px; }
+            .file-btns { display: flex; gap: 6px; }
+            #saveListBtn, #exportBtn, #importBtn, #csvSoundBtn { flex: 1 1 auto; margin: 0; padding: 7px 4px; white-space: nowrap; }
             .quick-preset-container { margin: 0; }
             #quickPresetInput { padding: 6px 10px; min-width: 0; }
             #quickSaveBtn { padding: 6px 12px; }
@@ -795,10 +796,11 @@
         </div>
     </div>
     
-    <div class="control-block">
+    <div class="control-block file-btns">
         <button id="saveListBtn" title="Сохранить список">💾 настройки</button>
         <button id="exportBtn">Экспорт</button>
         <button id="importBtn">Импорт</button>
+        <button id="csvSoundBtn" title="Частоты из файла CSV или TXT: расчёт записи WAV">CSV → звук</button>
         <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
     </div>
     
@@ -1032,6 +1034,7 @@
     <script src="./pages.js"></script>
     <script src="./menu.js" data-title="Генератор частот"></script>
     <script src="./sw-register.js"></script>
+    <script src="./csv-sound.js"></script>
   
     <script>
         let audioContext;
@@ -2558,6 +2561,10 @@
         });
         
         document.getElementById('exportBtn').addEventListener('click', exportPresets);
+        document.getElementById('csvSoundBtn').addEventListener('click', () => MW.csvSound.open({
+            shift: 90, bi: biOn, n: biN,
+            stop: () => { if (isPlaying) togglePlayback(); if (isFrequencyCycling) stopFrequencyCycle(); }
+        }));
         document.getElementById('importBtn').addEventListener('click', () => {
             document.getElementById('csvFileInput').click();
         });

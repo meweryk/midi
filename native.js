@@ -434,6 +434,49 @@
     document.body.appendChild(f);
   };
 
+  /* ===================== Последняя рассчитанная запись (csv-sound.js) =====================
+     Лежит в IndexedDB (одна, новая заменяет старую), чтобы её открыла другая страница: ?from=csv.
+     MW.recording.put({ blob, name, dur }), get(), remove(), openIn(страница), feed(запись) — отдать этой странице,
+     как будто файл выбрали в её поле «Файл». */
+  var FILE_INPUTS = { processorG: 'fileInput', 'Vortex-gen': 'fileIn', 'chladni-vortex': 'fileInput', hladni: 'audioFileInput', Optifreq: 'audioFileInput' };
+  function recStore(mode, work) {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('midi-recording', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('rec'); };
+      req.onerror = function () { reject(req.error); };
+      req.onsuccess = function () {
+        var db = req.result, tx, r;
+        try { tx = db.transaction('rec', mode); r = work(tx.objectStore('rec')); } catch (e) { db.close(); reject(e); return; }
+        tx.oncomplete = function () { db.close(); resolve(r && r.result); };
+        tx.onabort = tx.onerror = function () { db.close(); reject(tx.error); };
+      };
+    });
+  }
+  MW.recording = {
+    put: function (r) { return recStore('readwrite', function (s) { return s.put({ blob: r.blob, name: r.name, dur: r.dur }, 'last'); }); },
+    get: function () { return recStore('readonly', function (s) { return s.get('last'); }); },
+    remove: function () { return recStore('readwrite', function (s) { return s.delete('last'); }); },
+    openIn: function (page) { location.href = new URL(page + '.html?from=csv', spectorUrl).href; },
+    feed: function (r) {
+      var input = document.getElementById(FILE_INPUTS[document.documentElement.getAttribute('data-mw-page')]);
+      if (!input) return;
+      var dt = new DataTransfer();
+      dt.items.add(new File([r.blob], r.name, { type: 'audio/wav' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  if (new URLSearchParams(location.search).get('from') === 'csv') {
+    window.addEventListener('load', function () {
+      setTimeout(function () {                             // после обработчиков load самой страницы
+        history.replaceState(history.state, '', location.pathname + location.hash);      // обновление страницы не откроет запись второй раз
+        MW.recording.get().then(function (r) {
+          if (r) MW.recording.feed(r); else MW.alert('Запись не найдена. Рассчитайте её ещё раз.');
+        }).catch(function (e) { MW.alert('Не удалось открыть запись: ' + (e && e.message || e)); });
+      });
+    });
+  }
+
   if (StoreP) {
     // Страницы скачивают файлы через <a download> — в приложении перехватываем и сохраняем нативно
     var origClick = HTMLAnchorElement.prototype.click;

@@ -279,6 +279,7 @@
             <div class="file-ctl">
                 <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.mp4,.ogg,.oga,.flac,.aac" hidden>
                 <button type="button" id="fileBtn" class="btn-mode">ФАЙЛ…</button>
+                <button type="button" id="csvSoundBtn" class="btn-mode" title="Частоты из файла CSV или TXT: расчёт записи WAV">CSV…</button>
                 <button type="button" id="filePlay" disabled>▶</button>
                 <input type="range" id="fileSeek" min="0" max="1000" value="0" step="1" disabled>
                 <span id="fileTime">—</span>
@@ -2762,6 +2763,9 @@ function fileAnalyse(fL, fR, tL, tR, rate) {
 function fileBindUI() {
     const inp = document.getElementById('fileIn');
     document.getElementById('fileBtn').addEventListener('click', () => inp.click());
+    document.getElementById('csvSoundBtn').addEventListener('click', () => MW.csvSound.open({
+        shift: parseFloat(document.getElementById('phaseShift').value), bi: BI.on, n: BI.n, stop: stopVortex
+    }));
     inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) fileLoad(f); });
     document.getElementById('filePlay').addEventListener('click', filePlay);
     const seek = document.getElementById('fileSeek');
@@ -2954,5 +2958,6 @@ window.onload = () => {
     <script src="../pages.js"></script>
     <script src="../menu.js"></script>
     <script src="../sw-register.js"></script>
+    <script src="../csv-sound.js"></script>
 </body>
 </html>
