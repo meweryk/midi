@@ -471,18 +471,37 @@
     <div class="mw-dialog csvs" role="dialog" aria-modal="true" aria-labelledby="csvsTitle">
       <div class="csvs-head"><b id="csvsTitle">Частоты из файла</b><button type="button" class="csvs-x" data-id="close" aria-label="Закрыть">×</button></div>
       <button type="button" class="mw-btn primary csvs-wide" data-id="pick">Выбрать файл CSV или TXT</button>
-      <details class="csvs-help"><summary>Какие файлы подходят</summary>
+      <details class="csvs-help"><summary>Формат файла и примеры</summary>
+        <p><b>1. Список частот.</b> Одна строка, одна частота. Звучат все сразу, хоть полмиллиона.</p>
+        <pre>Частота, Гц;Громкость;Фаза, °
+528;100;0
+264,5;60;90
+1056,125;20;</pre>
         <ul>
-          <li><b>Список частот:</b> в строке частота, громкость, фаза. Обязательна только частота. Звучат все сразу, хоть полмиллиона.</li>
-          <li><b>Таблица по времени:</b> «Время, с; f1, Гц; дБ1; f2, Гц; дБ2…», как таблица кадров из «Вихрей Хладни». Можно озвучить все кадры сразу или по времени.</li>
-          <li><b>Строка из программы:</b> 528,100; 264,60; 1056,20.</li>
+          <li><b>Частота</b> обязательна.</li>
+          <li><b>Громкость</b> по желанию, без неё 100. Единицы любые, важно соотношение. Для децибел назовите столбец «дБ».</li>
+          <li><b>Фаза</b> по желанию, в градусах: sin(2πft + фаза).</li>
+          <li>Заголовок по желанию. Без него порядок столбцов как здесь.</li>
         </ul>
-        Громкость в любых единицах или в дБ. Фаза в градусах: sin(2πft + фаза). Разделители и десятичная запятая определяются сами.
+        <p><b>2. Частоты по времени.</b> Одна строка, один момент. Так устроена таблица кадров из «Вихрей Хладни».</p>
+        <pre>Время, с;f1, Гц;дБ1;f2, Гц;дБ2
+0;264;-6;528;-12
+0,5;270;-6;;</pre>
+        <ul>
+          <li><b>Заголовок, Время и f1</b> обязательны. Время в секундах, по возрастанию.</li>
+          <li><b>дБ1, f2, дБ2, f3…</b> по желанию. Пустая ячейка: этой частоты сейчас нет. Лишние столбцы не мешают.</li>
+        </ul>
+        <p><b>3. Строка из программы:</b> 528,100; 264,60; 1056,20.</p>
+        <p>Файл CSV или TXT. Столбцы делит точка с запятой или табуляция, дробная часть через запятую или точку.</p>
+        <div class="csvs-grid">
+          <button type="button" class="mw-btn" data-id="ex1">Скачать: список</button>
+          <button type="button" class="mw-btn" data-id="ex2">Скачать: по времени</button>
+        </div>
       </details>
       <div class="csvs-info" data-id="info" aria-live="polite" hidden></div>
       <div data-id="opts" hidden>
         <label class="csvs-f" data-id="commaBox">Запятая в числах<select data-id="comma"><option value="sep">отделяет громкость: 528,100</option><option value="dec">десятичная: 432,5</option></select></label>
-        <label class="csvs-f" data-id="modeBox">Как озвучить таблицу<select data-id="mode"><option value="all">1. Все частоты всех кадров сразу</option><option value="time">2. По времени: упрощённая копия</option></select></label>
+        <label class="csvs-f" data-id="modeBox">Как озвучить таблицу<select data-id="mode"><option value="all">1. Все частоты всех кадров сразу</option><option value="time">2. По времени, кадр за кадром</option></select></label>
         <div class="csvs-grid">
           <label class="csvs-f">Сдвиг правого канала, °<input type="number" data-id="shift" min="0" max="360" step="any"></label>
           <label class="csvs-f">Bi: разность F / 2ⁿ<select data-id="bi"><option value="0">выключен</option></select></label>
@@ -509,6 +528,21 @@
         </div>
       </div>
     </div>`;
+
+  // Примеры файлов: по ним составляют свои. Строки с # программа пропускает
+  const EXAMPLES = {
+    ex1: ['primer-spisok-chastot.csv', [
+      '# Список частот: все звучат одновременно',
+      '# Частота - обязательно. Громкость и фаза - по желанию: пустая громкость = 100 и пустая фаза = 0',
+      '# Громкость в любых единицах: важно только соотношение. Для децибел назовите столбец дБ',
+      'Частота, Гц;Громкость;Фаза, °', '528;100;0', '264,5;60;90', '1056,125;20;', '60,987;;', '7000;12,5;45']],
+    ex2: ['primer-po-vremeni.csv', [
+      '# Частоты по времени: одна строка - один момент времени',
+      '# Время и f1 - обязательно. Остальные столбцы f2 f3 и дальше - по желанию. Пустая ячейка = этой частоты сейчас нет',
+      '# дБ1 дБ2 - громкость и тоже по желанию. 0 - самая большая и -20 - в 10 раз тише',
+      'Время, с;f1, Гц;дБ1;f2, Гц;дБ2;f3, Гц;дБ3', '0;264;-6;528;-12;;', '0,5;264;-6;528;-10;1056;-20', '1;270;-6;540;-10;1056;-18',
+      '1,5;276,5;-8;552;-10;;', '2;276,5;-12;552;-14;;']]
+  };
 
   // Куда можно передать запись. max — предел самой страницы
   const TARGETS = [
@@ -700,6 +734,9 @@
       $('comma').value = 'sep';
       startWorker();
       worker.postMessage({ type: 'parse', file: f, comma: '' });
+    });
+    for (const id in EXAMPLES) $(id).addEventListener('click', () => {
+      MW.saveFile(EXAMPLES[id][0], new Blob(['\uFEFF' + EXAMPLES[id][1].join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' })).catch(e => fail('Не удалось сохранить: ' + (e && e.message || e)));
     });
     $('comma').addEventListener('change', () => { fail(''); worker.postMessage({ type: 'parse', comma: $('comma').value }); });
     $('mode').addEventListener('change', setMode);

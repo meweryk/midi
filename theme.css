@@ -191,6 +191,9 @@ html.mw-open .mw-drawer { transform: none; visibility: visible; transition: tran
 .csvs .mw-btn:disabled { opacity: .45; cursor: default; }
 .csvs-help { margin: 10px 0; color: var(--muted); font-size: 13px; }
 .csvs-help summary { cursor: pointer; color: var(--accent); }
+.csvs .csvs-help p { margin: 8px 0 4px; font-size: 13px; white-space: normal; }
+.csvs-help pre { margin: 4px 0; padding: 6px 8px; overflow-x: auto; background: var(--field); color: var(--accent); border-radius: 6px; font-size: 12px; line-height: 1.5; }
+.csvs-help .mw-btn { font-size: 13px; padding: 0 4px; }
 .csvs-help ul { margin: 6px 0; padding-left: 18px; }
 .csvs-help li { font-size: 13px; margin-bottom: 4px; }
 .csvs-info { margin: 10px 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
