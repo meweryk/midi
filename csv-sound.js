@@ -803,7 +803,7 @@
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
           <label class="csvs-f csvs-two" data-id="gapBox">Между частотами<select data-id="gap"><option value="1">с паузой: звучание 0,618, пауза 0,382</option><option value="0">потоком, без пауз</option></select></label>
           <label class="csvs-f csvs-two" data-id="evenBox">Громкость<select data-id="even"><option value="1">одинаковая: слышна каждая частота</option><option value="0">как в файле: тихие почти не слышны</option></select></label>
-          <label class="csvs-f" data-id="soundBox">Звучание частоты, с<input type="number" data-id="sound" min="0.005" max="10" step="any" value="0.07"></label>
+          <label class="csvs-f" data-id="stepBox">Интервал частоты, с<input type="number" data-id="step" min="0.005" max="10" step="any" value="0.07"></label>
           <label class="csvs-f"><span data-id="durName">Длительность записи, с</span><input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
           <label class="csvs-f" data-id="partBox">Фрагмент, номер<input type="number" data-id="part" min="1" step="1" value="1"></label>
           <label class="csvs-f" data-id="rateBox">Дискретизация<select data-id="rate"><option value="24000">24 кГц</option><option value="44100">44,1 кГц</option><option value="48000" selected>48 кГц</option><option value="96000">96 кГц</option><option value="192000">192 кГц</option></select></label>
@@ -843,7 +843,7 @@
       '1,5;276,5;-8;552;-10;;', '2;276,5;-12;552;-14;;']]
   };
 
-  const GOLD = (Math.sqrt(5) - 1) / 2;                                  // «по очереди»: звучание 0,618 и пауза 0,382 шага, то есть пауза : звучание тоже 0,618 : 1
+  const GOLD = (Math.sqrt(5) - 1) / 2;                                  // «по очереди»: звучание 0,618 и пауза 0,382 заданного интервала
   const LOW = 300;                                                     // ниже этой частоты динамик телефона звучит очень тихо
 
   // Куда можно передать запись. max — предел самой страницы
@@ -878,9 +878,9 @@
     const inTurn = () => info.kind === 'frames' && $('mode').value === 'seq';
     const exact = () => byTime() && !!info.stft;
     const span = () => exact() ? info.stft.sec : byTime() ? info.t1 - info.t0 + info.hop : 3600;
-    // «по очереди»: звучание, пауза и шаг одной частоты; запись делится на фрагменты по целому числу частот
+    // «по очереди»: интервал одной частоты вмещает и звук, и паузу; запись делится на фрагменты по целому числу частот
     function turn() {
-      const sound = val('sound', 0.005, 10, 0.07), pause = $('gap').value === '1' ? sound * GOLD : 0, step = sound + pause;
+      const step = val('step', 0.005, 10, 0.07), sound = $('gap').value === '1' ? step * GOLD : step, pause = step - sound;   // общая длина от паузы не зависит
       const each = Math.min(info.count, Math.max(1, Math.floor(val('dur', 0.005, 1e9, 60) / step + 0.01)));   // частот во фрагменте
       const parts = Math.ceil(info.count / each), part = Math.round(val('part', 1, parts, 1)), first = (part - 1) * each, notes = Math.min(each, info.count - first);
       return { sound, pause, step, each, parts, part, first, notes, even: $('even').value === '1' };
@@ -919,7 +919,7 @@
       if (o.seq) {
         const whole = info.count * o.step, len = o.each * o.step, tail = (info.count - (o.parts - 1) * o.each) * o.step;
         notes.length = 0;
-        notes.push('Общая длина ' + clock(whole) + ': частот ' + nf(info.count) + ', каждая звучит ' + nf(o.sound) + ' с, ' + (o.pause ? 'пауза ' + nf(o.pause) + ' с.' : 'без пауз.'));
+        notes.push('Общая длина ' + clock(whole) + ': частот ' + nf(info.count) + ', на каждую ' + nf(o.step) + ' с' + (o.pause ? ': звук ' + nf(o.sound) + ' с и пауза ' + nf(o.pause) + ' с.' : ' без пауз.'));
         if (o.parts > 1) {
           notes.push('Запись будет разделена на фрагменты: ' + nf(o.parts) + ' по ' + clock(len) + (len - tail > 0.5 ? ', последний ' + clock(tail) : '') + '. Сейчас рассчитается ' + nf(o.part) + '-й: частоты с ' + nf(o.first + 1) + '-й по ' + nf(o.first + o.notes) + '-ю, файл ' + mb(size) + '.');
           // та же запись в более лёгком файле: сколько выйдет фрагментов того же размера
@@ -927,7 +927,7 @@
           if (info.hi * 1.02 < 12000 && o.rate * o.bits > 24000 * 16 && light < o.parts) notes.push('При 24 кГц и 16 бит хватит ' + (light === 1 ? 'одного файла' : 'фрагментов: ' + nf(light)) + ', высота звука та же.');
         } else notes.push('Запись поместится в один файл, ' + mb(size) + '.');
         const click = below(6 / o.sound), low = below(LOW);
-        if (click > 0.005) notes.push(share(click) + ' (ниже ' + nf(6 / o.sound, 0) + ' Гц) за ' + nf(o.sound) + ' с не успевают сделать 6 колебаний и слышны скорее как щелчок. Чтобы слышать высоту, увеличьте звучание.');
+        if (click > 0.005) notes.push(share(click) + ' (ниже ' + nf(6 / o.sound, 0) + ' Гц) за ' + nf(o.sound) + ' с не успевают сделать 6 колебаний и слышны скорее как щелчок. Чтобы слышать высоту, увеличьте интервал.');
         if (low > 0.005) notes.push(share(low) + ' ниже ' + LOW + ' Гц: динамик телефона их почти не воспроизводит, слушайте в наушниках.');
       }
       if (byTime() && o.speed > 1) notes.push('Кадры идут быстрее в ' + o.speed + (o.speed === 8 ? ' раз' : ' раза') + ', частоты и биения те же.');
@@ -1021,7 +1021,7 @@
 
     function setMode() {
       $('fromBox').hidden = $('speedBox').hidden = !byTime();
-      $('soundBox').hidden = $('gapBox').hidden = $('evenBox').hidden = !inTurn();
+      $('stepBox').hidden = $('gapBox').hidden = $('evenBox').hidden = !inTurn();
       $('durName').textContent = inTurn() ? 'Длина фрагмента, с' : 'Длительность записи, с';
       $('scatterBox').hidden = byTime() || inTurn() || (info.kind === 'list' && info.hasPhase);
       $('rateBox').hidden = exact();                                                        // точное восстановление идёт на дискретизации самого файла
@@ -1105,7 +1105,7 @@
     $('comma').addEventListener('change', () => { fail(''); worker.postMessage({ type: 'parse', comma: $('comma').value }); });
     $('mode').addEventListener('change', setMode);
     $('speed').addEventListener('change', setMode);
-    for (const id of ['sound', 'gap']) $(id).addEventListener('change', () => { $('part').value = 1; setDur(); });
+    for (const id of ['step', 'gap']) $(id).addEventListener('change', () => { $('part').value = 1; setDur(); });
     for (const id of ['rate', 'bits']) $(id).addEventListener('change', () => { if (inTurn()) { $('part').value = 1; setDur(); } });
     $('dur').addEventListener('change', () => { $('part').value = 1; estimate(); });
     $('opts').addEventListener('input', () => { $('next').hidden = true; estimate(); });      // настройки уже другие: «следующий фрагмент» от прежних не подходит
@@ -1115,7 +1115,7 @@
       fail('');
       job = options();
       if (byTime()) $('from').value = job.from;
-      if (job.seq) { $('sound').value = job.sound; $('part').value = job.part; $('dur').value = Math.ceil(job.each * job.step * 1000) / 1000; }
+      if (job.seq) { $('step').value = job.step; $('part').value = job.part; $('dur').value = Math.ceil(job.each * job.step * 1000) / 1000; }
       else $('dur').value = job.dur;
       setBusy(true);
       worker.postMessage({ type: 'render', opts: job });
