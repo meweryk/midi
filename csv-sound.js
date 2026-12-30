@@ -6,7 +6,8 @@
    Результат разбора один из двух:
      { kind: 'list',   f, a, p | null }          все частоты звучат одновременно (p — фаза в долях оборота)
      { kind: 'frames', t, start, f, a }          частоты по времени: кадр k = элементы start[k] … start[k+1]-1
-   Таблицу кадров можно озвучить двумя способами: все частоты всех кадров сразу (как список) или по времени.
+   Таблицу кадров можно озвучить тремя способами: все частоты всех кадров сразу (как список), по времени
+   или по очереди: каждая частота каждого кадра звучит отдельно, между ними пауза.
    Если в таблице полный спектр с фазами (STFT, строка META с sr, n_fft, hop), у кадров есть ещё поле stft:
    тогда по времени звук восстанавливается точно, обратным преобразованием, а не похожими тонами.
 
@@ -494,6 +495,38 @@
       return { cut };
     }
 
+    /* ---------- все частоты по очереди ----------
+       Частоты идут в порядке файла: кадр за кадром, внутри кадра по столбцам. Нота k занимает место [k·step, (k+1)·step):
+       o.sound секунд звука с плавными краями, затем тишина. Фаза отсчитана от начала записи, как у непрерывно
+       работающих генераторов, которые включают по очереди: поэтому разность каналов Bi сохраняется от ноты к ноте. */
+    async function renderSequence(d, o, sink) {
+      const sr = o.rate, total = sink.total, lag = o.shift / 360, edge = Math.min(0.005, o.sound / 6);
+      const count = Math.min(d.f.length - o.first, o.notes);
+      let cut = 0;
+      for (let done = 0; done < total;) {
+        const len = Math.min(1 << 18, total - done), buf = new Float32Array(2 * len);
+        for (let k = Math.max(0, Math.floor(done / sr / o.step) - 1); k < count && k * o.step * sr < done + len; k++) {
+          const i = o.first + k, f = d.f[i], h = o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0, t0 = k * o.step;
+          const n0 = Math.ceil(t0 * sr - 1e-6), a = Math.max(done, n0), b = Math.min(done + len, Math.ceil((t0 + o.sound) * sr - 1e-6));
+          if (f * (1 + h) >= sr / 2) { if (n0 >= done) cut++; continue; }
+          if (a >= b || !(d.a[i] > 0)) continue;
+          for (let c = 0; c < 2; c++) {
+            const g = f * (c ? 1 - h : 1 + h), cyc = g * (a / sr) - (c ? lag : 0), th = TAU * (cyc - Math.floor(cyc));
+            const wr = Math.cos(TAU * g / sr), wi = Math.sin(TAU * g / sr);
+            let zr = Math.cos(th), zi = Math.sin(th);
+            for (let n = a; n < b; n++) {
+              const u = n / sr - t0, e = Math.min(u, o.sound - u);
+              buf[2 * (n - done) + c] = zi * d.a[i] * (e < edge ? 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, e) / edge) : 1);
+              const x = zr * wr - zi * wi; zi = zr * wi + zi * wr; zr = x;
+            }
+          }
+        }
+        sink.push(buf); done += len;
+        await sink.step(done / total);
+      }
+      return { cut };
+    }
+
     /* ---------- точное восстановление по спектру с фазами ----------
        Каждый кадр обращается БПФ и складывается с соседними с тем же окном: без Bi и на скорости ×1 это исходный звук.
        Bi и скорость меняют кадры так: спектр делится на пики, у каждого по разности фаз соседних кадров находится точная
@@ -615,12 +648,12 @@
     let cancelled = false;
     const pause = () => new Promise(r => setTimeout(r));
     async function render(d, o) {
-      const exact = d.stft && !o.together;
+      const exact = d.stft && !o.together && !o.seq;
       if (exact) o.rate = d.stft.sr;
       const total = Math.round(o.dur * o.rate), fade = Math.min(Math.round(o.rate * 0.01), total >> 1);
       // начало и конец восстановленной записи не трогаем: плавный вход нужен только у вырезанного отрезка
       const whole = exact ? d.stft.length / o.rate / (o.speed || 1) : 0;
-      const fadeIn = exact && !(o.from > 0) ? 0 : fade, fadeOut = exact && o.from / (o.speed || 1) + o.dur > whole - 0.002 ? 0 : fade;
+      const fadeIn = o.seq || exact && !(o.from > 0) ? 0 : fade, fadeOut = o.seq || exact && o.from / (o.speed || 1) + o.dur > whole - 0.002 ? 0 : fade;
       if (!(total > 1)) throw new Error('Слишком короткий отрезок.');
       let parts = [], pend = [], pendLen = 0, pos = 0, peak = 0;
       const flush = () => { if (pendLen) { parts.push(new Blob(pend)); pend = []; pendLen = 0; } };
@@ -643,7 +676,7 @@
           if (cancelled) throw new Error('cancel');
         }
       };
-      const info = d.kind === 'list' || o.together ? await renderList(d, o, sink) : exact ? await renderStft(d, o, sink) : await renderFrames(d, o, sink);
+      const info = o.seq ? await renderSequence(d, o, sink) : d.kind === 'list' || o.together ? await renderList(d, o, sink) : exact ? await renderStft(d, o, sink) : await renderFrames(d, o, sink);
       flush();
       if (!(peak > 0)) throw new Error('В этом отрезке тишина: частот нет.');
       const bytes = o.bits / 8, size = total * 2 * bytes, h = new DataView(new ArrayBuffer(44));
@@ -747,12 +780,14 @@
       <div class="csvs-info" data-id="info" aria-live="polite" hidden></div>
       <div data-id="opts" hidden>
         <label class="csvs-f" data-id="commaBox">Запятая в числах<select data-id="comma"><option value="sep">отделяет громкость: 528,100</option><option value="dec">десятичная: 432,5</option></select></label>
-        <label class="csvs-f" data-id="modeBox">Как озвучить таблицу<select data-id="mode"><option value="all">1. Все частоты всех кадров сразу</option><option value="time">2. По времени, кадр за кадром</option></select></label>
+        <label class="csvs-f" data-id="modeBox">Как озвучить таблицу<select data-id="mode"><option value="all">1. Все частоты всех кадров сразу</option><option value="time">2. По времени, кадр за кадром</option><option value="seq">3. По очереди, частота за частотой</option></select></label>
         <div class="csvs-grid">
           <label class="csvs-f">Сдвиг правого канала, °<input type="number" data-id="shift" min="0" max="360" step="any"></label>
           <label class="csvs-f">Bi: разность F / 2ⁿ<select data-id="bi"><option value="0">выключен</option></select></label>
           <label class="csvs-f" data-id="speedBox">Скорость смены кадров<select data-id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
+          <label class="csvs-f" data-id="pauseBox">Пауза между частотами, с<input type="number" data-id="pause" min="0.005" max="5" step="any" value="0.02"></label>
+          <label class="csvs-f" data-id="firstBox">С какой частоты по счёту<input type="number" data-id="first" min="1" step="1" value="1"></label>
           <label class="csvs-f">Длительность записи, с<input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
           <label class="csvs-f" data-id="rateBox">Дискретизация<select data-id="rate"><option value="24000">24 кГц</option><option value="44100">44,1 кГц</option><option value="48000" selected>48 кГц</option><option value="96000">96 кГц</option><option value="192000">192 кГц</option></select></label>
           <label class="csvs-f csvs-two" data-id="bitsBox">Битность<select data-id="bits"><option value="16">16 бит</option><option value="24" selected>24 бит</option><option value="32">32 бит (float)</option></select></label>
@@ -790,6 +825,8 @@
       '1,5;276,5;-8;552;-10;;', '2;276,5;-12;552;-14;;']]
   };
 
+  const GOLD = (Math.sqrt(5) - 1) / 2;                                  // «по очереди»: пауза : звучание = 0,618 : 1
+
   // Куда можно передать запись. max — предел самой страницы
   const TARGETS = [
     { page: 'processorG', title: 'Фазовращатель' },
@@ -819,23 +856,46 @@
     const fail = t => { $('err').textContent = t || ''; };
     const val = (id, lo, hi, def) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
     const byTime = () => info.kind === 'frames' && $('mode').value === 'time';
+    const inTurn = () => info.kind === 'frames' && $('mode').value === 'seq';
     const exact = () => byTime() && !!info.stft;
     const span = () => exact() ? info.stft.sec : byTime() ? info.t1 - info.t0 + info.hop : 3600;
+    // «по очереди»: пауза, звучание и шаг одной частоты, номер первой (с нуля) и сколько секунд займут все оставшиеся
+    function turn() {
+      const pause = val('pause', 0.005, 5, 0.02), sound = pause / GOLD, step = pause + sound, first = Math.round(val('first', 1, info.count, 1)) - 1;
+      return { pause, sound, step, first, all: (info.count - first) * step };
+    }
     function options() {
       const from = byTime() ? val('from', 0, Math.max(0, span() - 0.1), 0) : 0;
-      const bi = +$('bi').value, speed = byTime() ? +$('speed').value : 1, max = (span() - from) / speed;
-      return {
+      const bi = +$('bi').value, speed = byTime() ? +$('speed').value : 1, q = inTurn() ? turn() : null, max = q ? q.all : (span() - from) / speed;
+      const o = {
         from, speed, dur: val('dur', 0.1, max, Math.min(60, max)), rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value,
-        shift: val('shift', -360, 360, 0), bi: bi > 0, n: bi, together: !byTime(), scatter: $('scatter').value === '1', phases: $('scatter').value === '2'
+        shift: val('shift', -360, 360, 0), bi: bi > 0, n: bi, together: !byTime() && !q, scatter: $('scatter').value === '1', phases: $('scatter').value === '2'
       };
+      // в запись входят только частоты, которые успевают прозвучать целиком
+      if (q) Object.assign(o, { seq: true, first: q.first, pause: q.pause, sound: q.sound, step: q.step, notes: Math.max(1, Math.floor((o.dur + q.pause) / q.step + 1e-3)) });
+      if (q) o.dur = Math.max(o.dur, q.sound);
+      return o;
     }
     const bytesOf = o => o.dur * o.rate * o.bits / 4;
+
+    // почему взят отрезок: сколько весит вся запись и какой предел мешает
+    const wholeSize = (sec, o) => {
+      const all = bytesOf(Object.assign({}, o, { dur: sec }));
+      return all <= comfort() ? '' : ', это ' + mb(all) + (MW.isApp ? ', а приложение сохраняет файлы до 64 МБ' : '');
+    };
 
     function estimate() {
       if (!info) return;
       const o = options(), size = bytesOf(o), top = info.hi * (1 + (o.bi ? Math.pow(2, -o.n - 1) : 0)), notes = [];
       notes.push('Запись ' + clock(o.dur) + ', файл ' + mb(size) + '.');
-      if (byTime() && o.dur < (span() - o.from) / o.speed - 0.5) notes.push('Это отрезок: вся таблица ' + clock(span() / o.speed) + '.');
+      if (byTime() && o.dur < (span() - o.from) / o.speed - 0.5) notes.push('Это отрезок: вся таблица ' + clock(span() / o.speed) + wholeSize(span() / o.speed, o) + '.');
+      if (o.seq) {
+        const last = o.first + o.notes, whole = info.count * o.step;
+        notes.push('Каждая частота звучит ' + nf(o.sound) + ' с, пауза ' + nf(o.pause) + ' с, шаг ' + nf(o.step) + ' с.');
+        if (o.first || last < info.count) notes.push('В записи частоты с ' + nf(o.first + 1) + '-й по ' + nf(last) + '-ю из ' + nf(info.count) + '. Все займут ' + clock(whole) + wholeSize(whole, o) + '.');
+        else notes.push('В записи все частоты: ' + nf(info.count) + '.');
+        if (last < info.count) notes.push('Следующую часть начните с ' + nf(last + 1) + '-й.');
+      }
       if (byTime() && o.speed > 1) notes.push('Кадры идут быстрее в ' + o.speed + (o.speed === 8 ? ' раз' : ' раза') + ', частоты и биения те же.');
       if (exact()) notes.push(o.bi || o.speed > 1 ? 'Звук восстановлен по фазам, затем изменены ' + [o.bi && 'частоты каналов (Bi)', o.speed > 1 && 'темп'].filter(Boolean).join(' и ') + '.' : 'Исходный звук восстанавливается по фазам.');
       else if (top >= o.rate / 2) notes.push('Частоты от ' + nf(o.rate / 2000) + ' кГц в файл не попадут: возьмите дискретизацию больше.');
@@ -883,7 +943,7 @@
       if (m.type === 'done') {
         setBusy(false);
         const o = job, base = file.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/_bi\d+/gi, '').trim().slice(0, 60) || 'chastoty';
-        const name = base + (o.shift ? '_' + String(Math.round(o.shift * 100) / 100).replace('.', '-') + 'gr' : '') + (info.kind === 'frames' ? (o.together ? '_vse' : '_vremya' + (o.speed > 1 ? '_x' + o.speed : '')) : '') + (o.bi ? '_bi' + o.n : '') + '.wav';   // по _biN анализатор узнаёт запись Bi
+        const name = base + (o.shift ? '_' + String(Math.round(o.shift * 100) / 100).replace('.', '-') + 'gr' : '') + (info.kind === 'frames' ? (o.together ? '_vse' : o.seq ? '_ochered' + (o.first ? '_s' + (o.first + 1) : '') : '_vremya' + (o.speed > 1 ? '_x' + o.speed : '')) : '') + (o.bi ? '_bi' + o.n : '') + '.wav';   // по _biN анализатор узнаёт запись Bi
         if (m.cut) fail('Не вошло ' + nf(m.cut) + ' значений: они выше ' + nf(o.rate / 2000) + ' кГц. Возьмите дискретизацию больше.');
         const r = { blob: m.blob, name, dur: o.dur };
         showRecord(r);
@@ -903,7 +963,7 @@
       const gap = lack ? ` В файле ${nf(p.share * 100, 1)} % данных (кадров ${nf(p.frames)} из ${nf(p.of)}): весь звук из него не восстановить.` : '';
       if (i.stft) t = `Спектр с фазами (STFT): кадров ${nf(i.frames)}, шаг ${nf(i.hop * 1000, 1)} мс, всего ${nf(i.stft.sec)} с, ${range}.` +
         (gap || (i.stft.error < 1e-4 ? ' Кадры сходятся между собой: исходный звук восстановится точно.' : ' Кадры сходятся не полностью: звук восстановится приблизительно.'));
-      else if (i.kind === 'frames') t = `Таблица по времени: кадров ${nf(i.frames)}, шаг ${nf(i.hop)} с, всего ${clock(i.t1 - i.t0)}. В кадре до ${i.top} частот, ${range}.`;
+      else if (i.kind === 'frames') t = `Таблица по времени: кадров ${nf(i.frames)}, шаг ${nf(i.hop)} с, всего ${clock(i.t1 - i.t0)}. В кадре до ${i.top} частот, во всех кадрах ${nf(i.count)}, ${range}.`;
       else {
         t = `Список: частот ${nf(i.count)}, ${range}. ` + (i.hasPhase ? 'Фазы взяты из файла. ' : '') + (i.db ? 'Громкость в дБ. ' : '') +
           'Начало: ' + i.sample.map(s => nf(s[0]) + ' Гц' + (i.levels && !i.db ? ' (' + nf(s[1]) + ')' : '')).join(', ') + (i.count > 4 ? '…' : '.') + gap;
@@ -924,11 +984,19 @@
 
     function setMode() {
       $('fromBox').hidden = $('speedBox').hidden = !byTime();
-      $('scatterBox').hidden = byTime() || (info.kind === 'list' && info.hasPhase);
+      $('pauseBox').hidden = $('firstBox').hidden = !inTurn();
+      $('scatterBox').hidden = byTime() || inTurn() || (info.kind === 'list' && info.hasPhase);
       $('rateBox').hidden = exact(); $('bitsBox').classList.toggle('csvs-two', !exact());                                   // точное восстановление идёт на дискретизации самого файла
-      $('from').value = 0;
+      $('from').value = 0; $('first').value = 1;
+      setDur();
+    }
+
+    // длительность по умолчанию: всё, что помещается в удобный размер файла
+    function setDur() {
       const perSec = bytesOf({ dur: 1, rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value });
-      $('dur').value = byTime() ? Math.min(Math.round(span() / $('speed').value * 1000) / 1000, Math.floor(comfort() / perSec)) : 60;
+      const fit = Math.floor(comfort() / perSec), q = inTurn() ? turn() : null;
+      if (q) $('dur').value = Math.round((q.all <= fit ? q.all : Math.max(1, Math.floor(fit / q.step)) * q.step) * 1000) / 1000;
+      else $('dur').value = byTime() ? Math.min(Math.round(span() / $('speed').value * 1000) / 1000, Math.floor(comfort() / perSec)) : 60;
       estimate();
     }
 
@@ -997,6 +1065,7 @@
     $('comma').addEventListener('change', () => { fail(''); worker.postMessage({ type: 'parse', comma: $('comma').value }); });
     $('mode').addEventListener('change', setMode);
     $('speed').addEventListener('change', setMode);
+    for (const id of ['pause', 'first']) $(id).addEventListener('change', setDur);
     $('opts').addEventListener('input', estimate);
     $('go').addEventListener('click', () => {
       if (busy) { worker.postMessage({ type: 'cancel' }); return; }
@@ -1004,7 +1073,8 @@
       fail('');
       job = options();
       if (byTime()) $('from').value = job.from;
-      $('dur').value = job.dur;
+      if (job.seq) { $('pause').value = job.pause; $('first').value = job.first + 1; }
+      $('dur').value = Math.round(job.dur * 1000) / 1000;
       setBusy(true);
       worker.postMessage({ type: 'render', opts: job });
     });
