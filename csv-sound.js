@@ -7,7 +7,7 @@
      { kind: 'list',   f, a, p | null }          все частоты звучат одновременно (p — фаза в долях оборота)
      { kind: 'frames', t, start, f, a }          частоты по времени: кадр k = элементы start[k] … start[k+1]-1
    Таблицу кадров можно озвучить тремя способами: все частоты всех кадров сразу (как список), по времени
-   или по очереди: каждая частота каждого кадра звучит отдельно, между ними пауза.
+   или по очереди: каждая частота каждого кадра звучит отдельно, с паузой или потоком без пауз.
    Если в таблице полный спектр с фазами (STFT, строка META с sr, n_fft, hop), у кадров есть ещё поле stft:
    тогда по времени звук восстанавливается точно, обратным преобразованием, а не похожими тонами.
 
@@ -295,6 +295,8 @@
       const s = { kind: d.kind, count: d.f.length, lo, hi, bad: d.bad, ambiguous: !!d.ambiguous, hasPhase: !!d.p, db: !!d.db, levels: d.levels !== false, sample: [] };
       if (d.kind === 'frames') {
         s.frames = d.t.length; s.top = d.top; s.t0 = d.t[0]; s.t1 = d.t[d.t.length - 1]; s.hop = medianHop(d.t);
+        s.hist = new Int32Array(9600);                                 // сколько частот в каждой 1/480 октавы от 1 Гц
+        for (const x of d.f) s.hist[Math.max(0, Math.min(9599, Math.floor(Math.log2(x) * 480)))]++;
         if (d.stft) s.stft = { sr: d.stft.sr, sec: d.stft.length / d.stft.sr, window: d.stft.window, error: d.stft.error };
       } else for (let i = 0; i < Math.min(4, d.f.length); i++) s.sample.push([d.f[i], d.a[i]]);
       if (d.part) s.part = d.part;
@@ -496,32 +498,45 @@
     }
 
     /* ---------- все частоты по очереди ----------
-       Частоты идут в порядке файла: кадр за кадром, внутри кадра по столбцам. Нота k занимает место [k·step, (k+1)·step):
-       o.sound секунд звука с плавными краями, затем тишина. Фаза отсчитана от начала записи, как у непрерывно
-       работающих генераторов, которые включают по очереди: поэтому разность каналов Bi сохраняется от ноты к ноте. */
+       Частоты идут в порядке файла: кадр за кадром, внутри кадра по столбцам. Нота k занимает место [k·step, (k+1)·step).
+       С паузой: o.sound секунд звука с плавными краями, затем тишина. Фаза отсчитана от начала записи, как у непрерывно
+       работающих генераторов, которые включают по очереди: поэтому разность каналов Bi сохраняется от ноты к ноте.
+       Потоком (step = sound): звук не прерывается, частота меняется без скачка фазы, громкость переходит плавно. */
     async function renderSequence(d, o, sink) {
-      const sr = o.rate, total = sink.total, lag = o.shift / 360, edge = Math.min(0.005, o.sound / 6);
-      const count = Math.min(d.f.length - o.first, o.notes);
-      let cut = 0;
-      for (let done = 0; done < total;) {
-        const len = Math.min(1 << 18, total - done), buf = new Float32Array(2 * len);
-        for (let k = Math.max(0, Math.floor(done / sr / o.step) - 1); k < count && k * o.step * sr < done + len; k++) {
-          const i = o.first + k, f = d.f[i], h = o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0, t0 = k * o.step;
-          const n0 = Math.ceil(t0 * sr - 1e-6), a = Math.max(done, n0), b = Math.min(done + len, Math.ceil((t0 + o.sound) * sr - 1e-6));
-          if (f * (1 + h) >= sr / 2) { if (n0 >= done) cut++; continue; }
-          if (a >= b || !(d.a[i] > 0)) continue;
-          for (let c = 0; c < 2; c++) {
-            const g = f * (c ? 1 - h : 1 + h), cyc = g * (a / sr) - (c ? lag : 0), th = TAU * (cyc - Math.floor(cyc));
+      const sr = o.rate, total = sink.total, edge = Math.min(0.005, o.sound / 6), flow = !(o.step > o.sound);
+      const count = Math.min(d.f.length - o.first, o.notes), frac = x => x - Math.floor(x), rise = u => u < edge ? 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, u) / edge) : 1;
+      const high = f => f * (1 + (o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0)) >= sr / 2;
+      const level = k => { const i = o.first + k; return k < 0 || k >= count || high(d.f[i]) || !(d.a[i] > 0) ? 0 : o.even ? 1 : d.a[i]; };
+      let cut = 0, done = 0, buf = new Float32Array(2 * Math.min(1 << 18, total));
+      const phase = [0, -o.shift / 360];                               // в долях оборота, на начало ноты: только для потока
+      for (let k = 0; k < count; k++) {
+        const f = d.f[o.first + k], h = o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0, t0 = k * o.step, amp = level(k), before = flow ? level(k - 1) : 0;
+        const stop = Math.min(total, Math.ceil((t0 + o.sound) * sr - 1e-6)), last = k === count - 1;
+        if (high(f)) cut++;
+        for (let a = Math.ceil(t0 * sr - 1e-6); a < stop;) {
+          while (a >= done + buf.length / 2) {                         // ноты прошлого куска закончены: отдаём его
+            sink.push(buf); done += buf.length / 2;
+            buf = new Float32Array(2 * Math.min(1 << 18, total - done));
+            await sink.step(done / total);
+          }
+          const b = Math.min(stop, done + buf.length / 2);
+          if (amp || before) for (let c = 0; c < 2; c++) {
+            const g = f * (c ? 1 - h : 1 + h), th = TAU * frac(flow ? phase[c] + g * (a / sr - t0) : g * (a / sr) - (c ? o.shift / 360 : 0));
             const wr = Math.cos(TAU * g / sr), wi = Math.sin(TAU * g / sr);
             let zr = Math.cos(th), zi = Math.sin(th);
             for (let n = a; n < b; n++) {
-              const u = n / sr - t0, e = Math.min(u, o.sound - u);
-              buf[2 * (n - done) + c] = zi * d.a[i] * (e < edge ? 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, e) / edge) : 1);
+              const u = n / sr - t0;
+              buf[2 * (n - done) + c] = zi * (before + (amp - before) * rise(u)) * (flow && !last ? 1 : rise(o.sound - u));
               const x = zr * wr - zi * wi; zi = zr * wi + zi * wr; zr = x;
             }
           }
+          a = b;
         }
-        sink.push(buf); done += len;
+        if (flow) for (let c = 0; c < 2; c++) phase[c] = frac(phase[c] + f * (c ? 1 - h : 1 + h) * o.sound);
+      }
+      while (done < total) {
+        sink.push(buf); done += buf.length / 2;
+        buf = new Float32Array(2 * Math.min(1 << 18, total - done));
         await sink.step(done / total);
       }
       return { cut };
@@ -786,9 +801,11 @@
           <label class="csvs-f">Bi: разность F / 2ⁿ<select data-id="bi"><option value="0">выключен</option></select></label>
           <label class="csvs-f" data-id="speedBox">Скорость смены кадров<select data-id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
-          <label class="csvs-f" data-id="pauseBox">Пауза между частотами, с<input type="number" data-id="pause" min="0.005" max="5" step="any" value="0.02"></label>
-          <label class="csvs-f" data-id="firstBox">С какой частоты по счёту<input type="number" data-id="first" min="1" step="1" value="1"></label>
-          <label class="csvs-f">Длительность записи, с<input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
+          <label class="csvs-f csvs-two" data-id="gapBox">Между частотами<select data-id="gap"><option value="1">с паузой: звучание 0,618, пауза 0,382</option><option value="0">потоком, без пауз</option></select></label>
+          <label class="csvs-f csvs-two" data-id="evenBox">Громкость<select data-id="even"><option value="1">одинаковая: слышна каждая частота</option><option value="0">как в файле: тихие почти не слышны</option></select></label>
+          <label class="csvs-f" data-id="soundBox">Звучание частоты, с<input type="number" data-id="sound" min="0.005" max="10" step="any" value="0.07"></label>
+          <label class="csvs-f"><span data-id="durName">Длительность записи, с</span><input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
+          <label class="csvs-f" data-id="partBox">Фрагмент, номер<input type="number" data-id="part" min="1" step="1" value="1"></label>
           <label class="csvs-f" data-id="rateBox">Дискретизация<select data-id="rate"><option value="24000">24 кГц</option><option value="44100">44,1 кГц</option><option value="48000" selected>48 кГц</option><option value="96000">96 кГц</option><option value="192000">192 кГц</option></select></label>
           <label class="csvs-f csvs-two" data-id="bitsBox">Битность<select data-id="bits"><option value="16">16 бит</option><option value="24" selected>24 бит</option><option value="32">32 бит (float)</option></select></label>
           <label class="csvs-f csvs-two" data-id="scatterBox">Начальные фазы<select data-id="scatter"><option value="0">все с нуля, как в генераторе</option><option value="1">вразброс: громче, когда частот много</option><option value="2">из файла: совпавшие тоны разных кадров гасят друг друга</option></select></label>
@@ -800,6 +817,7 @@
       <div class="csvs-err" data-id="err" role="alert"></div>
       <div data-id="result" hidden>
         <div class="csvs-info" data-id="recInfo"></div>
+        <button type="button" class="mw-btn primary csvs-wide" data-id="next" hidden></button>
         <audio controls data-id="audio" preload="metadata"></audio>
         <div class="csvs-cap">Открыть запись</div>
         <div class="csvs-grid" data-id="targets"></div>
@@ -825,7 +843,8 @@
       '1,5;276,5;-8;552;-10;;', '2;276,5;-12;552;-14;;']]
   };
 
-  const GOLD = (Math.sqrt(5) - 1) / 2;                                  // «по очереди»: пауза : звучание = 0,618 : 1
+  const GOLD = (Math.sqrt(5) - 1) / 2;                                  // «по очереди»: звучание 0,618 и пауза 0,382 шага, то есть пауза : звучание тоже 0,618 : 1
+  const LOW = 300;                                                     // ниже этой частоты динамик телефона звучит очень тихо
 
   // Куда можно передать запись. max — предел самой страницы
   const TARGETS = [
@@ -859,21 +878,29 @@
     const inTurn = () => info.kind === 'frames' && $('mode').value === 'seq';
     const exact = () => byTime() && !!info.stft;
     const span = () => exact() ? info.stft.sec : byTime() ? info.t1 - info.t0 + info.hop : 3600;
-    // «по очереди»: пауза, звучание и шаг одной частоты, номер первой (с нуля) и сколько секунд займут все оставшиеся
+    // «по очереди»: звучание, пауза и шаг одной частоты; запись делится на фрагменты по целому числу частот
     function turn() {
-      const pause = val('pause', 0.005, 5, 0.02), sound = pause / GOLD, step = pause + sound, first = Math.round(val('first', 1, info.count, 1)) - 1;
-      return { pause, sound, step, first, all: (info.count - first) * step };
+      const sound = val('sound', 0.005, 10, 0.07), pause = $('gap').value === '1' ? sound * GOLD : 0, step = sound + pause;
+      const each = Math.min(info.count, Math.max(1, Math.floor(val('dur', 0.005, 1e9, 60) / step + 0.01)));   // частот во фрагменте
+      const parts = Math.ceil(info.count / each), part = Math.round(val('part', 1, parts, 1)), first = (part - 1) * each, notes = Math.min(each, info.count - first);
+      return { sound, pause, step, each, parts, part, first, notes, even: $('even').value === '1' };
     }
+    // доля частот ниже f
+    const below = f => {
+      const x = Math.log2(f) * 480;
+      let n = 0;
+      info.hist.forEach((c, i) => { n += c * Math.min(1, Math.max(0, x - i)); });
+      return n / info.count;
+    };
+    const share = x => x > 0.995 ? 'Почти все частоты' : 'Около ' + Math.max(1, Math.round(x * 100)) + ' % частот';
     function options() {
       const from = byTime() ? val('from', 0, Math.max(0, span() - 0.1), 0) : 0;
-      const bi = +$('bi').value, speed = byTime() ? +$('speed').value : 1, q = inTurn() ? turn() : null, max = q ? q.all : (span() - from) / speed;
+      const bi = +$('bi').value, speed = byTime() ? +$('speed').value : 1, q = inTurn() ? turn() : null, max = (span() - from) / speed;
       const o = {
-        from, speed, dur: val('dur', 0.1, max, Math.min(60, max)), rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value,
+        from, speed, dur: q ? 0 : val('dur', 0.1, max, Math.min(60, max)), rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value,
         shift: val('shift', -360, 360, 0), bi: bi > 0, n: bi, together: !byTime() && !q, scatter: $('scatter').value === '1', phases: $('scatter').value === '2'
       };
-      // в запись входят только частоты, которые успевают прозвучать целиком
-      if (q) Object.assign(o, { seq: true, first: q.first, pause: q.pause, sound: q.sound, step: q.step, notes: Math.max(1, Math.floor((o.dur + q.pause) / q.step + 1e-3)) });
-      if (q) o.dur = Math.max(o.dur, q.sound);
+      if (q) Object.assign(o, q, { seq: true, dur: q.notes * q.step });
       return o;
     }
     const bytesOf = o => o.dur * o.rate * o.bits / 4;
@@ -890,11 +917,18 @@
       notes.push('Запись ' + clock(o.dur) + ', файл ' + mb(size) + '.');
       if (byTime() && o.dur < (span() - o.from) / o.speed - 0.5) notes.push('Это отрезок: вся таблица ' + clock(span() / o.speed) + wholeSize(span() / o.speed, o) + '.');
       if (o.seq) {
-        const last = o.first + o.notes, whole = info.count * o.step;
-        notes.push('Каждая частота звучит ' + nf(o.sound) + ' с, пауза ' + nf(o.pause) + ' с, шаг ' + nf(o.step) + ' с.');
-        if (o.first || last < info.count) notes.push('В записи частоты с ' + nf(o.first + 1) + '-й по ' + nf(last) + '-ю из ' + nf(info.count) + '. Все займут ' + clock(whole) + wholeSize(whole, o) + '.');
-        else notes.push('В записи все частоты: ' + nf(info.count) + '.');
-        if (last < info.count) notes.push('Следующую часть начните с ' + nf(last + 1) + '-й.');
+        const whole = info.count * o.step, len = o.each * o.step, tail = (info.count - (o.parts - 1) * o.each) * o.step;
+        notes.length = 0;
+        notes.push('Общая длина ' + clock(whole) + ': частот ' + nf(info.count) + ', каждая звучит ' + nf(o.sound) + ' с, ' + (o.pause ? 'пауза ' + nf(o.pause) + ' с.' : 'без пауз.'));
+        if (o.parts > 1) {
+          notes.push('Запись будет разделена на фрагменты: ' + nf(o.parts) + ' по ' + clock(len) + (len - tail > 0.5 ? ', последний ' + clock(tail) : '') + '. Сейчас рассчитается ' + nf(o.part) + '-й: частоты с ' + nf(o.first + 1) + '-й по ' + nf(o.first + o.notes) + '-ю, файл ' + mb(size) + '.');
+          // та же запись в более лёгком файле: сколько выйдет фрагментов того же размера
+          const light = Math.ceil(info.count / Math.max(1, Math.floor(comfort() / 96000 / o.step)));
+          if (info.hi * 1.02 < 12000 && o.rate * o.bits > 24000 * 16 && light < o.parts) notes.push('При 24 кГц и 16 бит хватит ' + (light === 1 ? 'одного файла' : 'фрагментов: ' + nf(light)) + ', высота звука та же.');
+        } else notes.push('Запись поместится в один файл, ' + mb(size) + '.');
+        const click = below(6 / o.sound), low = below(LOW);
+        if (click > 0.005) notes.push(share(click) + ' (ниже ' + nf(6 / o.sound, 0) + ' Гц) за ' + nf(o.sound) + ' с не успевают сделать 6 колебаний и слышны скорее как щелчок. Чтобы слышать высоту, увеличьте звучание.');
+        if (low > 0.005) notes.push(share(low) + ' ниже ' + LOW + ' Гц: динамик телефона их почти не воспроизводит, слушайте в наушниках.');
       }
       if (byTime() && o.speed > 1) notes.push('Кадры идут быстрее в ' + o.speed + (o.speed === 8 ? ' раз' : ' раза') + ', частоты и биения те же.');
       if (exact()) notes.push(o.bi || o.speed > 1 ? 'Звук восстановлен по фазам, затем изменены ' + [o.bi && 'частоты каналов (Bi)', o.speed > 1 && 'темп'].filter(Boolean).join(' и ') + '.' : 'Исходный звук восстанавливается по фазам.');
@@ -902,12 +936,15 @@
       if (size > MAX_WAV) notes.push('Слишком большой файл: уменьшите длительность.');
       else if (MW.isApp && size > APP_SAVE) notes.push('Приложение сохраняет файлы до 64 МБ.');
       else if (size > comfort()) notes.push(phone() ? 'Телефону может не хватить памяти.' : 'Большой файл: другим страницам может не хватить памяти.');
-      $('est').textContent = notes.join(' ');
+      $('est').textContent = notes.join(o.seq ? '\n' : ' ');
+      $('partBox').hidden = !(o.seq && o.parts > 1);
+      $('bitsBox').classList.toggle('csvs-two', o.seq ? o.parts > 1 : !exact());
       $('go').disabled = !busy && size > MAX_WAV;
     }
 
     function setBusy(on) {
       busy = on;
+      if (on) $('next').hidden = true;
       $('bar').hidden = !on;
       $('bar').firstChild.style.width = '0';
       $('go').textContent = on ? 'Остановить расчёт' : 'Рассчитать';
@@ -943,12 +980,12 @@
       if (m.type === 'done') {
         setBusy(false);
         const o = job, base = file.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/_bi\d+/gi, '').trim().slice(0, 60) || 'chastoty';
-        const name = base + (o.shift ? '_' + String(Math.round(o.shift * 100) / 100).replace('.', '-') + 'gr' : '') + (info.kind === 'frames' ? (o.together ? '_vse' : o.seq ? '_ochered' + (o.first ? '_s' + (o.first + 1) : '') : '_vremya' + (o.speed > 1 ? '_x' + o.speed : '')) : '') + (o.bi ? '_bi' + o.n : '') + '.wav';   // по _biN анализатор узнаёт запись Bi
+        const name = base + (o.shift ? '_' + String(Math.round(o.shift * 100) / 100).replace('.', '-') + 'gr' : '') + (info.kind === 'frames' ? (o.together ? '_vse' : o.seq ? (o.pause ? '_ochered' : '_potok') + (o.parts > 1 ? '_' + o.part + 'iz' + o.parts : '') : '_vremya' + (o.speed > 1 ? '_x' + o.speed : '')) : '') + (o.bi ? '_bi' + o.n : '') + '.wav';   // по _biN анализатор узнаёт запись Bi
         if (m.cut) fail('Не вошло ' + nf(m.cut) + ' значений: они выше ' + nf(o.rate / 2000) + ' кГц. Возьмите дискретизацию больше.');
-        const r = { blob: m.blob, name, dur: o.dur };
+        const r = { blob: m.blob, name, dur: o.dur, next: o.seq && o.part < o.parts ? [o.part + 1, o.parts] : null };
         showRecord(r);
         // копия в хранилище браузера: по ней запись откроют другие страницы и она переживёт перезагрузку
-        r.saved = MW.recording.put(r).then(() => true, e => { console.warn('[csv-sound]', e); return false; });
+        r.saved = MW.recording.put({ blob: r.blob, name, dur: r.dur }).then(() => true, e => { console.warn('[csv-sound]', e); return false; });
         $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     }
@@ -984,10 +1021,11 @@
 
     function setMode() {
       $('fromBox').hidden = $('speedBox').hidden = !byTime();
-      $('pauseBox').hidden = $('firstBox').hidden = !inTurn();
+      $('soundBox').hidden = $('gapBox').hidden = $('evenBox').hidden = !inTurn();
+      $('durName').textContent = inTurn() ? 'Длина фрагмента, с' : 'Длительность записи, с';
       $('scatterBox').hidden = byTime() || inTurn() || (info.kind === 'list' && info.hasPhase);
-      $('rateBox').hidden = exact(); $('bitsBox').classList.toggle('csvs-two', !exact());                                   // точное восстановление идёт на дискретизации самого файла
-      $('from').value = 0; $('first').value = 1;
+      $('rateBox').hidden = exact();                                                        // точное восстановление идёт на дискретизации самого файла
+      $('from').value = 0; $('part').value = 1;
       setDur();
     }
 
@@ -995,7 +1033,7 @@
     function setDur() {
       const perSec = bytesOf({ dur: 1, rate: exact() ? info.stft.sr : +$('rate').value, bits: +$('bits').value });
       const fit = Math.floor(comfort() / perSec), q = inTurn() ? turn() : null;
-      if (q) $('dur').value = Math.round((q.all <= fit ? q.all : Math.max(1, Math.floor(fit / q.step)) * q.step) * 1000) / 1000;
+      if (q) $('dur').value = Math.ceil(Math.min(info.count, Math.max(1, Math.floor(fit / q.step))) * q.step * 1000) / 1000;
       else $('dur').value = byTime() ? Math.min(Math.round(span() / $('speed').value * 1000) / 1000, Math.floor(comfort() / perSec)) : 60;
       estimate();
     }
@@ -1011,7 +1049,9 @@
       const b = document.createElement('b');
       b.textContent = r.name;
       $('recInfo').textContent = '';
-      $('recInfo').append('Готовая запись: ', b, ', ' + clock(r.dur) + ', ' + mb(r.blob.size) + '.');
+      $('recInfo').append('Готовая запись: ', b, ', ' + clock(r.dur) + ', ' + mb(r.blob.size) + '.' + (r.next ? ' Сохраните её: следующий фрагмент её заменит.' : ''));
+      $('next').hidden = !r.next;
+      if (r.next) $('next').textContent = 'Рассчитать фрагмент ' + r.next.join(' из ');
       for (const t of $('targets').children) {
         const max = TARGETS[t.dataset.i].max;
         t.disabled = !!max && r.blob.size > max;
@@ -1052,7 +1092,7 @@
       if (!f || closed || busy) return;
       fail('');
       if (f.size > MAX_FILE) { fail('Файл больше 150 МБ.'); return; }
-      file = f; info = null;
+      file = f; info = null; $('next').hidden = true;
       $('opts').hidden = true;
       $('info').hidden = false; $('info').textContent = 'Читаю «' + f.name.slice(0, 80) + '»…';
       $('comma').value = 'sep';
@@ -1065,19 +1105,22 @@
     $('comma').addEventListener('change', () => { fail(''); worker.postMessage({ type: 'parse', comma: $('comma').value }); });
     $('mode').addEventListener('change', setMode);
     $('speed').addEventListener('change', setMode);
-    for (const id of ['pause', 'first']) $(id).addEventListener('change', setDur);
-    $('opts').addEventListener('input', estimate);
+    for (const id of ['sound', 'gap']) $(id).addEventListener('change', () => { $('part').value = 1; setDur(); });
+    for (const id of ['rate', 'bits']) $(id).addEventListener('change', () => { if (inTurn()) { $('part').value = 1; setDur(); } });
+    $('dur').addEventListener('change', () => { $('part').value = 1; estimate(); });
+    $('opts').addEventListener('input', () => { $('next').hidden = true; estimate(); });      // настройки уже другие: «следующий фрагмент» от прежних не подходит
     $('go').addEventListener('click', () => {
       if (busy) { worker.postMessage({ type: 'cancel' }); return; }
       if (!info) return;
       fail('');
       job = options();
       if (byTime()) $('from').value = job.from;
-      if (job.seq) { $('pause').value = job.pause; $('first').value = job.first + 1; }
-      $('dur').value = Math.round(job.dur * 1000) / 1000;
+      if (job.seq) { $('sound').value = job.sound; $('part').value = job.part; $('dur').value = Math.ceil(job.each * job.step * 1000) / 1000; }
+      else $('dur').value = job.dur;
       setBusy(true);
       worker.postMessage({ type: 'render', opts: job });
     });
+    $('next').addEventListener('click', () => { $('part').value = rec.next[0]; estimate(); $('go').click(); });
     $('audio').addEventListener('play', () => { if (cfg.stop) cfg.stop(); });      // не вместе со звуком страницы
     TARGETS.forEach((t, i) => {
       const b = document.createElement('button');
