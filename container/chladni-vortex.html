@@ -339,7 +339,7 @@
         <summary>8. Что внутри файлов CSV</summary>
         <dl>
           <dt>Таблица кадров</dt>
-          <dd>Одна строка на кадр: время; для каждой частоты f, дБ, n, m, отстройка, f/f1 и дробь; затем вихри +1, −1, всего, заряд, средний угол, доля 70–110° в процентах, а также φ и C, с которыми считали.</dd>
+          <dd>Одна строка на кадр: время; для каждой частоты f, дБ, n, m, отстройка, отношение к самой низкой частоте кадра и дробь. Для звукового файла частоты кадра записаны в случайном порядке, новом в каждом кадре: если читать таблицу по очереди, громкость не ходит волной. Каждая громкость (дБ) стоит рядом со своей частотой. Для введённых частот порядок ваш, отношение к первой. Затем вихри +1, −1, всего, заряд, средний угол, доля 70–110° в процентах, а также φ и C, с которыми считали.</dd>
           <dt>Вихри кадра</dt>
           <dd>Каждый вихрь текущего кадра: координаты x и y от 0 до 1 (y вверх), заряд ±1 и угол пересечения каналов.</dd>
           <dt>Узловые линии</dt>
@@ -1361,17 +1361,32 @@ self.onmessage = function (e) {
     var text = '\uFEFF' + MW.csv.stringify(rowsOut, ';');     // в таблицах только числа и наши подписи
     return MW.saveFile(name, new Blob([text], { type: 'text/csv;charset=utf-8' }), { share: true });
   }
+  // Анализ отдаёт частоты кадра от низкой к высокой. Если так и записать, то при чтении таблицы по очереди подъём повторяется
+  // кадр за кадром и слышен как волна громкости, а в крайних столбцах всегда самые тихие частоты. Поэтому в файле порядок
+  // случайный, новый в каждом кадре; низкие и высокие чередуются, чтобы несколько низких (на слух тихих) не шли подряд
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+  function mixed(list) {
+    var n = list.length, half = n % 2 && Math.random() < 0.5 ? (n + 1) / 2 : Math.floor(n / 2);
+    var a = shuffle(list.slice(0, half)), b = shuffle(list.slice(half)), out = [];
+    if (b.length > a.length || (b.length === a.length && Math.random() < 0.5)) { var t = a; a = b; b = t; }
+    a.forEach(function (c, i) { out.push(c); if (i < b.length) out.push(b[i]); });
+    return out;
+  }
   $('tableCsvBtn').addEventListener('click', function () {
     if (!rows.length) return;
     var K = rows.reduce(function (a, r) { return Math.max(a, r.comps.length); }, 1);
     var head = ['Время, с'];
-    for (var i = 1; i <= K; i++) head.push('f' + i + ', Гц', 'дБ' + i, 'n' + i, 'm' + i, 'Отстройка' + i + ', ¢', 'f' + i + '/f1', 'Дробь' + i);
+    for (var i = 1; i <= K; i++) head.push('f' + i + ', Гц', 'дБ' + i, 'n' + i, 'm' + i, 'Отстройка' + i + ', ¢', 'f' + i + (rowsSeq ? '/f1' : '/нижняя'), 'Дробь' + i);
     head.push('Вихри +1', 'Вихри −1', 'Всего', 'Заряд', 'Угол средний, °', 'Доля 70–110°, %', 'φ, °', 'C, Гц');
     var out = [head], C = plateC();
     rows.forEach(function (r) {
       var line = [num(r.t, 3)], f1 = r.comps.length ? r.comps[0].f : 0;
+      var comps = rowsSeq ? r.comps : mixed(r.comps);          // порядок, введённый вручную, не трогаем
       for (var i = 0; i < K; i++) {
-        var c = r.comps[i];
+        var c = comps[i];
         if (c) line.push(num(c.f, 3), num(c.db, 1), c.n, c.m, num(c.cents, 1), num(c.f / f1, 5), frac(c.f / f1));
         else line.push('', '', '', '', '', '', '');
       }
