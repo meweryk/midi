@@ -824,7 +824,7 @@
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
           <label class="csvs-f csvs-two" data-id="gapBox">Между частотами<select data-id="gap"><option value="1">с паузой: звучание 0,618, пауза 0,382</option><option value="0">потоком, без пауз</option></select></label>
           <label class="csvs-f csvs-two" data-id="evenBox">Громкость<select data-id="even"><option value="1">одинаковая: слышна каждая частота</option><option value="0">как в файле: тихие почти не слышны</option></select></label>
-          <label class="csvs-f csvs-two" data-id="mixBox">Порядок частот в кадре<select data-id="mix"><option value="1">низкие и высокие вперемежку: без волны</option><option value="0">как в файле: от низкой к высокой</option></select></label>
+          <label class="csvs-f csvs-two" data-id="mixBox">Порядок частот в кадре<select data-id="mix"><option value="1">вперемежку: без волны</option><option value="0">как в файле: от низкой к высокой</option></select></label>
           <label class="csvs-f" data-id="stepBox">Интервал частоты, с<input type="number" data-id="step" min="0.005" max="10" step="any" value="0.07"></label>
           <label class="csvs-f"><span data-id="durName">Длительность записи, с</span><input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
           <label class="csvs-f" data-id="partBox">Фрагмент, номер<input type="number" data-id="part" min="1" step="1" value="1"></label>
