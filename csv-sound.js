@@ -297,10 +297,18 @@
         s.frames = d.t.length; s.top = d.top; s.t0 = d.t[0]; s.t1 = d.t[d.t.length - 1]; s.hop = medianHop(d.t);
         s.hist = new Int32Array(9600);                                 // сколько частот в каждой 1/480 октавы от 1 Гц
         for (const x of d.f) s.hist[Math.max(0, Math.min(9599, Math.floor(Math.log2(x) * 480)))]++;
+        s.rising = rising(d);
         if (d.stft) s.stft = { sr: d.stft.sr, sec: d.stft.length / d.stft.sr, window: d.stft.window, error: d.stft.error };
       } else for (let i = 0; i < Math.min(4, d.f.length); i++) s.sample.push([d.f[i], d.a[i]]);
       if (d.part) s.part = d.part;
       return s;
+    }
+    // Частоты каждого кадра стоят от низкой к высокой, как их пишут «Вихри Хладни»: порядок внутри кадра ничего не означает,
+    // а подъём, повторяясь кадр за кадром, слышен как волна громкости. В таблице с другим порядком (ноты, буквы) он не трогается
+    function rising(d) {
+      if (d.top < 3 || d.top > 16) return false;
+      for (let k = 0; k < d.t.length; k++) for (let i = d.start[k] + 1; i < d.start[k + 1]; i++) if (!(d.f[i] > d.f[i - 1])) return false;
+      return true;
     }
     function medianHop(t) {
       const h = [];
@@ -498,11 +506,24 @@
     }
 
     /* ---------- все частоты по очереди ----------
-       Частоты идут в порядке файла: кадр за кадром, внутри кадра по столбцам. Нота k занимает место [k·step, (k+1)·step).
+       Частоты идут в порядке файла: кадр за кадром, внутри кадра по столбцам, а при o.mix низкие и высокие вперемежку.
+       Нота k занимает место [k·step, (k+1)·step).
        С паузой: o.sound секунд звука с плавными краями, затем тишина. Фаза отсчитана от начала записи, как у непрерывно
        работающих генераторов, которые включают по очереди: поэтому разность каналов Bi сохраняется от ноты к ноте.
        Потоком (step = sound): звук не прерывается, частота меняется без скачка фазы, громкость переходит плавно. */
+    // Порядок для кадра из n частот (по возрастанию). Подобран так, чтобы громкость на слух (кривая A) не ходила медленной
+    // волной: проверены все перестановки на таблице из 11 102 кадров. Для больших кадров: крайняя нижняя, крайняя верхняя и так далее
+    const MIX = { 3: [0, 2, 1], 4: [0, 3, 1, 2], 5: [0, 4, 1, 2, 3], 6: [0, 5, 2, 1, 4, 3], 7: [0, 6, 1, 4, 3, 2, 5], 8: [0, 7, 2, 3, 6, 1, 4, 5] };
+    function mixed(d) {
+      const at = new Int32Array(d.f.length);
+      for (let k = 0; k < d.t.length; k++) {
+        const s = d.start[k], n = d.start[k + 1] - s, p = MIX[n];
+        for (let j = 0; j < n; j++) at[s + j] = s + (p ? p[j] : j % 2 ? n - 1 - (j >> 1) : j >> 1);
+      }
+      return at;
+    }
     async function renderSequence(d, o, sink) {
+      if (o.mix) { const at = mixed(d); d = { f: d.f.map((_, i) => d.f[at[i]]), a: d.a.map((_, i) => d.a[at[i]]) }; }
       const sr = o.rate, total = sink.total, edge = Math.min(0.005, o.sound / 6), flow = !(o.step > o.sound);
       const count = Math.min(d.f.length - o.first, o.notes), frac = x => x - Math.floor(x), rise = u => u < edge ? 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, u) / edge) : 1;
       const high = f => f * (1 + (o.bi && f >= BI_MIN ? 1 / Math.pow(2, o.n + 1) : 0)) >= sr / 2;
@@ -803,6 +824,7 @@
           <label class="csvs-f" data-id="fromBox">С какой секунды таблицы<input type="number" data-id="from" min="0" step="any" value="0"></label>
           <label class="csvs-f csvs-two" data-id="gapBox">Между частотами<select data-id="gap"><option value="1">с паузой: звучание 0,618, пауза 0,382</option><option value="0">потоком, без пауз</option></select></label>
           <label class="csvs-f csvs-two" data-id="evenBox">Громкость<select data-id="even"><option value="1">одинаковая: слышна каждая частота</option><option value="0">как в файле: тихие почти не слышны</option></select></label>
+          <label class="csvs-f csvs-two" data-id="mixBox">Порядок частот в кадре<select data-id="mix"><option value="1">низкие и высокие вперемежку: без волны</option><option value="0">как в файле: от низкой к высокой</option></select></label>
           <label class="csvs-f" data-id="stepBox">Интервал частоты, с<input type="number" data-id="step" min="0.005" max="10" step="any" value="0.07"></label>
           <label class="csvs-f"><span data-id="durName">Длительность записи, с</span><input type="number" data-id="dur" min="0.1" step="any" value="60"></label>
           <label class="csvs-f" data-id="partBox">Фрагмент, номер<input type="number" data-id="part" min="1" step="1" value="1"></label>
@@ -883,7 +905,7 @@
       const step = val('step', 0.005, 10, 0.07), sound = $('gap').value === '1' ? step * GOLD : step, pause = step - sound;   // общая длина от паузы не зависит
       const each = Math.min(info.count, Math.max(1, Math.floor(val('dur', 0.005, 1e9, 60) / step + 0.01)));   // частот во фрагменте
       const parts = Math.ceil(info.count / each), part = Math.round(val('part', 1, parts, 1)), first = (part - 1) * each, notes = Math.min(each, info.count - first);
-      return { sound, pause, step, each, parts, part, first, notes, even: $('even').value === '1' };
+      return { sound, pause, step, each, parts, part, first, notes, even: $('even').value === '1', mix: info.rising && $('mix').value === '1' };
     }
     // доля частот ниже f
     const below = f => {
@@ -1022,6 +1044,7 @@
     function setMode() {
       $('fromBox').hidden = $('speedBox').hidden = !byTime();
       $('stepBox').hidden = $('gapBox').hidden = $('evenBox').hidden = !inTurn();
+      $('mixBox').hidden = !(inTurn() && info.rising);
       $('durName').textContent = inTurn() ? 'Длина фрагмента, с' : 'Длительность записи, с';
       $('scatterBox').hidden = byTime() || inTurn() || (info.kind === 'list' && info.hasPhase);
       $('rateBox').hidden = exact();                                                        // точное восстановление идёт на дискретизации самого файла
